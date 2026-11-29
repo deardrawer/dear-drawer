@@ -1,6 +1,7 @@
 'use client'
 
 import { DAYS_INK_DEFAULT, LP_INK_DEFAULT } from '@/components/invitation/record/RecordIntros'
+import WeddingDateNote from '@/components/editor/WeddingDateNote'
 import { useState, useCallback } from 'react'
 import { useEditorStore } from '@/store/editorStore'
 import { Input } from '@/components/ui/input'
@@ -168,6 +169,7 @@ export default function Step2Record({ invitationId }: Step2RecordProps) {
               />
             </div>
           </div>
+          <WeddingDateNote className="-mt-1" />
 
           {/* 장소·오시는길 표시 토글 (노웨딩) */}
           <div className="flex items-center justify-between pt-1">

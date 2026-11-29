@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback } from 'react'
+import WeddingDateNote from '@/components/editor/WeddingDateNote'
 import { useEditorStore } from '@/store/editorStore'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -240,6 +241,7 @@ export default function Step2BasicInfo({ templateId }: Step2BasicInfoProps) {
               />
             </div>
           </div>
+          <WeddingDateNote className="-mt-1" />
 
           {/* 예식장 정보 */}
           <div className="space-y-1.5">

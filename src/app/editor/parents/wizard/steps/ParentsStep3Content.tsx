@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
+import WeddingDateNote from '@/components/editor/WeddingDateNote'
 import HdReuploadButton from '@/components/editor/HdReuploadButton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -892,6 +893,7 @@ export default function ParentsStep3Content({
             />
           </div>
         </div>
+        <WeddingDateNote className="-mt-1" />
 
         {/* 장소·오시는 길 표시 토글 */}
         <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">

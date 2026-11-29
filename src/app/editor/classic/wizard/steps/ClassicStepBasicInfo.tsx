@@ -1,6 +1,7 @@
 'use client'
 
 import { Input } from '@/components/ui/input'
+import WeddingDateNote from '@/components/editor/WeddingDateNote'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
@@ -182,6 +183,7 @@ export default function ClassicStepBasicInfo({ data, updateNestedData, invitatio
               />
             </div>
           </div>
+          <WeddingDateNote className="-mt-1" />
 
           {/* 장소·오시는길 표시 토글 (노웨딩) */}
           <div className="flex items-center justify-between pt-1">

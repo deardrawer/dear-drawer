@@ -1,6 +1,7 @@
 'use client'
 
 import { Suspense, useEffect, useRef, useState } from 'react'
+import WeddingDateNote from '@/components/editor/WeddingDateNote'
 import HdReuploadButton from '@/components/editor/HdReuploadButton'
 import { isHdImage } from '@/lib/hdImage'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -2074,6 +2075,7 @@ function TheSimpleEditorContent() {
                         />
                       </label>
                     </div>
+                    <WeddingDateNote className="-mt-1" />
 
                     <label className="block">
                       <span className="text-xs text-stone-500">시간 표시 (프리뷰용)</span>

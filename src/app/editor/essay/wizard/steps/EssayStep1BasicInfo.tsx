@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback } from 'react'
+import WeddingDateNote from '@/components/editor/WeddingDateNote'
 import type { EssayInvitationData } from '../../page'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -277,6 +278,7 @@ export default function EssayStep1BasicInfo({ data, updateData, updateNestedData
               />
             </div>
           </div>
+          <WeddingDateNote className="-mt-1" />
 
           <div className="flex items-center justify-between pb-1 border-t border-gray-200 pt-4">
             <div>

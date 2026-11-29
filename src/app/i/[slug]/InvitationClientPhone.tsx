@@ -29,7 +29,7 @@ const FIT_SCRIPT = `(function(){try{var r=document.currentScript&&document.curre
  * THE PHONE 하객 화면 — 에디터와 같은 렌더러(PhoneFlow)를 폭에 맞춰 확대/축소해 보여준다.
  * 설계 폭 390 기준, 높이는 실제 화면 높이에 맞춰 늘어난다(잠금화면·홈 하단 바는 아래에 붙어 있음).
  */
-export default function InvitationClientPhone({ invitation, content, isSample, photoShareHref = null }: InvitationClientPhoneProps) {
+export default function InvitationClientPhone({ invitation, content, isPaid, isPreview, isSample, photoShareHref = null }: InvitationClientPhoneProps) {
   const data = useMemo(() => {
     const d = normalizePhoneData(content)
     // DB 열에만 있는 값으로 빈칸 보충
@@ -100,7 +100,13 @@ export default function InvitationClientPhone({ invitation, content, isSample, p
     <div className={PHONE_FONT_VARS} style={{ minHeight: 'var(--pf-vh, 100dvh)', background: '#1A1816', display: 'flex', justifyContent: 'center', WebkitTextSizeAdjust: '100%', textSizeAdjust: '100%' }}>
       <div ref={boxRef} style={{ position: 'relative', width: `min(100vw, ${MAX_W}px)`, height: 'var(--pf-vh, 100dvh)', overflow: 'hidden', background: 'var(--pf-top, transparent)', ['--pf' as string]: 1 }} suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: FIT_SCRIPT }} />
-        <div style={{ position: 'absolute', left: 0, top: 'env(safe-area-inset-top, 0px)', width: PHONE_W, height: 'calc((var(--pf-vh, 100dvh) - env(safe-area-inset-top, 0px)) / var(--pf))', transform: 'scale(var(--pf))', transformOrigin: '0 0' }}>
+        {/* 결제 전 — 다른 템플릿과 같은 워터마크 띠 (누르는 건 막지 않음) */}
+        {!isPaid && !isPreview && !isSample && (
+          <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 10000, pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px', backgroundColor: 'rgba(0, 0, 0, 0.9)' }}>
+            <span style={{ color: 'rgba(255, 255, 255, 0.95)', fontSize: 13, fontWeight: 500 }}>결제 후 워터마크가 제거됩니다</span>
+          </div>
+        )}
+        <div style={{ position: 'absolute', left: 0, top: 'env(safe-area-inset-top, 0px)', width: PHONE_W, height: 'calc((var(--pf-vh, 100dvh) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / var(--pf))', transform: 'scale(var(--pf))', transformOrigin: '0 0' }}>
           <PhoneFlow data={data} height="100%" renderRsvp={renderRsvp} invitationId={invitation.id} photoShareHref={photoShareHref} />
         </div>
       </div>

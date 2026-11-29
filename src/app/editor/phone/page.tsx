@@ -6,6 +6,7 @@
  * 미감은 격자·정해진 크기·테마가 지키고, 커플은 '무엇을, 어디에'만 정한다.
  */
 import { Suspense, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import WeddingDateNote from '@/components/editor/WeddingDateNote'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { uploadImage } from '@/lib/imageUpload'
@@ -2177,6 +2178,7 @@ function PhoneEditorContent() {
           }} />
         </Field>
       </div>
+      <WeddingDateNote className="-mt-1" />
       <Field label="예식장"><input className={inputCls} placeholder="예: 더채플앳청담" value={data.wedding.venue.name} onChange={e => update(d => ({ ...d, wedding: { ...d.wedding, venue: { ...d.wedding.venue, name: e.target.value } } }))} /></Field>
       <Field label="홀"><input className={inputCls} value={data.wedding.venue.hall} placeholder="예: 그랜드볼룸 5층" onChange={e => update(d => ({ ...d, wedding: { ...d.wedding, venue: { ...d.wedding.venue, hall: e.target.value } } }))} /></Field>
       <Field label="주소"><input className={inputCls} value={data.wedding.venue.address} placeholder="예: 서울 강남구 선릉로 757" onChange={e => update(d => ({ ...d, wedding: { ...d.wedding, venue: { ...d.wedding.venue, address: e.target.value } } }))} /></Field>

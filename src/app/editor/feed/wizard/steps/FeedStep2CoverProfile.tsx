@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import WeddingDateNote from '@/components/editor/WeddingDateNote'
 import { X, Plus, AlertTriangle } from 'lucide-react'
 import ImageUploader, { MultiImageUploader } from '@/components/editor/ImageUploader'
 import InlineCropEditor from '@/components/editor/InlineCropEditor'
@@ -244,6 +245,7 @@ export default function FeedStep2CoverProfile({
               )}
             </div>
           </div>
+          <WeddingDateNote className="-mt-1" />
 
           {/* 장소·오시는길 표시 토글 (노웨딩) */}
           <div className="flex items-center justify-between pt-1">

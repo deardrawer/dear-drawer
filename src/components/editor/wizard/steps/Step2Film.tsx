@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useState, useRef } from 'react'
+import WeddingDateNote from '@/components/editor/WeddingDateNote'
 import { useEditorStore } from '@/store/editorStore'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -240,6 +241,7 @@ export default function Step2Film({ invitationId }: Step2FilmProps) {
               />
             </div>
           </div>
+          <WeddingDateNote className="-mt-1" />
 
           {/* 장소·오시는길 표시 토글 (노웨딩) */}
           <div className="flex items-center justify-between pt-1">

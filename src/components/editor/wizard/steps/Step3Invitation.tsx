@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback } from 'react'
+import WeddingDateNote from '@/components/editor/WeddingDateNote'
 import { useEditorStore } from '@/store/editorStore'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -407,6 +408,7 @@ export default function Step3Invitation({ onOpenIntroSelector, templateId, onScr
               />
             </div>
           </div>
+          <WeddingDateNote className="-mt-1" />
 
           {/* 장소·오시는길 표시 토글 (노웨딩) */}
           <div className="flex items-center justify-between pt-1">

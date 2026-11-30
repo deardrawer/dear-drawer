@@ -1270,7 +1270,6 @@ function GuestbookTicker({ list, size, memo, memoColor, labelColor, textColor, t
     <button type="button" onClick={onOpen} style={{ ...style, padding: small ? 14 : '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 6, textAlign: 'left', cursor: editing ? 'inherit' : 'pointer', font: 'inherit' }}>
       <style>{'@keyframes pfGbIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }'}</style>
       {memo && <>
-        <span aria-hidden style={{ position: 'absolute', left: '50%', top: -8, width: 56, height: 18, transform: 'translateX(-50%)', background: 'rgba(255,255,255,0.55)', boxShadow: '0 1px 2px rgba(0,0,0,0.08)' }} />
         <span aria-hidden style={{ position: 'absolute', right: 0, bottom: 0, width: 18, height: 18, background: 'linear-gradient(135deg, rgba(0,0,0,0) 50%, rgba(0,0,0,0.12) 50%, rgba(255,255,255,0.55) 70%)' }} />
       </>}
       <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', color: memo ? (paperInk === '#FFFFFF' ? 'rgba(255,255,255,0.7)' : 'rgba(58,51,32,0.6)') : accent }}>

@@ -2499,7 +2499,7 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
           : [data.phone.iconStyle === 'glass' || onPhoto || !!data.phone.homeImage ? { background: barDark ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.5)', ...blur } : { background: t.bar }, barDark ? '#FFFFFF' : '#3A3A3A']
         const searchWidget = data.phone.widgets.find(x => x.type === 'search')
         return (
-          <div style={{ position: 'absolute', left: 0, right: 0, bottom: base + Math.max(0, (gapH - 22) / 2) + 4, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, zIndex: 2 }}>
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: base + Math.max(0, (gapH - 22) / 2) + 4, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12 }}>
             <SearchWidget data={data} size="W" variant={0} hint={searchWidget?.props.text ?? data.phone.lockSearchHint} items={searchWidget?.props.searches ?? data.phone.lockSearches}
               t={t} editing={!!editing} onOpenApp={open} navKey="home-search" pill={{ bg: glassBg, ink: pillInk }} />
             {multi && <span style={{ display: 'flex', gap: 7, pointerEvents: 'none' }}>
@@ -2763,6 +2763,8 @@ function useLetterRead() { useSyncExternalStore(letterSubscribe, () => letterRea
 function useLetterUnread(data: PhoneData) {
   const read = useLetterRead()
   const preview = useContext(LetterPreviewCtx)
+  // 에디터 — 하객이 처음 볼 때처럼 편지 수 그대로 (에디터에서 읽어도 배지가 사라지지 않게)
+  if (preview) return lettersOf(data).length
   return lettersOf(data).filter(l => (preview || !letterLockedUntil(data, l)) && !read.has(letterKey(data, l))).length
 }
 // 동그라미 위젯에서 고른 편지 — 편지 앱이 열리면 그 편지부터 (스토리처럼)

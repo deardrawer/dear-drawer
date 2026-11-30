@@ -18,8 +18,8 @@ import { loadKakaoMapSDK } from '@/lib/geunnalKakaoMap'
 import { getBgmPresetByUrl } from '@/lib/bgmPresets'
 import {
   krPhoneFamily, homePagesOf, FOLDER_DEFAULT_APPS, defaultSearchItems, youtubeId, APP_META, GRID, PHONE_W, SIZE_SPAN, POSTER_PHOTO_H,
-  cellX, cellY, cellHFor, spanH, spanW, ddayCount, PHONE_H, ddayText, weddingParts,
-  titleFontOf, numberFontOf, titleNames, coverOf, lettersOf, letterLockedUntil, isWeddingDay, LETTER_KINDS, letterHandOf, isDark, themeOf, parseWeddingDate, screenStyle, isEmptyApp, isAppOff, screenCoverOf, foldersOf, withLockNumber, screenText, dockOf, GIFT_TITLE, GIFT_MESSAGE,
+  cellX, cellY, cellHFor, spanH, spanW, ddayCount, PHONE_H, widgetLink, ddayText, weddingParts,
+  titleFontOf, quoteFontOf, numberFontOf, titleNames, coverOf, lettersOf, letterLockedUntil, isWeddingDay, LETTER_KINDS, letterHandOf, isDark, themeOf, parseWeddingDate, screenStyle, isEmptyApp, isAppOff, screenCoverOf, foldersOf, withLockNumber, screenText, dockOf, GIFT_TITLE, GIFT_MESSAGE,
   type PhoneAppId, type PhoneData, type PhoneLetter, type PhoneImageSettings, type PhoneScreenId, type PhoneTheme, type PhoneWidget, type PhoneSearchItem, type WidgetSize, type PhoneTitleFont,
 } from './phoneTypes'
 
@@ -607,37 +607,41 @@ export function WidgetView({ w, data, t: theme, onOpenApp, editing, ch = GRID.ce
     }
     case 'calendar': {
       if (!wp.d) return <div style={{ ...card, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: t.cardSub }}>예식일을 입력해 주세요</div>
+      // 한글 · 영문 표기 (고를 수 있음, 비우면 영문)
+      const ko = w.props.calLang === 'ko'
+      const cw = ko ? { ...wp, monthEn: `${wp.month}월`, dayEn: wp.dayKo, dayShort: wp.dayKo, dayFull: `${wp.dayKo}요일` } : wp
+      const WK = ko ? '일월화수목금토' : 'SMTWTFS'
       if (w.size === 'S') {
         // 1×1 — 모양마다 다르게
         if (w.variant === 1) return (
           // 큰 날짜 — 칸 없이 요일 + 큰 숫자
           <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: t.ink }}>
-            <span style={{ fontSize: 9.5, fontWeight: 600, letterSpacing: '0.1em', color: t.sub }}>{(wp.dayEn || '').slice(0, 3)}</span>
-            <span style={wn(26)}>{wp.day}</span>
+            <span style={{ fontSize: 9.5, fontWeight: 600, letterSpacing: '0.1em', color: t.sub }}>{(cw.dayEn || '').slice(0, 3)}</span>
+            <span style={wn(26)}>{cw.day}</span>
           </div>
         )
         if (w.variant === 2) return (
           // 일정 — 날짜 + 예식 시각 한 줄
           <div style={{ ...card, padding: '9px 10px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-            <span style={wn(18)}>{wp.day}</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, fontWeight: 600 }}><span style={{ width: 3, height: 11, borderRadius: 2, background: accent }} />{wp.clock}</span>
+            <span style={wn(18)}>{cw.day}</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, fontWeight: 600 }}><span style={{ width: 3, height: 11, borderRadius: 2, background: accent }} />{cw.clock}</span>
           </div>
         )
         return (
           // 달력 — 폰 달력 아이콘처럼 위에 월 띠
           <div style={{ ...card, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <span style={{ width: '100%', padding: '5px 0 3px', textAlign: 'center', background: accent, color: '#FFFFFF', fontSize: 9.5, fontWeight: 700, letterSpacing: '0.1em' }}>{(wp.monthEn || '').slice(0, 3).toUpperCase()}</span>
-            <span style={{ flex: 1, display: 'flex', alignItems: 'center' }}><span style={wn(22)}>{wp.day}</span></span>
+            <span style={{ width: '100%', padding: '5px 0 3px', textAlign: 'center', background: accent, color: '#FFFFFF', fontSize: 9.5, fontWeight: 700, letterSpacing: '0.1em' }}>{(cw.monthEn || '').slice(0, 3).toUpperCase()}</span>
+            <span style={{ flex: 1, display: 'flex', alignItems: 'center' }}><span style={wn(22)}>{cw.day}</span></span>
           </div>
         )
       }
       if (wide && w.variant === 1) return (
         // 4×1 큰 날짜 — 칸 없이 큰 숫자 + 요일 · 월
         <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '0 6px', color: t.ink }}>
-          <span style={wn(34)}>{wp.day}</span>
+          <span style={wn(34)}>{cw.day}</span>
           <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <span style={{ fontSize: 13, fontWeight: 600 }}>{wp.dayFull}</span>
-            <span style={{ fontSize: 11.5, color: t.sub, letterSpacing: '0.04em' }}>{wp.monthEn} {wp.year}</span>
+            <span style={{ fontSize: 13, fontWeight: 600 }}>{cw.dayFull}</span>
+            <span style={{ fontSize: 11.5, color: t.sub, letterSpacing: '0.04em' }}>{ko ? `${cw.year}년 ${cw.month}월` : `${cw.monthEn} ${cw.year}`}</span>
           </span>
         </div>
       )
@@ -647,7 +651,7 @@ export function WidgetView({ w, data, t: theme, onOpenApp, editing, ch = GRID.ce
           <span style={{ width: 4, alignSelf: 'stretch', margin: '16px 0', borderRadius: 2, background: accent }} />
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
             <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{givenName(data.groom, '신랑')} ♥ {givenName(data.bride, '신부')} 결혼식</span>
-            <span style={{ fontSize: 12, color: t.cardSub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{wp.month}월 {wp.day}일 {wp.timeShort || ''} · {data.wedding.venue.name}</span>
+            <span style={{ fontSize: 12, color: t.cardSub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cw.month}월 {cw.day}일 {cw.timeShort || ''} · {data.wedding.venue.name}</span>
           </span>
           <span style={{ fontSize: 12, fontWeight: 700, color: tAccent }}>{ddayText(ddayCount(data.wedding.date))}</span>
         </div>
@@ -659,14 +663,14 @@ export function WidgetView({ w, data, t: theme, onOpenApp, editing, ch = GRID.ce
         return (
           <div style={{ ...card, padding: '0 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
             <span style={{ display: 'flex', flexDirection: 'column', minWidth: 54 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, color: tAccent }}>{wp.monthEn.slice(0, 3).toUpperCase()}</span>
-              <span style={wn(20)}>{wp.year}</span>
+              <span style={{ fontSize: 11, fontWeight: 700, color: tAccent }}>{cw.monthEn.slice(0, 3).toUpperCase()}</span>
+              <span style={wn(20)}>{cw.year}</span>
             </span>
             <span style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center', gap: 2 }}>
               {week.map((x, k) => (
                 <span key={k} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
-                  <span style={{ fontSize: 9.5, color: t.cardSub, fontWeight: 600 }}>{'SMTWTFS'[k]}</span>
-                  <span style={{ width: 22, height: 22, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 600, fontVariantNumeric: 'tabular-nums', background: x.getDate() === wp.day ? t.cardInk : 'transparent', color: x.getDate() === wp.day ? (isDark(t.cardInk) ? '#FFFFFF' : '#1F1F1F') : t.cardInk }}>{x.getDate()}</span>
+                  <span style={{ fontSize: 9.5, color: t.cardSub, fontWeight: 600 }}>{WK[k]}</span>
+                  <span style={{ width: 22, height: 22, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 600, fontVariantNumeric: 'tabular-nums', background: x.getDate() === cw.day ? t.cardInk : 'transparent', color: x.getDate() === cw.day ? (isDark(t.cardInk) ? '#FFFFFF' : '#1F1F1F') : t.cardInk }}>{x.getDate()}</span>
                 </span>
               ))}
             </span>
@@ -675,57 +679,60 @@ export function WidgetView({ w, data, t: theme, onOpenApp, editing, ch = GRID.ce
       }
       if (w.variant === 3 && big) {
         // 날짜 + 달력 — 왼쪽 2027 / 05/22 / Sat, 오른쪽 그 달 (레퍼런스)
-        const first = new Date(wp.year!, wp.month! - 1, 1).getDay()
-        const days = new Date(wp.year!, wp.month!, 0).getDate()
+        const first = new Date(cw.year!, cw.month! - 1, 1).getDay()
+        const days = new Date(cw.year!, cw.month!, 0).getDate()
         const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)]
         return (
           <div style={{ ...card, padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 16 }}>
             <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 104 }}>
-              <span style={{ fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>{wp.year}</span>
-              <span style={{ ...wn(26), margin: '8px 0' }}>{String(wp.month).padStart(2, '0')}/{String(wp.day).padStart(2, '0')}</span>
-              <span style={{ fontSize: 15 }}>{wp.dayShort}</span>
+              <span style={{ fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>{cw.year}</span>
+              <span style={{ ...wn(26), margin: '8px 0' }}>{String(cw.month).padStart(2, '0')}/{String(cw.day).padStart(2, '0')}</span>
+              <span style={{ fontSize: 15 }}>{cw.dayShort}</span>
             </span>
             <span style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center', rowGap: 2, fontSize: 10, fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
-              {'SMTWTFS'.split('').map((d, i) => <span key={'h' + i} style={{ fontWeight: 700 }}>{d}</span>)}
-              {cells.map((x, i) => <span key={i} style={{ lineHeight: '17px' }}>{x === wp.day ? <span style={{ display: 'inline-flex', width: 17, height: 17, borderRadius: '50%', background: t.cardInk, color: isDark(t.cardInk) ? '#FFFFFF' : '#1F1F1F', alignItems: 'center', justifyContent: 'center' }}>{x}</span> : x ?? ''}</span>)}
+              {WK.split('').map((d, i) => <span key={'h' + i} style={{ fontWeight: 700 }}>{d}</span>)}
+              {cells.map((x, i) => <span key={i} style={{ lineHeight: '17px' }}>{x === cw.day ? <span style={{ display: 'inline-flex', width: 17, height: 17, borderRadius: '50%', background: t.cardInk, color: isDark(t.cardInk) ? '#FFFFFF' : '#1F1F1F', alignItems: 'center', justifyContent: 'center' }}>{x}</span> : x ?? ''}</span>)}
             </span>
           </div>
         )
       }
       if (w.variant === 1) return (
         <div style={{ ...card, padding: big ? 22 : 18, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <span style={{ fontSize: big ? 14 : 12.5, fontWeight: 600, letterSpacing: '0.02em' }}>{(wp.monthEn || '').toUpperCase().slice(0, 3)} {wp.year}</span>
+          <span style={{ fontSize: big ? 14 : 12.5, fontWeight: 600, letterSpacing: '0.02em' }}>{ko ? `${cw.year}년 ${cw.month}월` : `${(cw.monthEn || '').toUpperCase().slice(0, 3)} ${cw.year}`}</span>
           <span style={{ display: 'flex', alignItems: 'baseline', gap: 5, marginTop: 6 }}>
-            <span style={wn(big ? 46 : 32)}>{wp.day}</span>
-            <span style={{ fontSize: big ? 13 : 11, fontWeight: 600, color: t.cardSub, letterSpacing: '0.04em' }}>{(wp.dayEn || '').slice(0, 3)}</span>
+            <span style={wn(big ? 46 : 32)}>{cw.day}</span>
+            <span style={{ fontSize: big ? 13 : 11, fontWeight: 600, color: t.cardSub, letterSpacing: '0.04em' }}>{(cw.dayEn || '').slice(0, 3)}</span>
           </span>
         </div>
       )
       if (w.variant === 2) return (
         <div style={{ ...card, padding: 16, display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.06em', color: t.cardSub }}>{wp.dayFull.toUpperCase()}</span>
-          <span style={{ ...wn(26), marginTop: 6 }}>{wp.day}</span>
+          <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.06em', color: t.cardSub }}>{cw.dayFull.toUpperCase()}</span>
+          <span style={{ ...wn(26), marginTop: 6 }}>{cw.day}</span>
           <div style={{ marginTop: 'auto', borderLeft: `3px solid ${accent}`, paddingLeft: 8, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
             <span style={{ fontSize: 14, fontWeight: 700 }}>결혼식</span>
-            <span style={{ fontSize: 11.5, color: t.cardSub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontVariantNumeric: 'tabular-nums' }}>{[wp.timeShort, data.wedding.venue.name].filter(Boolean).join(' · ')}</span>
+            <span style={{ fontSize: 11.5, color: t.cardSub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontVariantNumeric: 'tabular-nums' }}>{[cw.timeShort, data.wedding.venue.name].filter(Boolean).join(' · ')}</span>
           </div>
         </div>
       )
-      const first = new Date(wp.year!, wp.month! - 1, 1).getDay()
-      const days = new Date(wp.year!, wp.month!, 0).getDate()
+      const first = new Date(cw.year!, cw.month! - 1, 1).getDay()
+      const days = new Date(cw.year!, cw.month!, 0).getDate()
       const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)]
       const fs = big ? 10.5 : 9.5
       return (
         <div style={{ ...card, padding: big ? '12px 18px' : '12px 12px', display: 'flex', flexDirection: 'column', gap: big ? 4 : 6 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <span style={{ ...titleCss(data, big ? 20 : 15) }}>{wp.monthEn}</span>
-            <span style={{ fontSize: 10.5, color: t.cardSub }}>{wp.year}</span>
+            {ko
+              // 한글 — 제목 글꼴 숫자는 높낮이가 들쭉날쭉해 숫자는 위젯 숫자 글꼴, '월'은 숫자 높이에 맞춰 작게
+              ? <span style={{ display: 'flex', alignItems: 'baseline', gap: 1 }}><span style={wn(big ? 19 : 15)}>{wp.month}</span><span style={{ fontSize: big ? 13 : 11, fontWeight: 600 }}>월</span></span>
+              : <span style={{ ...titleCss(data, big ? 20 : 15) }}>{cw.monthEn}</span>}
+            <span style={{ fontSize: 10.5, color: t.cardSub }}>{cw.year}</span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', rowGap: big ? 1 : 2, textAlign: 'center', fontSize: fs, fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={'h' + i} style={{ color: t.cardSub }}>{d}</span>)}
+            {WK.split('').map((d, i) => <span key={'h' + i} style={{ color: t.cardSub }}>{d}</span>)}
             {cells.map((n, i) => (
               <span key={i} style={{ lineHeight: `${fs + (big ? 5 : 7)}px` }}>
-                {n === wp.day
+                {n === cw.day
                   ? <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: fs + 9, height: fs + 9, borderRadius: '50%', background: accent, color: '#FFFFFF' }}>{n}</span>
                   : n ?? ''}
               </span>
@@ -738,10 +745,17 @@ export function WidgetView({ w, data, t: theme, onOpenApp, editing, ch = GRID.ce
       if (!fallbackPhoto && !editing) return null
       const empty = <span style={{ fontSize: 11.5, color: t.cardSub }}>{editing ? '사진을 넣어 주세요' : ''}</span>
       const crop = w.props.src ? w.props.crop : undefined
-      // 사진 넘기기 — 이 위젯 사진 + 사진첩 사진
-      const slides = w.props.slideshow ? Array.from(new Set([w.props.src, ...data.gallery.images].filter(Boolean) as string[])).slice(0, 8) : []
+      // 사진 넘기기 — 직접 넣은 사진이 2장 이상이면 그 사진들, 아니면 (켜 두었을 때) 이 위젯 사진 + 사진첩 사진
+      const own = Array.from(new Set([w.props.src, ...(w.props.more || [])].filter(Boolean) as string[]))
+      const slides = own.length > 1 ? own : w.props.slideshow ? Array.from(new Set([w.props.src, ...data.gallery.images].filter(Boolean) as string[])).slice(0, 8) : []
+      const cropOf = (s: string) => (s === w.props.src ? w.props.crop : w.props.crops?.[s])
+      if (slides.length > 1 && w.variant === 3) return (
+        <div style={{ width: '100%', height: '100%', borderRadius: '48% 52% 42% 58% / 55% 45% 55% 45%', overflow: 'hidden', border: '7px solid #FFFFFF', boxShadow: '0 6px 16px rgba(0,0,0,0.16)', transform: `rotate(${w.props.rotate ?? -5}deg)`, boxSizing: 'border-box' }}>
+          <SlidePhotos srcs={slides} mono={mono} cropOf={cropOf} />
+        </div>
+      )
       if (slides.length > 1 && (w.variant === 0 || w.variant === 1 || w.variant === 2)) {
-        const inner = <SlidePhotos srcs={slides} mono={mono} />
+        const inner = <SlidePhotos srcs={slides} mono={mono} cropOf={cropOf} />
         if (w.variant === 1) return (
           <div style={{ width: '100%', height: '100%', padding: '8px 8px 26px', background: '#FBFBFA', boxShadow: '0 1px 2px rgba(0,0,0,0.1), 0 8px 18px rgba(0,0,0,0.12)', transform: `rotate(${w.props.rotate ?? -2}deg)`, boxSizing: 'border-box' }}>
             <div style={{ width: '100%', height: '100%', overflow: 'hidden' }}>{inner}</div>
@@ -802,6 +816,9 @@ export function WidgetView({ w, data, t: theme, onOpenApp, editing, ch = GRID.ce
       const jx = (d: 'left' | 'center' | 'right'): CSSProperties['justifyContent'] => ({ left: 'flex-start', center: 'center', right: 'flex-end' })[ha || d]
       const jy = (d: 'top' | 'middle' | 'bottom'): CSSProperties['alignItems'] => ({ top: 'flex-start', middle: 'center', bottom: 'flex-end' })[va || d]
       const ta = (d: 'left' | 'center' | 'right') => ha || d
+      // 글귀 글꼴 — 영문 · 한글 따로 고른 것 (없으면 화면 제목 글꼴)
+      const qf = quoteFontOf(data, w.props.latinFont, w.props.krFont)
+      const qCss = (size: number): CSSProperties => ({ fontFamily: qf.family, fontWeight: qf.weight, letterSpacing: qf.letterSpacing, fontSize: Math.round(size * qf.scale), lineHeight: 1.05 })
       if (w.variant === 5) return (
         // 말풍선 — 메시지 한 통처럼 (레퍼런스)
         <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: jy('middle'), justifyContent: jx('right'), padding: 4, boxSizing: 'border-box' }}>
@@ -810,7 +827,7 @@ export function WidgetView({ w, data, t: theme, onOpenApp, editing, ch = GRID.ce
       )
       if (w.size === 'S') return (
         <div style={{ ...card, padding: 8, display: 'flex', alignItems: jy('middle'), justifyContent: jx('center'), textAlign: ta('center') }}>
-          <span style={{ ...titleCss(data, 15), lineHeight: 1.1, whiteSpace: 'pre-line', wordBreak: 'keep-all' }}>{text}</span>
+          <span style={{ ...qCss(15), lineHeight: 1.1, whiteSpace: 'pre-line', wordBreak: 'keep-all' }}>{text}</span>
         </div>
       )
       if (w.variant === 3) {
@@ -832,7 +849,7 @@ export function WidgetView({ w, data, t: theme, onOpenApp, editing, ch = GRID.ce
       const tLines = text.split(/\n/)
       const hasKo = /[가-힣]/.test(text)
       const mixed = hasKo && /[A-Za-z]/.test(text)
-      const latinBoost = (titleFontOf(data).latin ? 1.3 : 1) * (w.props.latinScale ?? 1)
+      const latinBoost = (qf.latin ? 1.3 : 1) * (w.props.latinScale ?? 1)
       const userScale = w.props.textScale ?? 1
       const isLatinLine = (l: string) => !/[가-힣]/.test(l) && /[A-Za-z]/.test(l)
       const lineEm = (l: string) => [...l].reduce((n, ch) => n + (/[가-힣]/.test(ch) ? 1 : ch === ' ' ? 0.28 : 0.46 * (isLatinLine(l) ? latinBoost : 1)), 0)
@@ -846,12 +863,12 @@ export function WidgetView({ w, data, t: theme, onOpenApp, editing, ch = GRID.ce
         : text
       if (w.variant === 2) return (
         <div style={{ ...card, padding: half ? '8px 12px' : 16, display: 'flex', alignItems: jy('middle'), justifyContent: jx('center'), textAlign: ta('center') }}>
-          <span style={{ ...titleCss(data, Math.min(fs, 26)), lineHeight: 1.2, whiteSpace: 'pre-line' }}>{quoteBody}</span>
+          <span style={{ ...qCss(Math.min(fs, 26)), lineHeight: 1.2, whiteSpace: 'pre-line' }}>{quoteBody}</span>
         </div>
       )
       return (
         <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: jy('middle'), justifyContent: jx(wide || half ? 'center' : 'left'), padding: '4px 6px', color: t.ink, textAlign: ta(wide || half ? 'center' : 'left'), boxSizing: 'border-box' }}>
-          <span style={{ ...titleCss(data, fs), lineHeight: mixed ? 1.15 : 1.05, fontStyle: w.variant === 1 ? 'italic' : 'normal', whiteSpace: 'pre-line', wordBreak: 'keep-all' }}>{quoteBody}</span>
+          <span style={{ ...qCss(fs), lineHeight: mixed ? 1.15 : 1.05, fontStyle: w.variant === 1 ? 'italic' : 'normal', whiteSpace: 'pre-line', wordBreak: 'keep-all' }}>{quoteBody}</span>
         </div>
       )
     }
@@ -1330,7 +1347,7 @@ function FolderWidget({ data, apps: raw, label, size, t, ch, editing, onOpenApp,
 export const ReturnCtx = createContext<{ startOpen: string | null; go: (a: PhoneAppId, key: string) => void } | null>(null)
 
 /* ───────── 검색창 — 누르면 검색 화면, 신랑·신부가 정한 검색어를 눌러 그 화면으로 ───────── */
-function SearchWidget({ data, size, variant, hint, items: raw, rotate = true, t, editing, onOpenApp, navKey = 'lock-search' }: { navKey?: string; data: PhoneData; size: WidgetSize; variant: number; hint?: string; items?: PhoneSearchItem[]; rotate?: boolean; t: PhoneTheme; editing: boolean; onOpenApp?: (a: PhoneAppId) => void }) {
+function SearchWidget({ data, size, variant, hint, items: raw, rotate = true, t, editing, onOpenApp, navKey = 'lock-search', pill }: { /** 홈 하단 바 위 작은 '검색' 버튼 모양 */ pill?: { bg: CSSProperties; ink: string }; navKey?: string; data: PhoneData; size: WidgetSize; variant: number; hint?: string; items?: PhoneSearchItem[]; rotate?: boolean; t: PhoneTheme; editing: boolean; onOpenApp?: (a: PhoneAppId) => void }) {
   const nav = useContext(ReturnCtx)
   const [open, setOpen] = useState(() => !editing && nav?.startOpen === navKey)
   const [q, setQ] = useState('')
@@ -1360,6 +1377,12 @@ function SearchWidget({ data, size, variant, hint, items: raw, rotate = true, t,
   const shown = items.filter(x => !q.trim() || x.label.replace(/\s/g, '').includes(q.replace(/\s/g, '')))
   return (
     <>
+      {pill ? (
+        <button type="button" onClick={() => { if (!editing) { setQ(''); setOpen(true) } }} aria-label="검색"
+          style={{ ...pill.bg, height: 22, padding: '0 10px 0 8px', borderRadius: 999, border: 0, display: 'flex', alignItems: 'center', gap: 3, color: pill.ink, fontSize: 11, fontWeight: 600, fontFamily: SYSF, cursor: editing ? 'inherit' : 'pointer' }}>
+          <span style={{ display: 'flex', width: 11, height: 11, alignItems: 'center', justifyContent: 'center' }}><span style={{ display: 'flex', transform: 'scale(0.62)' }}>{glass}</span></span>검색
+        </button>
+      ) : (
       <button type="button" onClick={() => { if (!editing) { setQ(''); setOpen(true) } }} aria-label="검색"
         style={{ width: '100%', height: '100%', border: 0, padding: 0, background: 'transparent', display: 'flex', alignItems: 'center', cursor: editing ? 'inherit' : 'pointer', font: 'inherit' }}>
         <span style={{ ...(glassy ? { backdropFilter: 'blur(18px) saturate(1.4)', WebkitBackdropFilter: 'blur(18px) saturate(1.4)' } : null), width: '100%', height: size === 'H' ? 46 : 52, borderRadius: 999, background: glassy ? 'rgba(255,255,255,0.2)' : outline ? (t.card === 'transparent' ? 'rgba(255,255,255,0.6)' : '#FFFFFF') : dark ? '#111111' : t.card === 'transparent' ? 'rgba(255,255,255,0.75)' : t.card, boxShadow: glassy ? 'inset 0 1px 0.5px rgba(255,255,255,0.45), inset 0 0 0 1px rgba(255,255,255,0.22)' : outline ? `inset 0 0 0 2px ${t.cardInk}` : dark ? '0 4px 14px rgba(0,0,0,0.18)' : `inset 0 0 0 1px ${t.cardBorder}`, color: ink, display: 'flex', alignItems: 'center', gap: 10, padding: size === 'H' ? '0 14px 0 18px' : '0 18px 0 22px', boxSizing: 'border-box' }}>
@@ -1371,6 +1394,7 @@ function SearchWidget({ data, size, variant, hint, items: raw, rotate = true, t,
           <span style={{ display: 'flex', color: dark || glassy ? '#FFFFFF' : t.cardInk, flexShrink: 0 }}>{glass}</span>
         </span>
       </button>
+      )}
       {open && (<PfOverlay>
         // 검색 화면 — 위에 입력칸, 아래 추천 검색어
         <div style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(250,250,250,0.88)', backdropFilter: 'blur(26px) saturate(1.3)', WebkitBackdropFilter: 'blur(26px) saturate(1.3)', fontFamily: SYSF, color: '#111111', animation: 'pfFadeIn 0.22s ease', display: 'flex', flexDirection: 'column' }}>
@@ -1578,7 +1602,7 @@ function LiveLeft({ data, color }: { data: PhoneData; color: string }) {
   return <span style={{ fontSize: 12, color, fontVariantNumeric: 'tabular-nums', letterSpacing: '0.02em' }}>{left} 남음</span>
 }
 /** 사진첩 사진을 천천히 바꿔 보여 줌 (겹치며 사라짐) */
-function SlidePhotos({ srcs, mono }: { srcs: string[]; mono?: boolean }) {
+function SlidePhotos({ srcs, mono, cropOf }: { srcs: string[]; mono?: boolean; cropOf?: (src: string) => PhoneImageSettings | undefined }) {
   const [i, setI] = useState(0)
   useEffect(() => {
     if (srcs.length < 2) return
@@ -1589,7 +1613,7 @@ function SlidePhotos({ srcs, mono }: { srcs: string[]; mono?: boolean }) {
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
       {srcs.map((src, k) => (
         <div key={src + k} style={{ position: 'absolute', inset: 0, opacity: k === i ? 1 : 0, transform: k === i ? 'scale(1.04)' : 'scale(1)', transition: 'opacity 1.2s ease, transform 4.8s ease' }}>
-          <Photo src={src} mono={mono} />
+          <Photo src={src} crop={cropOf?.(src)} mono={mono} />
         </div>
       ))}
     </div>
@@ -1900,7 +1924,8 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
   useEffect(() => {
     const r = rootRef.current, c = cardRef.current
     if (!r || !c) return
-    const fit = () => setNoticeMaxTop(r.offsetHeight - 118 - (raw.phone.lockSearch ? 72 + Math.max(0, raw.phone.lockSearchY || 0) : 0) - c.offsetHeight)
+    // 알림이 내려갈 수 있는 끝 — 검색창이 있으면 그 바로 위(10px)까지, 없으면 아래 밀어서 열기 줄 바로 위까지
+    const fit = () => setNoticeMaxTop(r.offsetHeight - (raw.phone.lockSearch ? 166 + Math.max(0, raw.phone.lockSearchY || 0) : 96) - c.offsetHeight)
     const ro = new ResizeObserver(fit)
     ro.observe(r); ro.observe(c); fit()
     return () => ro.disconnect()
@@ -2167,7 +2192,8 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
   return (
     <div ref={rootRef} data-ed="lockbg" style={{ position: 'absolute', inset: 0, color: '#FFFFFF', fontFamily: t.body }}>
       <Backdrop data={data} t={t} dim={0.16} />
-      <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 320, background: 'linear-gradient(rgba(0,0,0,0.28), rgba(0,0,0,0))' }} />
+      {/* 위쪽 어둡게 — 시계 글자가 사진 위에서 잘 보이게 (에디터에서 조절, 0 이면 없음) */}
+      {(data.phone.lockTopShade ?? 28) > 0 && <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 320, background: `linear-gradient(rgba(0,0,0,${(data.phone.lockTopShade ?? 28) / 100}), rgba(0,0,0,0))` }} />}
       <div data-ed="clock" style={{ ...block(84), textShadow: shadow }}>
         <span style={{ fontSize: 20, fontWeight: 500, color: tc }}>{caption || dateKo}</span>
         <span style={{ ...numCss(data, cap(76, 258)), marginTop: 10, color: cc }}><RollClock to={clock} /></span>
@@ -2313,6 +2339,7 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
   const pageTotal = homePagesOf(data)
   const shownPages = editing ? [Math.min(editing.page ?? 0, pageTotal - 1)] : Array.from({ length: pageTotal }, (_, k) => k)
   const multi = shownPages.length > 1
+  const homeSearch = !!data.phone.homeSearch
   const lay = (() => {
     if (!compact) return null
     const shown = data.phone.widgets.filter(w => !(w.type === 'app' && isEmptyApp(data, w.props.app || 'memo')))
@@ -2320,9 +2347,11 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
     const dockH = dock.length > 0 ? 98 : 0
     // f 0 → 1 : 넉넉한 간격 → 가장 좁은 간격
     const at = (f: number) => {
-      // 위 여백 = 아래 여백(하단 바 아래) — 위아래가 같아 보이게
-      const db = 22 - 12 * f + (fsOn ? 26 : 0), top = db, gap = GRID.gapY - 6 * f, below = (multi ? 30 : 14) - 6 * f
-      return { top, gap, db, need: top + rows * ch + (rows - 1) * gap + below + dockH + db }
+      // 넉넉할 때 에디터와 같게 (위 60 · 하단 바 위 36 · 아래 24), 짧은 화면은 위 24 · 12 까지 줄임
+      const fs = fsOn ? 26 : 0, db = 24 - 12 * f + fs, top = 60 - 36 * f + fs, gap = GRID.gapY - 6 * f
+      // 하단 바 위 — 검색 버튼(30)이 있으면 그 자리만큼 남김
+      const below = homeSearch ? 44 - 6 * f : (multi ? 40 : 36) - 28 * f
+      return { top, gap, db, below, need: top + rows * ch + (rows - 1) * gap + below + dockH + db }
     }
     const avail = screenH
     const loose = at(0), tight = at(1)
@@ -2413,10 +2442,10 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
             {w.props.bgImg && !w.props.clear && w.type !== 'photo' && w.type !== 'music'
               ? <div style={{ position: 'relative', width: '100%', height: '100%' }}><WidgetView w={w} data={data} t={t} onOpenApp={open} editing={!!editing} ch={ch} /></div>
               : <WidgetView w={w} data={data} t={t} onOpenApp={open} editing={!!editing} ch={ch} />}
-            {/* 사진 위젯 — 사진첩 바로가기 */}
-            {!editing && w.type === 'photo' && w.props.openAlbum && !isAppOff(data, 'album') && (
-              <button type="button" aria-label="사진첩 열기" onClick={() => open('album')} style={{ position: 'absolute', inset: 0, border: 0, padding: 0, background: 'transparent', cursor: 'pointer', zIndex: 2 }} />
-            )}
+            {/* 누르면 고른 화면으로 (사진 → 사진첩 · 달력 → 예식 안내 등) */}
+            {!editing && (() => { const to = widgetLink(w); return to && !isAppOff(data, to) ? (
+              <button type="button" aria-label={`${APP_META[to].label} 열기`} onClick={() => open(to)} style={{ position: 'absolute', inset: 0, border: 0, padding: 0, background: 'transparent', cursor: 'pointer', zIndex: 2 }} />
+            ) : null })()}
             </div>
             {editing?.onRemove && editing.draggingId !== w.id && (!editing.clean || sel) && (
               <button type="button" aria-label="위젯 빼기" onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); editing.onRemove!(w) }}
@@ -2457,8 +2486,31 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
       ))}
       </div>
       </HomeRevealCtx.Provider>
-      {multi && (
-        <div style={{ position: 'absolute', left: 0, right: 0, bottom: lay ? lay.db + (dock.length > 0 ? 100 : 2) : dock.length > 0 ? 122 : 24, display: 'flex', justifyContent: 'center', gap: 0, pointerEvents: 'none' }}>
+      {homeSearch && (() => {
+        // 검색 버튼 — 마지막 줄과 하단 바 사이 가운데 (장이 여러 개면 점은 버튼 옆에)
+        const base = (lay ? lay.db : GRID.left) + (dock.length > 0 ? 98 : 0)
+        const gapH = lay ? lay.below : PHONE_H - base - cellY(GRID.rows, ch) + GRID.gapY
+        const blur: CSSProperties = { backdropFilter: 'blur(18px) saturate(1.5)', WebkitBackdropFilter: 'blur(18px) saturate(1.5)' }
+        const hs = data.phone.homeSearchStyle
+        // 모양 — 고른 것 (없으면 바탕에 맞춰)
+        const [glassBg, pillInk]: [CSSProperties, string] = hs === 0 ? [{ background: '#FFFFFF', boxShadow: '0 1px 4px rgba(0,0,0,0.12)' }, '#1F1F1F']
+          : hs === 1 ? [{ background: 'rgba(28,28,30,0.86)' }, '#FFFFFF']
+          : hs === 2 ? [{ background: 'transparent', boxShadow: `inset 0 0 0 1px ${barDark ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.45)'}` }, barDark ? '#FFFFFF' : '#3A3A3A']
+          : hs === 3 ? [{ background: 'rgba(255,255,255,0.22)', ...blur, boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.4)' }, '#FFFFFF']
+          : [data.phone.iconStyle === 'glass' || onPhoto || !!data.phone.homeImage ? { background: barDark ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.5)', ...blur } : { background: t.bar }, barDark ? '#FFFFFF' : '#3A3A3A']
+        const searchWidget = data.phone.widgets.find(x => x.type === 'search')
+        return (
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: base + Math.max(0, (gapH - 22) / 2) + 4, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, zIndex: 2 }}>
+            <SearchWidget data={data} size="W" variant={0} hint={searchWidget?.props.text ?? data.phone.lockSearchHint} items={searchWidget?.props.searches ?? data.phone.lockSearches}
+              t={t} editing={!!editing} onOpenApp={open} navKey="home-search" pill={{ bg: glassBg, ink: pillInk }} />
+            {multi && <span style={{ display: 'flex', gap: 7, pointerEvents: 'none' }}>
+              {shownPages.map(k => <span key={k} style={{ width: 6, height: 6, borderRadius: '50%', background: t.labelInk, opacity: k === pg ? 0.85 : 0.28, transition: 'opacity 0.2s' }} />)}
+            </span>}
+          </div>
+        )
+      })()}
+      {multi && !homeSearch && (
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: lay ? lay.db + (dock.length > 0 ? 100 : 2) : dock.length > 0 ? 124 : 26, display: 'flex', justifyContent: 'center', gap: 0, pointerEvents: 'none' }}>
           {/* 점을 눌러도 그 장으로 */}
           {shownPages.map((k, i) => (
             <button key={k} type="button" aria-label={`홈 ${i + 1}`} onClick={editing ? undefined : () => goPage(i)}
@@ -2469,7 +2521,8 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
         </div>
       )}
 
-      {dock.length > 0 && <div data-ed="dock" style={{ position: 'absolute', left: 14, right: 14, bottom: lay ? lay.db : 22, height: 98, borderRadius: 30, ...(data.phone.iconStyle === 'glass' ? { background: isDark(t.bg) || onPhoto || !!data.phone.homeImage ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.45)', backdropFilter: 'blur(22px) saturate(1.6)', WebkitBackdropFilter: 'blur(22px) saturate(1.6)', boxShadow: 'inset 0 1px 0.5px rgba(255,255,255,0.55), inset 0 0 0 1px rgba(255,255,255,0.22)' } : { background: t.bar }), display: 'grid', gridTemplateColumns: `repeat(${Math.max(1, dock.length)}, minmax(0, 1fr))`, alignItems: 'center', justifyItems: 'center' }}>
+      {dock.length > 0 && <div data-ed="dock" style={{ position: 'absolute', // 하단 바 — 양옆은 위젯 줄 양끝과 맞춤
+        left: GRID.left, right: GRID.left, bottom: lay ? lay.db : GRID.left, height: 98, borderRadius: 30, ...(data.phone.iconStyle === 'glass' ? { background: isDark(t.bg) || onPhoto || !!data.phone.homeImage ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.45)', backdropFilter: 'blur(22px) saturate(1.6)', WebkitBackdropFilter: 'blur(22px) saturate(1.6)', boxShadow: 'inset 0 1px 0.5px rgba(255,255,255,0.55), inset 0 0 0 1px rgba(255,255,255,0.22)' } : { background: t.bar }), display: 'grid', gridTemplateColumns: `repeat(${Math.max(1, dock.length)}, minmax(0, 1fr))`, alignItems: 'center', justifyItems: 'center' }}>
         {dock.map(d => {
           const look = iconLook(data, d.app)
           return (

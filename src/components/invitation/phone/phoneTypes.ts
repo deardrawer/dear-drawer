@@ -74,6 +74,10 @@ export interface PhoneWidget {
     noRotate?: boolean
     /** 사진 위젯 — 누르면 사진첩 열기 */
     openAlbum?: boolean
+    /** 달력 위젯 — 월 · 요일 표기 (비우면 영문) */
+    calLang?: 'ko' | 'en'
+    /** 누르면 열 화면 — 앱 · 폴더 · 검색창 · 음악 말고 모든 위젯 (비우면 위젯마다 기본 동작) */
+    link?: PhoneAppId
     /** 할 일 목록 줄 (비우면 예식 정보로 채움) */
     items?: string[]
     /** 글자 정렬 · 세로 위치 (글귀) */
@@ -98,6 +102,9 @@ export interface PhoneWidget {
     glyph?: string
     /** 방명록 위젯 — 제목('GUESTBOOK') 색 · 글 색 */
     labelColor?: string
+    /** 글귀 — 영문 글꼴(제목 글꼴 중 영문) · 한글 글꼴(본문 글꼴 목록 id), 비우면 화면 제목 글꼴 */
+    latinFont?: PhoneTitleFont
+    krFont?: string
     /** 글귀 — 전체 글자 크기 · 영문 줄 크기 (1 = 기본) */
     textScale?: number
     latinScale?: number
@@ -110,6 +117,9 @@ export interface PhoneWidget {
     hideSec?: boolean
     /** 사진 위젯 — 사진첩 사진을 천천히 넘기기 */
     slideshow?: boolean
+    /** 사진 위젯 — 첫 사진(src) 뒤로 더 넣은 사진 (모두 5장까지, 2장 이상이면 넘겨 보여 줌) · 사진마다 자른 영역 (사진 주소로) */
+    more?: string[]
+    crops?: Record<string, PhoneImageSettings>
   }
 }
 
@@ -250,6 +260,10 @@ export interface PhoneData {
     /** 잠금화면 아래 '밀어서 청첩장 열기' 글 (비우면 기본) */
     lockSlideText?: string
     lockSearchY?: number
+    /** 홈 화면 — 하단 바 위 작은 '검색' 버튼 (누르면 검색창과 같은 검색 화면) */
+    homeSearch?: boolean
+    /** 검색 버튼 모양 (0 밝게 · 1 어둡게 · 2 테두리 · 3 유리, 비우면 바탕에 맞춰) */
+    homeSearchStyle?: number
     /** 홈 화면 장 수 (1 ~ 3, 옆으로 넘김) */
     homePages?: number
     /** 영상 화면 — 유튜브 링크 (제목은 비우면 '우리 영상 N') */
@@ -299,6 +313,8 @@ export interface PhoneData {
     /** 잠금화면 시계 색 · 시계 위아래 문구 색 (비우면 디자인 기본) */
     lockClockColor?: string
     lockTextColor?: string
+    /** 잠금화면(사진) 위쪽 어둡게 — 0~60 (%), 비우면 28 */
+    lockTopShade?: number
     /** 알림에 쓰는 사진 (비우면 대표 사진) + 크롭 */
     lockNoticePhoto?: string
     lockNoticePhotoCrop?: PhoneImageSettings
@@ -341,8 +357,9 @@ export const PHONE_W = 390
 export const PHONE_H = 844
 /** 포스터 잠금화면 — 아래쪽 사진 칸 높이 (대표 사진 자르기 비율에도 씀) */
 export const POSTER_PHOTO_H = 430
-// 위 상태바를 없애 맨 위 여백은 양옆 여백과 같은 24 (예전 64)
-export const GRID = { cols: 4, rows: 7, left: 24, top: 24, cellW: 70.5, cellH: 74, gapX: 20, gapY: 18 }
+// 에디터 홈 — 아이폰 홈 화면처럼 위 여백 60 · 마지막 줄과 하단 바 사이 36 · 하단 바 아래와 양옆 24
+// (하객 화면은 HomeScreen 의 lay 가 같은 비율로 맞추고, 화면이 짧으면 줄임)
+export const GRID = { cols: 4, rows: 7, left: 24, top: 60, cellW: 70.5, cellH: 74, gapX: 20, gapY: 18 }
 export const SIZE_SPAN: Record<WidgetSize, { w: number; h: number }> = { S: { w: 1, h: 1 }, M: { w: 2, h: 2 }, L: { w: 4, h: 2 }, W: { w: 4, h: 1 }, T: { w: 1, h: 2 }, H: { w: 2, h: 1 }, P: { w: 2, h: 3 }, R: { w: 3, h: 2 }, Q: { w: 3, h: 3 }, X: { w: 4, h: 3 }, U: { w: 3, h: 1 } }
 /** 크기 = 가로 칸 × 세로 칸 */
 export const SIZE_LABEL: Record<WidgetSize, string> = { S: '1×1', M: '2×2', L: '4×2', W: '4×1', T: '1×2', H: '2×1', P: '2×3', R: '3×2', Q: '3×3', X: '4×3', U: '3×1' }
@@ -411,6 +428,11 @@ export const variantHidden = (t: WidgetType, variant: number, size: WidgetSize) 
 /** 그 크기에서 쓸 수 있는 첫 모양 */
 export const firstVariant = (t: WidgetType, size: WidgetSize) => { const n = WIDGET_CATALOG.find(m => m.type === t)?.variants.length || 1; for (let v = 0; v < n; v++) if (!variantHidden(t, v, size)) return v; return 0 }
 
+/** 누르면 열 화면을 고를 수 없는 위젯 — 누르는 동작이 따로 있음 */
+export const NO_LINK_WIDGETS: WidgetType[] = ['app', 'folder', 'search', 'music']
+/** 위젯을 누르면 열 화면 (예전 사진 위젯 '사진첩 열기' 포함) */
+export const widgetLink = (w: PhoneWidget): PhoneAppId | undefined =>
+  NO_LINK_WIDGETS.includes(w.type) ? undefined : w.props.link ?? (w.type === 'photo' && w.props.openAlbum ? 'album' : undefined)
 export const APP_META: Record<PhoneAppId, { label: string; icon: string }> = {
   story: { label: '우리 이야기', icon: 'message' },
   album: { label: '사진첩', icon: 'photo' },
@@ -490,6 +512,15 @@ export const KR_FONTS = KOREAN_FONTS
 const PHONE_KR_ALIAS: Record<string, string> = {
   Pretendard: 'Pretendard Variable', Ridibatang: 'PF Ridibatang', ELandChoice: 'PF ELandChoice', JoseonGulim: 'PF JoseonGulim', OmuDaye: 'PF OmuDaye',
   OngleipKonkon: 'PF OngleipKonkon', NanumSquareRound: 'PF NanumSquareRound', Suit: 'PF Suit', ChosunIlboMyungjo: 'PF ChosunIlboMyungjo',
+}
+/** 글귀 글꼴 — 영문 · 한글을 따로 고르면 영문 글꼴 뒤에 한글 글꼴을 이어 붙임 (영문 글꼴엔 한글이 없어 한글만 뒤 글꼴로) */
+export function quoteFontOf(data: PhoneData, latinId?: PhoneTitleFont, krId?: string) {
+  const lf = latinId && TITLE_FONTS[latinId]?.latin ? TITLE_FONTS[latinId] : titleFontOf(data)
+  const kr = krId ? krPhoneFamily(krId) : null
+  if (!kr) return lf
+  const latinPart = lf.latin ? lf.family.split(`, ${KR_SERIF}`)[0] : null
+  // 한글 글꼴은 굵은 꼴이 없는 것이 많아 억지로 굵게 그려지지 않게 본래 굵기로 (영문 글꼴이 있으면 그 굵기를 넘지 않게)
+  return { ...lf, family: [latinPart, kr].filter(Boolean).join(', '), weight: latinPart ? Math.min(lf.weight, 500) : 400, letterSpacing: latinPart ? lf.letterSpacing : '-0.01em', scale: latinPart ? lf.scale : 1 }
 }
 export function krPhoneFamily(id?: string): string | null {
   const f = KOREAN_FONTS.find(x => x.id === id)

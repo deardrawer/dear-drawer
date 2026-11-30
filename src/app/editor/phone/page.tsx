@@ -14,7 +14,7 @@ import type { PhoneSearchItem } from '@/components/invitation/phone/phoneTypes'
 import CoupleGuestSharePanel, { type CoupleShareStatus } from '@/components/editor/CoupleGuestSharePanel'
 import { AppGlyph, AppView, DdayPhonePopup, LetterPreviewCtx, MEMO_COLORS, HomeScreen, LockScreen, PasscodeScreen, PhoneFlow, PhotoShareCtx, ReturnCtx, WidgetView, type HomeEditing } from '@/components/invitation/phone/PhoneScreens'
 import {
-  ACCENT_OPTIONS, HOME_PAGES_MAX, homePagesOf, KR_FONTS, FOLDER_DEFAULT_APPS, defaultSearchItems, youtubeId, ALBUM_FOLDERS_MAX, ALBUM_MAX, APP_META, isAppOff, isEmptyApp, reachableApps, dockOf, DOCK_MAX, POSTER_PHOTO_H, SCREEN_DEFAULTS, GIFT_TITLE, GIFT_MESSAGE, BAR_COLOR_OPTIONS, CARD_COLOR_OPTIONS, HOME_BG_OPTIONS, HOME_PRESETS, LOCK_BG_OPTIONS, isDark, themeOf, GRID, NUMBER_FONTS, PHONE_H, PHONE_THEMES, PHONE_W, SIZE_LABEL, SIZE_SPAN, TITLE_FONTS, WIDGET_CATALOG,
+  ACCENT_OPTIONS, HOME_PAGES_MAX, homePagesOf, KR_FONTS, FOLDER_DEFAULT_APPS, defaultSearchItems, youtubeId, ALBUM_FOLDERS_MAX, ALBUM_MAX, APP_META, NO_LINK_WIDGETS, widgetLink, isAppOff, isEmptyApp, reachableApps, dockOf, DOCK_MAX, POSTER_PHOTO_H, SCREEN_DEFAULTS, GIFT_TITLE, GIFT_MESSAGE, BAR_COLOR_OPTIONS, CARD_COLOR_OPTIONS, HOME_BG_OPTIONS, HOME_PRESETS, LOCK_BG_OPTIONS, isDark, themeOf, GRID, NUMBER_FONTS, PHONE_H, PHONE_THEMES, PHONE_W, SIZE_LABEL, SIZE_SPAN, TITLE_FONTS, WIDGET_CATALOG,
   LETTERS_MAX, LETTER_PHOTOS_MAX, LETTER_KINDS, LETTER_HANDS, LETTER_PAPERS, letterHandOf, lettersOf, type PhoneLetter, type PhoneLetterKind,
   cellX, cellY, spanH, spanW, createDefaultPhoneData, fits, nearestFit, newWidgetId, normalizePhoneData, widgetMeta, variantHidden, firstVariant, placeWithReflow,
   type PhoneAppId, type PhoneAvatarFields, type PhoneData, type PhoneFamily, type PhoneLockStyle, type PhoneNumberFont, type PhoneScreenId, type PhoneTitleFont, type PhoneWidget, type WidgetSize, type WidgetType,
@@ -367,6 +367,8 @@ function SortableList<T>({ items, keyOf, onChange, className, renderItem }: { it
   )
 }
 
+/** 사진 위젯 — 넣을 수 있는 사진 수 */
+const WIDGET_PHOTOS_MAX = 5
 function UploadButton({ label, onFile, onFiles, busy }: { label: string; onFile?: (f: File) => void; onFiles?: (fs: File[]) => void; busy?: boolean }) {
   const ref = useRef<HTMLInputElement>(null)
   return (
@@ -440,7 +442,7 @@ function PhoneEditorContent() {
   /** 배경음악 미리 듣기 */
   const bgmPreviewRef = useRef<HTMLAudioElement | null>(null)
   const [bgmPlaying, setBgmPlaying] = useState<string | null>(null)
-  const [cropFor, setCropFor] = useState<{ kind: 'letterAvatar' } | { kind: 'letter'; id: string; src: string } | { kind: 'wallpaper' } | { kind: 'notice' } | { kind: 'home' } | { kind: 'widget'; id: string } | { kind: 'widgetBg'; id: string } | { kind: 'story'; i: number; k: 'src' | 'src2' } | { kind: 'avatar'; side: 'groom' | 'bride'; i: number | null } | { kind: 'screen'; app: PhoneAppId } | { kind: 'intro'; side: 'groom' | 'bride' } | { kind: 'introBg'; side: 'groom' | 'bride' } | null>(null)
+  const [cropFor, setCropFor] = useState<{ kind: 'letterAvatar' } | { kind: 'letter'; id: string; src: string } | { kind: 'wallpaper' } | { kind: 'notice' } | { kind: 'home' } | { kind: 'widget'; id: string; src?: string } | { kind: 'widgetBg'; id: string } | { kind: 'story'; i: number; k: 'src' | 'src2' } | { kind: 'avatar'; side: 'groom' | 'bride'; i: number | null } | { kind: 'screen'; app: PhoneAppId } | { kind: 'intro'; side: 'groom' | 'bride' } | { kind: 'introBg'; side: 'groom' | 'bride' } | null>(null)
   const [notice, setNotice] = useState('')
   const [scale, setScale] = useState(0.8)
 
@@ -1095,6 +1097,20 @@ function PhoneEditorContent() {
               )
             }
             return <>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="영문 글꼴">
+                  <select className={inputCls} value={w.props.latinFont ?? ''} onChange={e => patchWidget(w.id, { props: { latinFont: (e.target.value || undefined) as PhoneTitleFont | undefined } })}>
+                    <option value="">기본</option>
+                    {(Object.keys(TITLE_FONTS) as PhoneTitleFont[]).filter(id => TITLE_FONTS[id].latin).map(id => <option key={id} value={id}>{TITLE_FONTS[id].label}</option>)}
+                  </select>
+                </Field>
+                <Field label="한글 글꼴">
+                  <select className={inputCls} value={w.props.krFont ?? ''} onChange={e => patchWidget(w.id, { props: { krFont: e.target.value || undefined } })}>
+                    <option value="">기본</option>
+                    {KR_FONTS.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                  </select>
+                </Field>
+              </div>
               {slider('글자 크기', 'textScale', 0.6, 1.6)}
               {mixed && slider('영문 크기', 'latinScale', 0.6, 1.8)}
             </>
@@ -1128,7 +1144,35 @@ function PhoneEditorContent() {
             <Field label="노래 제목"><input className={inputCls} value={w.props.title || ''} placeholder="우리의 노래" onChange={e => patchWidget(w.id, { props: { title: e.target.value } })} /></Field>
             <Field label="가수"><input className={inputCls} value={w.props.artist || ''} onChange={e => patchWidget(w.id, { props: { artist: e.target.value } })} /></Field>
           </>}
-          {(w.type === 'photo' || w.type === 'music' || (w.type === 'dday' && w.variant === 5)) && (
+          {w.type === 'photo' && w.variant !== 4 && (() => {
+            // 사진 위젯 — 5장까지, 끌어서 순서 (첫 사진이 대표), 눌러서 자르기
+            const list = Array.from(new Set([w.props.src, ...(w.props.more || [])].filter(Boolean) as string[]))
+            const cropOf = (s: string) => (s === w.props.src ? w.props.crop : w.props.crops?.[s])
+            const propsFor = (next: string[]) => ({
+              src: next[0], crop: next[0] ? cropOf(next[0]) : undefined, more: next.length > 1 ? next.slice(1) : undefined,
+              crops: Object.fromEntries(next.slice(1).flatMap(s => { const c = cropOf(s); return c ? [[s, c]] : [] })),
+            })
+            const addFiles = (fs: File[]) => fs.slice(0, WIDGET_PHOTOS_MAX - list.length).forEach(f => upload(w.id, f, url => setWidgets(ws => ws.map(x => {
+              if (x.id !== w.id) return x
+              const cur = Array.from(new Set([x.props.src, ...(x.props.more || [])].filter(Boolean) as string[]))
+              if (cur.length >= WIDGET_PHOTOS_MAX) return x
+              return x.props.src ? { ...x, props: { ...x.props, more: [...(x.props.more || []), url] } } : { ...x, props: { ...x.props, src: url, crop: undefined } }
+            }))))
+            return (
+              <Field label="사진">
+                <div className="flex flex-wrap gap-1.5">
+                  <SortableList className="contents" items={list} keyOf={x => x} onChange={next => patchWidget(w.id, { props: propsFor(next) })} renderItem={(src, k) => (
+                    <span className="relative block w-14 h-14 rounded-md overflow-hidden border" style={{ borderColor: 'var(--ed-border)' }}>
+                      <button type="button" title="눌러서 자르기" className="absolute inset-0" onClick={() => setCropFor({ kind: 'widget', id: w.id, src })}><CroppedImageDiv src={src} crop={cropOf(src)} className="w-full h-full" /></button>
+                      <button type="button" data-nodrag aria-label="사진 빼기" className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/55 text-white text-[11px] leading-none" onClick={() => patchWidget(w.id, { props: propsFor(list.filter((_, j) => j !== k)) })}><X size={16} className="mx-auto" aria-hidden /></button>
+                    </span>
+                  )} />
+                  {list.length < WIDGET_PHOTOS_MAX && <UploadButton label={`+ 사진 (${list.length}/${WIDGET_PHOTOS_MAX})`} busy={busy === w.id} onFiles={addFiles} />}
+                </div>
+              </Field>
+            )
+          })()}
+          {((w.type === 'photo' && w.variant === 4) || w.type === 'music' || (w.type === 'dday' && w.variant === 5)) && (
             <Field label={w.type === 'music' ? (w.variant === 3 ? '디스크 · 앨범 사진' : '앨범 사진') : '사진'}>
               <div className="flex gap-2 items-center">
                 {w.props.src && <div className="w-12 h-12 rounded-lg bg-cover bg-center border border-gray-200" style={{ backgroundImage: `url(${w.props.src})` }} />}
@@ -1138,13 +1182,22 @@ function PhoneEditorContent() {
               </div>
             </Field>
           )}
-          {w.type === 'photo' && (
-            <label className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-md border bg-white text-sm" style={{ borderColor: 'var(--ed-border)' }}>
-              <span>누르면 사진첩 열기</span>
-              <input type="checkbox" checked={!!w.props.openAlbum} onChange={e => patchWidget(w.id, { props: { openAlbum: e.target.checked || undefined } })} />
-            </label>
+          {w.type === 'calendar' && (
+            <Field label="표기">
+              <div className="flex gap-1.5">
+                {([['en', '영문 (DEC)'], ['ko', '한글 (12월)']] as const).map(([v, l]) => <button key={v} type="button" className={pill((w.props.calLang ?? 'en') === v)} onClick={() => patchWidget(w.id, { props: { calLang: v === 'en' ? undefined : v } })}>{l}</button>)}
+              </div>
+            </Field>
           )}
-          {w.type === 'photo' && w.variant <= 2 && (
+          {!NO_LINK_WIDGETS.includes(w.type) && (
+            <Field label="누르면 열기">
+              <select className={inputCls} value={widgetLink(w) ?? ''} onChange={e => patchWidget(w.id, { props: { link: (e.target.value || undefined) as PhoneAppId | undefined, openAlbum: undefined } })}>
+                <option value="">{['story', 'guestbook', 'letters', 'venue', 'intro'].includes(w.type) ? '기본' : '없음'}</option>
+                {(Object.keys(APP_META) as PhoneAppId[]).filter(a => !isAppOff(data, a)).map(a => <option key={a} value={a}>{APP_META[a].label}</option>)}
+              </select>
+            </Field>
+          )}
+          {w.type === 'photo' && w.variant <= 2 && !w.props.more?.length && (
             <label className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-md border bg-white text-sm" style={{ borderColor: 'var(--ed-border)' }}>
               <span>사진첩 사진 넘기기</span>
               <input type="checkbox" checked={!!w.props.slideshow} onChange={e => patchWidget(w.id, { props: { slideshow: e.target.checked } })} />
@@ -2514,6 +2567,15 @@ function PhoneEditorContent() {
               </div>
             </Field>
           </>}
+          {data.phone.lockStyle !== 'poster' && data.phone.wallpaper && (
+            <Field label="위쪽 어둡게">
+              <div className="flex items-center gap-3">
+                <span className="text-[11px]" style={{ color: 'var(--ed-text-muted)' }}>없음</span>
+                <input type="range" min={0} max={60} step={2} value={data.phone.lockTopShade ?? 28} onChange={e => setPhone({ lockTopShade: Number(e.target.value) })} className="flex-1 accent-[color:var(--ed-accent)]" />
+                <span className="text-[11px]" style={{ color: 'var(--ed-text-muted)' }}>진하게</span>
+              </div>
+            </Field>
+          )}
           {monoField()}
           {data.phone.wallpaper && <button type="button" className="text-xs hover:underline" style={{ color: 'var(--ed-text-muted)' }} onClick={() => setPhone({ wallpaper: '', wallpaperCrop: undefined })}>사진 삭제</button>}
           {(!data.phone.wallpaper || data.phone.lockStyle === 'poster') && (
@@ -2659,6 +2721,19 @@ function PhoneEditorContent() {
                 </p>
               )}
             </div>
+          )}
+          <label className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-md border bg-white text-sm" style={{ borderColor: 'var(--ed-border)' }}>
+            <span>하단 검색 버튼</span>
+            <input type="checkbox" checked={!!data.phone.homeSearch} onChange={e => setPhone({ homeSearch: e.target.checked || undefined })} />
+          </label>
+          {data.phone.homeSearch && (
+            <Field label="검색 버튼 모양">
+              <div className="flex gap-1.5 flex-wrap">
+                {([[undefined, '자동'], [0, '밝게'], [1, '어둡게'], [2, '테두리'], [3, '유리']] as const).map(([v, l]) => (
+                  <button key={l} type="button" className={pill(data.phone.homeSearchStyle === v)} onClick={() => setPhone({ homeSearchStyle: v })}>{l}</button>
+                ))}
+              </div>
+            </Field>
           )}
         </Section>
         <Section title="바탕">
@@ -3255,9 +3330,11 @@ function PhoneEditorContent() {
       {cropFor?.kind === 'widget' && (() => {
         const w = data.phone.widgets.find(x => x.id === cropFor.id)
         if (!w?.props.src) return null
+        // 사진 위젯의 둘째 사진부터는 사진 주소별로 자른 영역을 따로 둠
+        const extra = cropFor.src && cropFor.src !== w.props.src && (w.props.more || []).includes(cropFor.src) ? cropFor.src : null
         return (
-          <CropModal title="사진 위젯" src={w.props.src} crop={w.props.crop} aspect={w.type === 'app' ? 1 : spanW(w.size) / spanH(w.size)}
-            onChange={c => patchWidget(w.id, { props: { crop: c } })} onClose={() => setCropFor(null)}
+          <CropModal title="사진 위젯" src={extra || w.props.src} crop={extra ? w.props.crops?.[extra] : w.props.crop} aspect={w.type === 'app' ? 1 : spanW(w.size) / spanH(w.size)}
+            onChange={c => patchWidget(w.id, { props: extra ? { crops: { ...(w.props.crops || {}), [extra]: c } } : { crop: c } })} onClose={() => setCropFor(null)}
             preview={<HomeScreen data={data} />} />
         )
       })()}

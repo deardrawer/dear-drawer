@@ -2296,6 +2296,15 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
   // 하객 화면 — 위젯 모양은 그대로 두고, 화면이 짧으면 빈 곳(위 여백 · 칸 사이 · 하단 바 아래)부터 줄임
   // 그래도 모자랄 때만 위젯 · 하단 바를 통째로 조금 줄임 (바탕 · 펼친 폴더는 꽉 채움)
   const compact = !editing
+  // 전체 화면(하객) — 화면 끝까지 꽉 차서 둥근 모서리 · 제스처 막대에 붙어 보이지 않게 위아래 여백을 더 줌 (바탕은 끝까지)
+  const [fsOn, setFsOn] = useState(false)
+  useEffect(() => {
+    if (editing) return
+    const f = () => setFsOn(!!document.fullscreenElement)
+    f()
+    document.addEventListener('fullscreenchange', f)
+    return () => document.removeEventListener('fullscreenchange', f)
+  }, [editing])
   const ch = compact ? GRID.cellH : cellHFor(screenH)
   const onPhoto = t.homeBg === 'photo'
   // 바탕 흐림 — 가장자리가 비지 않게 살짝 키움
@@ -2312,7 +2321,7 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
     // f 0 → 1 : 넉넉한 간격 → 가장 좁은 간격
     const at = (f: number) => {
       // 위 여백 = 아래 여백(하단 바 아래) — 위아래가 같아 보이게
-      const db = 22 - 12 * f, top = db, gap = GRID.gapY - 6 * f, below = (multi ? 30 : 14) - 6 * f
+      const db = 22 - 12 * f + (fsOn ? 26 : 0), top = db, gap = GRID.gapY - 6 * f, below = (multi ? 30 : 14) - 6 * f
       return { top, gap, db, need: top + rows * ch + (rows - 1) * gap + below + dockH + db }
     }
     const avail = screenH
@@ -5859,26 +5868,35 @@ export function PhoneFlow({ data, height, renderRsvp, startScreen = 'lock', invi
   const rootRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!invitationId) return
+    // 화면 맨 위 · 맨 아래 색 — 사진이면 어두운 색, 그라데이션이면 그 첫 색
+    const colorAt = (root: HTMLElement, y: number) => {
+      const r = root.getBoundingClientRect()
+      // 그 자리에 겹쳐 있는 모든 층을 위에서부터 — 홈 바탕처럼 따로 깔린 층도 잡힘
+      for (const el of document.elementsFromPoint(r.left + r.width / 2, y) as HTMLElement[]) {
+        if (!root.contains(el)) continue
+        const cs = getComputedStyle(el)
+        if (el.tagName === 'IMG' || /url\(/.test(cs.backgroundImage)) return '#1A1816'
+        const bg = cs.backgroundColor
+        if (bg && bg !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(bg)) return bg
+        const g = /gradient/.test(cs.backgroundImage) && cs.backgroundImage.match(/rgba?\([^)]+\)|#[0-9a-f]{3,8}/i)
+        if (g && !/rgba\([^)]*,\s*0\)$/.test(g[0])) return g[0]
+      }
+      return ''
+    }
     const pick = () => {
       const root = rootRef.current
       if (!root) return
       const r = root.getBoundingClientRect()
-      let el = document.elementFromPoint(r.left + r.width / 2, r.top + 3) as HTMLElement | null
-      let color = ''
-      while (el && el !== root.parentElement) {
-        const cs = getComputedStyle(el)
-        if (el.tagName === 'IMG' || /url\(/.test(cs.backgroundImage)) { color = '#1A1816'; break }
-        const bg = cs.backgroundColor
-        if (bg && bg !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(bg)) { color = bg; break }
-        el = el.parentElement
-      }
+      const color = colorAt(root, r.top + 3)
+      const bottom = colorAt(root, r.bottom - 3)
       if (!color) return
       let meta = document.querySelector('meta[name="theme-color"]') as HTMLMetaElement | null
       if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.appendChild(meta) }
       meta.content = color
       document.documentElement.style.backgroundColor = color
-      // 전체 화면의 카메라 구멍 띠(위쪽)도 같은 색으로 — InvitationClientPhone 이 씀
+      // 전체 화면 위아래 여백 · 카메라 구멍 띠도 같은 색으로 — InvitationClientPhone 이 씀
       document.documentElement.style.setProperty('--pf-top', color)
+      document.documentElement.style.setProperty('--pf-bottom', bottom || color)
     }
     const id = setTimeout(pick, 520)
     return () => clearTimeout(id)

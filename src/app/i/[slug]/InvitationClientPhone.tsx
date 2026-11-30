@@ -23,7 +23,7 @@ interface InvitationClientPhoneProps {
 const MAX_W = 430
 // 첫 그림 전에 화면 폭에 맞는 배율을 넣어 둔다 (깜빡임 방지) — 바로 바깥 상자에 --pf
 // 늘 폭에 꽉 맞춤 — 위아래가 짧은 화면은 잠금 · 홈 화면이 스스로 배치를 맞춤 (PhoneScreens 의 shortBy · gridScale)
-const FIT_SCRIPT = `(function(){try{var r=document.currentScript&&document.currentScript.parentElement;if(!r)return;var w=Math.min(document.documentElement.clientWidth||window.innerWidth||${PHONE_W},${MAX_W});r.style.setProperty('--pf',String(w/${PHONE_W}));if(window.innerHeight)document.documentElement.style.setProperty('--pf-vh',window.innerHeight+'px')}catch(e){}})()`
+const FIT_SCRIPT = `(function(){try{var r=document.currentScript&&document.currentScript.parentElement;if(!r)return;var w=Math.min(document.documentElement.clientWidth||window.innerWidth||${PHONE_W},${MAX_W});r.style.setProperty('--pf',String(w/${PHONE_W}));var hs=[window.innerHeight,document.documentElement.clientHeight,window.visualViewport&&window.visualViewport.height].filter(function(v){return v>0});if(hs.length)document.documentElement.style.setProperty('--pf-vh',Math.min.apply(null,hs)+'px')}catch(e){}})()`
 
 /**
  * THE PHONE 하객 화면 — 에디터와 같은 렌더러(PhoneFlow)를 폭에 맞춰 확대/축소해 보여준다.
@@ -43,6 +43,8 @@ export default function InvitationClientPhone({ invitation, content, isPaid, isP
     return d
   }, [content, invitation])
 
+  // 결제 전 — 워터마크 띠 (미리보기 · 샘플 제외)
+  const banner = !isPaid && !isPreview && !isSample
   const rsvp = useMemo(() => normalizeRsvpSettings(invitation.template_id, content), [invitation.template_id, content])
   const boxRef = useRef<HTMLDivElement>(null)
 
@@ -59,11 +61,15 @@ export default function InvitationClientPhone({ invitation, content, isPaid, isP
       const w = Math.min(document.documentElement.clientWidth || window.innerWidth, MAX_W)
       boxRef.current?.style.setProperty('--pf', String(w / PHONE_W))
       // 화면 높이 — 실제로 보이는 높이로 (삼성 인터넷 등은 100dvh 가 아래 도구 막대 뒤까지 잡혀 아래 버튼 줄이 가려짐)
-      if (window.innerHeight) document.documentElement.style.setProperty('--pf-vh', `${window.innerHeight}px`)
+      // 브라우저마다 알려 주는 값이 달라 가장 작은 값을 씀 (보이는 곳보다 크게 잡히면 아래가 잘림)
+      const hs = [window.innerHeight, document.documentElement.clientHeight, window.visualViewport?.height].filter((v): v is number => !!v && v > 0)
+      if (hs.length) document.documentElement.style.setProperty('--pf-vh', `${Math.min(...hs)}px`)
     }
     fit()
     window.addEventListener('resize', fit)
-    return () => window.removeEventListener('resize', fit)
+    document.addEventListener('fullscreenchange', fit)
+    window.visualViewport?.addEventListener('resize', fit)
+    return () => { window.removeEventListener('resize', fit); document.removeEventListener('fullscreenchange', fit); window.visualViewport?.removeEventListener('resize', fit) }
   }, [])
 
   // 전체 화면에서 위쪽 카메라 구멍 자리까지 그림 (안 그러면 그 띠가 흰색으로 남음) — 내용은 그 아래부터 (env(safe-area-inset-top))
@@ -101,7 +107,7 @@ export default function InvitationClientPhone({ invitation, content, isPaid, isP
       <div ref={boxRef} style={{ position: 'relative', width: `min(100vw, ${MAX_W}px)`, height: 'var(--pf-vh, 100dvh)', overflow: 'hidden', background: 'var(--pf-top, transparent)', ['--pf' as string]: 1 }} suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: FIT_SCRIPT }} />
         {/* 결제 전 — 다른 템플릿과 같은 워터마크 띠 (누르는 건 막지 않음) */}
-        {!isPaid && !isPreview && !isSample && (
+        {banner && (
           <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 10000, pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px', backgroundColor: 'rgba(0, 0, 0, 0.9)' }}>
             <span style={{ color: 'rgba(255, 255, 255, 0.95)', fontSize: 13, fontWeight: 500 }}>결제 후 워터마크가 제거됩니다</span>
           </div>

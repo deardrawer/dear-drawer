@@ -5,7 +5,7 @@ import type { TheSimpleInvitationData, ImageWithSettings, TheSimpleImageSettings
 import { getSectionType } from './utils'
 import { useCroppedImageStyle, getImageCropStyleFallback } from '@/hooks/useCroppedImageStyle'
 import { useVisible } from '@/lib/imageLoading'
-import { resolveDisplayFontFamily, resolveKoreanFontFamily } from './fontOptions'
+import { DISPLAY_FONTS, resolveDisplayFontFamily, resolveKoreanFontFamily } from './fontOptions'
 import { loadKakaoMapSDK } from '@/lib/geunnalKakaoMap'
 import { ParkingIcon, BusIcon, SubwayIcon, TrainIcon, ExpressBusIcon, InfoIcon } from '@/components/parents/icons'
 import { sanitizeTextForRender } from '@/lib/utils'
@@ -2522,6 +2522,9 @@ function RsvpModal({
   )
 }
 
+/** 한글이 들어간 짧은 영문용 라벨(인트로 위 작은 글) — 자간을 좁힘 (영문 대문자용 넓은 자간이면 한글이 듬성듬성) */
+const koCls = (t?: string) => (t && /[가-힣]/.test(t) ? ' ts-ko' : '')
+
 /**
  * THE SIMPLE 청첩장 프리뷰
  *
@@ -2676,9 +2679,14 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
       const initials = `${groomName.slice(0, 1)}&${brideName.slice(0, 1)}`
       const showNames = intro.showNames || 'korean'
       const textPos = intro.textPosition || 'center'
-      const textPosCls = textPos !== 'center' ? ` ts-text-${textPos}` : ''
+      // 미세 조정 (화면 높이의 -15% ~ +15%) — 위치에 더해짐
+      const textDy = typeof intro.textOffset === 'number' ? Math.max(-15, Math.min(15, intro.textOffset)) : 0
+      const textPosCls = (textPos !== 'center' ? ` ts-text-${textPos}` : '') + (textDy ? ' ts-text-nudge' : '')
+      const textDyStyle = (textDy ? { ['--ts-text-dy' as string]: `${textDy}svh` } : {}) as React.CSSProperties
 
       // IntroBg 헬퍼 — 사진 or 배경색 렌더링 + 오버레이 (V2~V9 공통)
+      // 오버레이를 직접 정했으면(0% 포함) 디자인마다 깔린 고정 어둡게(그라데이션 · 55% 막)를 빼고 그 값만
+      const ownOverlayCls = intro.overlayColor ? ' ts-own-overlay' : ''
       const introBg = () => {
         const photo = intro.photo
         if (photo?.url) {
@@ -2712,7 +2720,8 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
       }
 
       // 한글 이름일 때 폰트 크기 축소용 클래스
-      const namesCls = showNames === 'english' ? '' : ' ts-names-ko'
+      // 표지 이름만 다른 영문 폰트 (intro.nameFont) — 한글은 본문 한글 폰트로 이어짐
+      const namesCls = (showNames === 'english' ? '' : ' ts-names-ko') + (intro.nameFont && DISPLAY_FONTS.some((f) => f.id === intro.nameFont) ? ' ts-intro-name-font' : '')
 
       // 텍스트 색상 클래스 (V1-V9: 기본 light, V10: 기본 dark)
       const introTextCls = (() => {
@@ -2725,7 +2734,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
         const photo = intro.photo
         return (
           <AnimatedSection className="ts-sec ts-intro" key={`intro-${v}`} style={{ padding: 0 }}>
-            <div className={`ts-in1${textPosCls}${introTextCls}`}>
+            <div className={`ts-in1${textPosCls}${introTextCls}${ownOverlayCls}`} style={textDyStyle}>
               {photo?.url
                 ? <>
                     <CropBg eager src={photo.url} settings={photo.settings} className={`bg ${skipIntroBgFade ? 'ts-in-anim-cover' : 'ts-in-anim'}`} style={{ position: 'absolute', inset: 0 }} />
@@ -2748,7 +2757,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
                   </div>
                 </div>
                 <div className="center">
-                  <div className="kicker ts-in-anim">{intro.eyebrow || 'The Simple'}</div>
+                  <div className={`kicker ts-in-anim${koCls(intro.eyebrow)}`}>{intro.eyebrow || 'The Simple'}</div>
                   <div className="rule ts-in-anim" />
                   <h3 className={`ts-in-anim${namesCls}`}>
                     {renderNames('stack')}
@@ -2784,10 +2793,10 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
         const splitBottom = textPos === 'top'
         return (
           <AnimatedSection className="ts-sec ts-intro" key={`intro-${v}`} style={{ padding: 0 }}>
-            <div className={`ts-in2${textPosCls}${introTextCls}`}>
+            <div className={`ts-in2${textPosCls}${introTextCls}${ownOverlayCls}`} style={textDyStyle}>
               {introBg()}
               <div className="ts-in2-content">
-                <div className="eng ts-in-anim">{intro.eyebrow || 'We Invite You'}</div>
+                <div className={`eng ts-in-anim${koCls(intro.eyebrow)}`}>{intro.eyebrow || 'We Invite You'}</div>
                 <h3 className={`ts-in-anim${namesCls}`}>
                   {renderNames('stack')}
                 </h3>
@@ -2814,11 +2823,11 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
       if (v === 3) {
         return (
           <AnimatedSection className="ts-sec ts-intro" key={`intro-${v}`} style={{ padding: 0 }}>
-            <div className={`ts-in3${textPosCls}${introTextCls}`}>
+            <div className={`ts-in3${textPosCls}${introTextCls}${ownOverlayCls}`} style={textDyStyle}>
               {introBg()}
               <div className="ts-in3-frame ts-in-anim">
                 <div className="ts-in3-inner">
-                  <div className="eng ts-in-child">{intro.eyebrow || 'Save the Date'}</div>
+                  <div className={`eng ts-in-child${koCls(intro.eyebrow)}`}>{intro.eyebrow || 'Save the Date'}</div>
                   <h3 className={`ts-in-child${namesCls}`}>
                     {renderNames('inline')}
                   </h3>
@@ -2838,7 +2847,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
       if (v === 4) {
         return (
           <AnimatedSection className="ts-sec ts-intro" key={`intro-${v}`} style={{ padding: 0 }}>
-            <div className={`ts-in4${introTextCls}`} style={intro.bgColor ? { background: intro.bgColor } : undefined}>
+            <div className={`ts-in4${introTextCls}${ownOverlayCls}`} style={intro.bgColor ? { background: intro.bgColor } : undefined}>
               <div className="ts-in4-gate ts-in-anim">
                 {intro.photo?.url
                   ? <>
@@ -2851,7 +2860,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
                 }
                 <div className="ts-in4-gate-overlay" />
                 <div className="ts-in4-gate-text">
-                  <div className="eyebrow ts-in-anim">{intro.eyebrow || 'Save the Date'}</div>
+                  <div className={`eyebrow ts-in-anim${koCls(intro.eyebrow)}`}>{intro.eyebrow || 'Save the Date'}</div>
                   <div className={`names ts-in-anim${namesCls}`}>
                     {renderNames('stack')}
                   </div>
@@ -2876,7 +2885,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
         const splitBottom5 = textPos === 'top'
         return (
           <AnimatedSection className="ts-sec ts-intro" key={`intro-${v}`} style={{ padding: 0 }}>
-            <div className={`ts-in5${textPosCls}${introTextCls}`}>
+            <div className={`ts-in5${textPosCls}${introTextCls}${ownOverlayCls}`} style={textDyStyle}>
               {introBg()}
               <div className="ts-in5-top-bar ts-in-anim">
                 <span>청첩장 &mdash; No. 001</span>
@@ -2889,7 +2898,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
                   </div>
                 )}
                 <div className="ts-in5-title-block">
-                  <div className="eyebrow ts-in-anim">{intro.eyebrow || 'Wedding Ceremony'}</div>
+                  <div className={`eyebrow ts-in-anim${koCls(intro.eyebrow)}`}>{intro.eyebrow || 'Wedding Ceremony'}</div>
                   <div className={`names ts-in-anim${namesCls}`}>{renderNames('inline')}</div>
                   {!splitBottom5 && (sdTs || svTs) && (
                     <>
@@ -2944,7 +2953,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
         ]
         return (
           <AnimatedSection className="ts-sec ts-intro" key={`intro-${v}`} style={{ padding: 0 }}>
-            <div className={`ts-in6${introTextCls}`}>
+            <div className={`ts-in6${introTextCls}${ownOverlayCls}`}>
               {introBg()}
               <div className="ts-in6-band ts-in-anim">
                 <div className="ts-in6-band-inner">
@@ -2953,7 +2962,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
                 </div>
               </div>
               <div className="ts-in6-center">
-                <div className="eyebrow ts-in-anim">{intro.eyebrow || 'Wedding Invitation'}</div>
+                <div className={`eyebrow ts-in-anim${koCls(intro.eyebrow)}`}>{intro.eyebrow || 'Wedding Invitation'}</div>
                 <div className={`names ts-in-anim${namesCls}`}>{renderNames('inline')}</div>
                 <div className="rule ts-in-anim" />
                 {sdTs && (
@@ -2977,7 +2986,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
       if (v === 7) {
         return (
           <AnimatedSection className="ts-sec ts-intro" key={`intro-${v}`} style={{ padding: 0 }}>
-            <div className={`ts-in7${textPosCls}${introTextCls}`}>
+            <div className={`ts-in7${textPosCls}${introTextCls}${ownOverlayCls}`} style={textDyStyle}>
               {introBg()}
               <div className="h-line ts-in-anim" />
               <div className="h-line ts-in-anim" />
@@ -2988,7 +2997,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
               <div className="corner corner--bl ts-in-anim" />
               <div className="corner corner--br ts-in-anim" />
               <div className="ts-in7-content">
-                <div className="tag ts-in-anim">No. 001 — {intro.eyebrow || 'Wedding Invitation'}</div>
+                <div className={`tag ts-in-anim${koCls(intro.eyebrow)}`}>No. 001 — {intro.eyebrow || 'Wedding Invitation'}</div>
                 <div className={`names ts-in-anim${namesCls}`}>{renderNames('inline')}</div>
                 {sdTs && <div className="date ts-in-anim">{monthUpper} {dd}, {yy} · {weekdayUpper}</div>}
               </div>
@@ -3023,11 +3032,11 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
       if (v === 9) {
         return (
           <AnimatedSection className="ts-sec ts-intro" key={`intro-${v}`} style={{ padding: 0 }}>
-            <div className={`ts-in9${textPosCls}${introTextCls}`}>
+            <div className={`ts-in9${textPosCls}${introTextCls}${ownOverlayCls}`} style={textDyStyle}>
               {introBg()}
               <div className="ts-in9-stack">
                 <div className="h-line ts-in-anim" />
-                <div className="h-row eyebrow ts-in-anim">{intro.eyebrow || 'Wedding Invitation'}</div>
+                <div className={`h-row eyebrow ts-in-anim${koCls(intro.eyebrow)}`}>{intro.eyebrow || 'Wedding Invitation'}</div>
                 <div className="h-line ts-in-anim" />
                 <div className={`h-row names ts-in-anim${namesCls}`}>
                   {renderNames('stack')}
@@ -3050,7 +3059,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
           <AnimatedSection className="ts-sec ts-intro" key={`intro-${v}`} style={{ padding: 0 }}>
             <div className={`ts-in10${introTextCls}`} style={intro.bgColor ? { background: intro.bgColor } : undefined}>
               {/* 라벨 */}
-              <div className="eyebrow ts-in-anim">{intro.eyebrow || 'Wedding Day'}</div>
+              <div className={`eyebrow ts-in-anim${koCls(intro.eyebrow)}`}>{intro.eyebrow || 'Wedding Day'}</div>
               {/* 이름 — 필기체 */}
               <div className={`names ts-in-anim${namesCls}`}>{renderNames('inline')}</div>
               {/* 사진 — 정사각형 프레임 */}
@@ -4142,7 +4151,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
                   </div>
                   <div
                     style={{
-                      background: '#fff',
+                      background: 'var(--bg, #fff)',
                       border: '1px solid var(--line)',
                       borderRadius: 16,
                       padding: '12px 16px',
@@ -5200,7 +5209,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
                   top: 22,
                   left: '50%',
                   transform: 'translateX(-50%)',
-                  background: '#fff',
+                  background: 'var(--bg, #fff)',
                   padding: '0 14px',
                   fontFamily: 'var(--font-display)',
                   fontSize: 'calc(10px * var(--ts-font-scale, 1))',
@@ -5431,7 +5440,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
                       width: 9,
                       height: 9,
                       borderRadius: '50%',
-                      background: '#fff',
+                      background: 'var(--bg, #fff)',
                       border: '1px solid var(--accent)',
                     }}
                   />
@@ -6212,8 +6221,12 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
   const dividerV = data.dividerVariant ?? 1
   const pointColor = data.pointColor || '#B8A88A'
   const cardBg = data.cardBg || '#f5f5f5'
+  // 원색 배경 — 섹션 바탕색 (비우면 흰색)
+  const plainBg = data.plainBg || '#ffffff'
   const previewFontStyle = {
     ['--font-display' as string]: displayFontFamily,
+    // 표지 이름 폰트 (인트로 설정에서 따로 고른 경우)
+    ['--font-intro-name' as string]: `${DISPLAY_FONTS.find((f) => f.id === data.sections.intro?.nameFont)?.fontFamily ?? displayFontFamily}, ${koreanFontFamily}`,
     ['--font-ko' as string]: koreanFontFamily,
     ['--font-sans' as string]: koreanFontFamily,
     ['--font-serif' as string]: koreanFontFamily,
@@ -6225,6 +6238,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
     ['--ts-spacing-scale' as string]: String(spacingScale),
     ['--point' as string]: pointColor,
     ['--card' as string]: cardBg,
+    ['--bg' as string]: plainBg,
   } as React.CSSProperties
 
   return (
@@ -6270,17 +6284,17 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
           if (!renderer) return null
           const variant = data.sectionVariants[id] ?? 1
           const isTinted = isSectionTinted(id)
-          const sectionBg = isTinted ? tintedColor : '#ffffff'
+          const sectionBg = isTinted ? tintedColor : plainBg
           // 디바이더 배경: 위쪽 절반은 이전 섹션 색, 아래쪽 절반은 현재 섹션 색
           // → 디바이더 라인이 정확히 배경색 전환 경계가 됨
           const prevId = _filteredIndex > 0 ? bodySections[_filteredIndex - 1] : null
           const prevTinted = prevId ? isSectionTinted(prevId) : false
-          const topColor = prevTinted ? tintedColor : '#ffffff'
-          const bottomColor = isTinted ? tintedColor : '#ffffff'
+          const topColor = prevTinted ? tintedColor : plainBg
+          const bottomColor = isTinted ? tintedColor : plainBg
           const needsDividerGradient = topColor !== bottomColor
           const dividerStyle = needsDividerGradient
             ? { background: `linear-gradient(to bottom, ${topColor} 50%, ${bottomColor} 50%)` }
-            : topColor !== '#ffffff' ? { background: topColor } : undefined
+            : topColor !== plainBg ? { background: topColor } : undefined
           return (
             <div key={id}>
               {_filteredIndex > 0 && !(data.hiddenDividers || []).includes(id) && (
@@ -6397,7 +6411,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
               border: '1px solid var(--line)',
               borderRadius: 6,
               padding: '10px 18px',
-              background: '#fff',
+              background: 'var(--bg, #fff)',
               cursor: 'pointer',
             }}
           >
@@ -6424,7 +6438,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
               border: '1px solid var(--line)',
               borderRadius: 6,
               padding: '10px 18px',
-              background: '#fff',
+              background: 'var(--bg, #fff)',
               cursor: 'pointer',
             }}
           >
@@ -6498,7 +6512,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
           sectionBg: data.tintedColor || '#FAF8F5',
           text: '#1a1a1a',
           gray: '#6b7280',
-          background: '#ffffff',
+          background: plainBg,
         }
 
         return (

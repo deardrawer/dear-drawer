@@ -473,7 +473,7 @@ export default function InvitationClientTheSimple({
         style={{
           width: '390px',
           zoom: 'min(calc(100vw / 390), 1.103)',
-          background: '#fff',
+          background: data.plainBg || '#fff',
           position: 'relative',
         }}
       >
@@ -794,6 +794,7 @@ function normalizeTheSimpleData(
     cardBg: typeof c.cardBg === 'string' ? c.cardBg : undefined,
     sectionBgMode: c.sectionBgMode || 'plain',
     tintedColor: c.tintedColor,
+    plainBg: typeof (c as Record<string, unknown>).plainBg === 'string' ? (c as Record<string, unknown>).plainBg as string : undefined,
     sectionBgMap: (c as Record<string, unknown>).sectionBgMap as Record<string, 'default' | 'tinted'> | undefined,
     lightboxVariant: typeof c.lightboxVariant === 'number' ? c.lightboxVariant : 1,
     galleryZoomEnabled: typeof c.galleryZoomEnabled === 'boolean' ? c.galleryZoomEnabled : undefined,

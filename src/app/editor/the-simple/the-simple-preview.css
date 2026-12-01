@@ -67,8 +67,10 @@
   z-index: 2;
   margin-top: -40px;
   border-radius: 28px 28px 0 0;
-  background: #fff;
+  background: var(--bg, #fff);
 }
+/* 첫 섹션에 따로 배경색이 있으면(틴티드) 위 둥근 모서리가 각지지 않게 */
+.ts-preview .ts-body-wrap > div:first-child > div:first-child { border-radius: 28px 28px 0 0; }
 
 .ts-preview .ts-sec {
   padding: calc(56px * var(--ts-spacing-scale)) 26px;
@@ -232,7 +234,7 @@
   justify-content: space-between;
   font-family: var(--font-display);
   font-size: calc(10px * var(--ts-font-scale, 1));
-  letter-spacing: 0.3em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   opacity: 0.88;
   line-height: 1.8;
@@ -252,7 +254,8 @@
 .ts-preview .ts-in1 .center .kicker {
   font-family: var(--font-display);
   font-size: calc(12px * var(--ts-font-scale, 1));
-  letter-spacing: 0.3em;
+  letter-spacing: 0.22em;
+  padding-left: 0.22em;
   text-transform: uppercase;
   opacity: 0.92;
   /* 긴 eyebrow가 모서리 라벨과 겹치지 않도록 폭 제한 + 자연스러운 줄바꿈 */
@@ -279,7 +282,9 @@
 .ts-preview .ts-in1 .center .sub {
   font-family: var(--font-display);
   font-size: calc(13px * var(--ts-font-scale, 1));
-  letter-spacing: 0.38em;
+  letter-spacing: 0.22em;
+  /* 자간이 마지막 글자 뒤에도 붙어 가운데에서 왼쪽으로 밀리는 만큼 보정 */
+  padding-left: 0.22em;
   text-transform: uppercase;
   opacity: 0.85;
 }
@@ -288,7 +293,7 @@
   justify-content: space-between;
   font-family: var(--font-display);
   font-size: calc(10px * var(--ts-font-scale, 1));
-  letter-spacing: 0.22em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   opacity: 0.78;
   line-height: 1.8;
@@ -304,19 +309,29 @@
 
 /* ---------- 텍스트 위치 조절 (상단 / 하단) ---------- */
 /* 상단 — 텍스트를 위로 이동 */
-.ts-preview .ts-text-top > .ts-in2-content { transform: translateY(-28svh); }
-.ts-preview .ts-text-top > .ts-in3-frame { transform: translateY(-20svh); }
-.ts-preview .ts-text-top > .ts-in7-content { transform: translateY(-24svh); }
-.ts-preview .ts-text-top > .ts-in9-stack { transform: translateY(-20svh); }
-.ts-preview .ts-text-top > .ts-in5-content { transform: translateY(-28svh); }
-.ts-preview .ts-in1.ts-text-top .center { transform: translateY(-19svh); }
+.ts-preview .ts-text-top > .ts-in2-content { transform: translate(0, calc(-28svh + var(--ts-text-dy, 0px))); }
+.ts-preview .ts-text-top > .ts-in3-frame { transform: translate(0, calc(-20svh + var(--ts-text-dy, 0px))); }
+.ts-preview .ts-text-top > .ts-in7-content { transform: translate(0, calc(-24svh + var(--ts-text-dy, 0px))); }
+.ts-preview .ts-text-top > .ts-in9-stack { transform: translate(0, calc(-20svh + var(--ts-text-dy, 0px))); }
+.ts-preview .ts-text-top > .ts-in5-content { transform: translate(0, calc(-28svh + var(--ts-text-dy, 0px))); }
+.ts-preview .ts-in1.ts-text-top .center { transform: translate(0, calc(-19svh + var(--ts-text-dy, 0px))); }
 /* 하단 — 텍스트를 아래로 이동 */
-.ts-preview .ts-text-bottom > .ts-in2-content { transform: translateY(18svh); }
-.ts-preview .ts-text-bottom > .ts-in3-frame { transform: translateY(18svh); }
-.ts-preview .ts-text-bottom > .ts-in7-content { transform: translateY(22svh); }
-.ts-preview .ts-text-bottom > .ts-in9-stack { transform: translateY(20svh); }
-.ts-preview .ts-text-bottom > .ts-in5-content { transform: translateY(16svh); }
-.ts-preview .ts-in1.ts-text-bottom .center { transform: translateY(22svh); }
+.ts-preview .ts-text-bottom > .ts-in2-content { transform: translate(0, calc(18svh + var(--ts-text-dy, 0px))); }
+.ts-preview .ts-text-bottom > .ts-in3-frame { transform: translate(0, calc(18svh + var(--ts-text-dy, 0px))); }
+.ts-preview .ts-text-bottom > .ts-in7-content { transform: translate(0, calc(22svh + var(--ts-text-dy, 0px))); }
+.ts-preview .ts-text-bottom > .ts-in9-stack { transform: translate(0, calc(20svh + var(--ts-text-dy, 0px))); }
+.ts-preview .ts-text-bottom > .ts-in5-content { transform: translate(0, calc(16svh + var(--ts-text-dy, 0px))); }
+.ts-preview .ts-in1.ts-text-bottom .center { transform: translate(0, calc(22svh + var(--ts-text-dy, 0px))); }
+
+/* 미세 조정 — 위치(상단·중앙·하단)에 더해 위아래로 조금씩 (에디터 슬라이더, --ts-text-dy) */
+.ts-preview .ts-text-nudge > .ts-in2-content,
+.ts-preview .ts-text-nudge > .ts-in7-content,
+.ts-preview .ts-text-nudge > .ts-in9-stack,
+.ts-preview .ts-text-nudge > .ts-in5-content,
+.ts-preview .ts-in1.ts-text-nudge .center { translate: 0 var(--ts-text-dy, 0px); }
+.ts-preview .ts-text-nudge > .ts-in3-frame { margin-top: calc(var(--ts-text-dy, 0px) * 2); }
+.ts-preview .ts-text-nudge.ts-text-top > *, .ts-preview .ts-text-nudge.ts-text-bottom > *, .ts-preview .ts-in1.ts-text-nudge.ts-text-top .center, .ts-preview .ts-in1.ts-text-nudge.ts-text-bottom .center { translate: none; }
+.ts-preview .ts-text-nudge.ts-text-top > .ts-in3-frame, .ts-preview .ts-text-nudge.ts-text-bottom > .ts-in3-frame { margin-top: 0; }
 
 /* ---------- 공통 IntroBg 배경 레이어 (V1~V5) ---------- */
 .ts-preview .ts-in-bg {
@@ -356,6 +371,25 @@
   background: rgba(0, 0, 0, 0.55);
   pointer-events: none;
   z-index: 1;
+}
+/* 오버레이를 직접 정한 경우 — 디자인마다 깔린 고정 어둡게 없이 사용자가 고른 오버레이만 (0% 면 사진 그대로) */
+.ts-preview .ts-own-overlay.ts-in1::after,
+.ts-preview .ts-own-overlay.ts-in2::after,
+.ts-preview .ts-own-overlay.ts-in3::after,
+.ts-preview .ts-own-overlay.ts-in5::after,
+.ts-preview .ts-own-overlay.ts-in6::after,
+.ts-preview .ts-own-overlay.ts-in7::after,
+.ts-preview .ts-own-overlay.ts-in9::after { content: none; }
+.ts-preview .ts-own-overlay .ts-in4-gate-overlay { background: none; }
+.ts-preview .ts-own-overlay .ts-in-bg,
+.ts-preview .ts-own-overlay.ts-in1 .bg { filter: none !important; }
+/* 커버 모드(어둡게 시작해 밝아짐)도 원래 밝기까지 */
+.ts-preview .ts-sec.in-view .ts-own-overlay.ts-in1 .bg.ts-in-anim-cover { animation-name: tsKenburnsIntroCoverFull; }
+@keyframes tsKenburnsIntroCoverFull {
+  0%   { transform: scale(1.15); filter: brightness(0); }
+  35%  { filter: brightness(0.3); }
+  70%  { filter: brightness(0.7); }
+  100% { transform: scale(1.02); filter: brightness(1); }
 }
 /* 인트로 ts-in-anim 초기 상태 — in-view 전 숨김 */
 .ts-preview .ts-in1 .ts-in-anim,
@@ -1392,7 +1426,7 @@
 .ts-preview .ts-c-tags--v4 span {
   padding: 2px 7px;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--bg, #fff);
   font-size: calc(9px * var(--ts-font-scale, 1));
 }
 /* V5 · 분할 대담 — 이탤릭 세리프, 보더 없음 */
@@ -2495,7 +2529,7 @@
   border: 1px solid var(--line);
   border-radius: 4px;
   padding: 10px 12px;
-  background: #fff;
+  background: var(--bg, #fff);
   color: var(--ink);
   outline: none;
   transition: border-color 0.2s;
@@ -2509,7 +2543,7 @@
   border: 1px solid var(--line);
   border-radius: 4px;
   padding: 10px 12px;
-  background: #fff;
+  background: var(--bg, #fff);
   color: var(--ink);
   outline: none;
   resize: none;
@@ -4734,3 +4768,17 @@ html, body { touch-action: pan-x pan-y; -webkit-touch-callout: none; }
   --ts-font-scale: var(--ts-intro-font-scale, 1);
   word-spacing: normal;
 }
+
+/* 인트로 위 작은 글에 한글을 쓰면 — 영문용 넓은 자간 대신 좁게 (TheSimplePreview koCls) */
+.ts-preview .ts-ko { letter-spacing: 0.06em !important; }
+
+/* 표지 이름 폰트 — 인트로 설정에서 따로 고른 영문 포인트 폰트 */
+.ts-preview .ts-intro-name-font { font-family: var(--font-intro-name) !important; }
+
+/* 큰 한글 제목 — 기본 자간이면 벌어져 보여 살짝 좁힘 (본문은 그대로) */
+.ts-preview .ts-greet .ts-greet-title,
+.ts-preview .ts-dir .ts-dir-name,
+.ts-preview .ts-thanks .ts-thanks-title,
+.ts-preview .ts-fam--v3 .ts-fam-v3-cell .ts-fam-child { letter-spacing: -0.025em; }
+/* 한글 상단 문구는 좁은 자간 · 보정 없음 */
+.ts-preview .ts-in1 .center .kicker.ts-ko { padding-left: 0; }

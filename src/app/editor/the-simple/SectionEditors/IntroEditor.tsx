@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { DISPLAY_FONTS } from '../fontOptions'
 import type { SectionContents, ImageWithSettings, TheSimpleImageSettings } from '../page'
 import ImageZoomEditor from '@/components/editor/ImageZoomEditor'
 import ColorField from '@/components/editor/ColorField'
@@ -10,6 +11,9 @@ interface IntroEditorProps {
   value: SectionContents['intro']
   variant?: number
   onChange: (next: SectionContents['intro']) => void
+  /** 인트로 글자 크기 (청첩장 전체 설정 값) */
+  introFontScale?: number
+  onScale?: (patch: { introFontScale?: number }) => void
 }
 
 const DEFAULT_SETTINGS: TheSimpleImageSettings = { scale: 1, positionX: 0, positionY: 0 }
@@ -37,7 +41,7 @@ function parseRgba(rgba: string): { hex: string; opacity: number } {
 /**
  * 인트로 섹션 에디터 — 커버 / 타이틀 / 본문 + 배경 이미지(V1 Full Cover용) 편집
  */
-export default function IntroEditor({ value, variant, onChange }: IntroEditorProps) {
+export default function IntroEditor({ value, variant, onChange, introFontScale = 1, onScale }: IntroEditorProps) {
   const [uploading, setUploading] = useState(false)
 
   const update = (patch: Partial<SectionContents['intro']>) => {
@@ -80,7 +84,8 @@ export default function IntroEditor({ value, variant, onChange }: IntroEditorPro
   }
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-4">
+      <div className="space-y-2">
       <label className="block">
         <span className="text-[10px] uppercase tracking-wider text-stone-400">상단 문구</span>
         <input
@@ -92,8 +97,32 @@ export default function IntroEditor({ value, variant, onChange }: IntroEditorPro
         />
       </label>
 
+      {/* 인트로 글자 크기 */}
+      {onScale && (
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] text-stone-400 shrink-0 w-[72px]">인트로 글자 크기</span>
+          <input type="range" min={85} max={120} step={5} value={Math.round(introFontScale * 100)}
+            onChange={(e) => onScale({ introFontScale: parseInt(e.target.value, 10) / 100 })} className="flex-1 h-1 accent-stone-600" />
+          <span className="text-[10px] text-stone-400 w-9 text-right">{Math.round(introFontScale * 100)}%</span>
+        </div>
+      )}
+      </div>
+
+      {/* 표지 이름 폰트 — 영문 포인트 폰트를 이름에만 */}
+      <div className="space-y-1.5">
+        <div className="text-[10px] uppercase tracking-wider text-stone-400">이름 폰트</div>
+        <div className="grid grid-cols-3 gap-1.5">
+          <button type="button" onClick={() => update({ nameFont: undefined })}
+            className={`py-1.5 rounded-md border text-[11px] transition-colors ${!value.nameFont ? 'border-stone-800 bg-stone-800 text-white' : 'border-stone-200 text-stone-500 hover:border-stone-400'}`}>전체 설정 따름</button>
+          {DISPLAY_FONTS.map((f) => (
+            <button key={f.id} type="button" onClick={() => update({ nameFont: f.id })} style={{ fontFamily: f.fontFamily }}
+              className={`py-1.5 rounded-md border text-[13px] truncate transition-colors ${value.nameFont === f.id ? 'border-stone-800 bg-stone-800 text-white' : 'border-stone-200 text-stone-600 hover:border-stone-400'}`}>{f.name}</button>
+          ))}
+        </div>
+      </div>
+
       {/* 이름 표시 선택 */}
-      <div className="space-y-1.5 pt-1">
+      <div className="space-y-1.5">
         <div className="text-[10px] uppercase tracking-wider text-stone-400">이름 표시</div>
         <div className="flex gap-1.5">
           {([
@@ -128,7 +157,7 @@ export default function IntroEditor({ value, variant, onChange }: IntroEditorPro
 
       {/* 텍스트 위치 — 배경 이미지가 있을 때만 표시 */}
       {value.photo && (
-        <div className="space-y-1.5 pt-1">
+        <div className="space-y-1.5">
           <div className="text-[10px] uppercase tracking-wider text-stone-400">텍스트 위치</div>
           <div className="flex gap-1.5">
             {([
@@ -150,11 +179,21 @@ export default function IntroEditor({ value, variant, onChange }: IntroEditorPro
               </button>
             ))}
           </div>
+          {/* 미세 조정 — 왼쪽이 위, 오른쪽이 아래 (값을 누르면 0으로) */}
+          <div className="flex items-center gap-2 pt-1.5">
+            <span className="text-[10px] text-stone-400 shrink-0 w-[72px]">미세 조정</span>
+            <input type="range" min={-15} max={15} step={0.5} value={value.textOffset ?? 0} aria-label="텍스트 위치 미세 조정 (왼쪽 위 · 오른쪽 아래)"
+              onChange={(e) => update({ textOffset: Number(e.target.value) || undefined })} className="flex-1 h-1 accent-stone-600" />
+            <button type="button" title="눌러서 초기화" disabled={!value.textOffset} onClick={() => update({ textOffset: undefined })}
+              className="text-[10px] text-stone-400 w-9 text-right enabled:hover:text-stone-700 disabled:cursor-default">
+              {value.textOffset ? `${value.textOffset > 0 ? '↓' : '↑'}${Math.abs(value.textOffset)}` : '0'}
+            </button>
+          </div>
         </div>
       )}
 
       {/* 배경 이미지 (전체 variant 적용) */}
-      <div className="space-y-2 pt-1">
+      <div className="space-y-2">
         <div className="text-[10px] uppercase tracking-wider text-stone-500">
           배경 이미지 (전체 적용)
         </div>
@@ -228,7 +267,7 @@ export default function IntroEditor({ value, variant, onChange }: IntroEditorPro
       </div>
 
       {/* 배경 색상 — 항상 표시 */}
-      <div className="space-y-2 pt-1">
+      <div className="space-y-2">
         <div className="text-[10px] uppercase tracking-wider text-stone-500">배경 색상</div>
         <div className="flex items-center gap-2">
           <ColorField
@@ -240,7 +279,7 @@ export default function IntroEditor({ value, variant, onChange }: IntroEditorPro
       </div>
 
       {/* 글자 색상 — 블랙 / 화이트 */}
-      <div className="space-y-1.5 pt-1">
+      <div className="space-y-1.5">
         <div className="text-[10px] uppercase tracking-wider text-stone-500">글자 색상</div>
         <div className="flex gap-1.5">
           {([
@@ -273,7 +312,7 @@ export default function IntroEditor({ value, variant, onChange }: IntroEditorPro
 
       {/* 오버레이 — 사진 있을 때만 */}
       {value.photo && (
-        <div className="space-y-2 pt-1">
+        <div className="space-y-2">
           <div className="text-[10px] uppercase tracking-wider text-stone-500">오버레이</div>
           {(() => {
             const parsed = parseRgba(value.overlayColor || 'rgba(0,0,0,0.4)')

@@ -121,6 +121,10 @@ export interface SectionContents {
     customNames?: string
     // 텍스트 위치 (배경 이미지 위 텍스트 가독성 조절)
     textPosition?: 'top' | 'center' | 'bottom'
+    // 표지 이름 폰트 (DISPLAY_FONTS id, 비우면 영문 디스플레이 폰트)
+    nameFont?: string
+    // 텍스트 위치 미세 조정 (화면 높이 %, -15 ~ 15, 위가 -)
+    textOffset?: number
     // 사진 없을 때 배경색 (기본 #000000)
     bgColor?: string
     // 사진 위 오버레이 rgba (기본 rgba(0,0,0,0.4))
@@ -336,6 +340,8 @@ export interface TheSimpleInvitationData {
   cardBg?: string
   // 섹션 배경 모드 ('plain' = 전체 흰색, 'tinted' = 짝수 섹션에 틴트 배경)
   sectionBgMode?: 'plain' | 'tinted'
+  // 원색 배경 색상 (비우면 흰색 — 틴티드일 때 나머지 섹션 색)
+  plainBg?: string
   // 틴트 배경 색상 (sectionBgMode === 'tinted' 일 때 사용)
   tintedColor?: string
   // 섹션별 배경 오버라이드 (기본 규칙 대신 개별 설정)
@@ -1763,7 +1769,7 @@ function TheSimpleEditorContent() {
                     {/* 포인트 컬러 */}
                     <div className="space-y-2">
                       <span className="text-xs text-stone-500">포인트 컬러</span>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         {[
                           { label: '골드', value: '#B8A88A' },
                           { label: '로즈', value: '#C4A0A0' },
@@ -1799,7 +1805,7 @@ function TheSimpleEditorContent() {
                     {/* 카드 배경 */}
                     <div className="space-y-2">
                       <span className="text-xs text-stone-500">카드 배경</span>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         {[
                           { label: '라이트그레이', value: '#f5f5f5' },
                           { label: '웜그레이', value: '#f0eeeb' },
@@ -1859,8 +1865,38 @@ function TheSimpleEditorContent() {
                           틴티드 배경
                         </button>
                       </div>
+                      {/* 원색 배경 색 — 원색일 땐 전체, 틴티드일 땐 틴트가 아닌 섹션 */}
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        {[
+                          { label: '화이트', value: '#FFFFFF' },
+                          { label: '아이보리', value: '#FCFAF6' },
+                          { label: '크림', value: '#FAF6EF' },
+                          { label: '웜그레이', value: '#F7F6F4' },
+                          { label: '스카이', value: '#F5F8FB' },
+                          { label: '블러시', value: '#FCF7F6' },
+                        ].map(({ label, value }) => {
+                          const active = (data.plainBg || '#FFFFFF').toUpperCase() === value
+                          return (
+                            <button
+                              key={value}
+                              type="button"
+                              onClick={() => updateData({ plainBg: value === '#FFFFFF' ? undefined : value })}
+                              title={label}
+                              className={`w-7 h-7 rounded-full border-2 transition-all ${
+                                active ? 'border-stone-900 scale-110' : 'border-stone-200 hover:border-stone-400'
+                              }`}
+                              style={{ background: value }}
+                            />
+                          )
+                        })}
+                        <ColorField
+                          label="원색 배경 색상"
+                          value={data.plainBg || '#FFFFFF'}
+                          onChange={(hex) => updateData({ plainBg: hex })}
+                        />
+                      </div>
                       {data.sectionBgMode === 'tinted' && (
-                        <div className="flex flex-wrap gap-1.5 mt-1">
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
                           {[
                             { label: '웜화이트', value: '#FAF8F5' },
                             { label: '그레이쉬', value: '#F5F5F3' },
@@ -1933,28 +1969,8 @@ function TheSimpleEditorContent() {
                       />
                     </label>
 
-                    {/* 인트로 글자 크기 (본문과 분리) */}
-                    <label className="block">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs text-stone-500">인트로 글자 크기</span>
-                        <span className="text-[10px] text-stone-400">
-                          {Math.round((data.introFontScale ?? data.fontScale ?? 1) * 100)}%
-                        </span>
-                      </div>
-                      <input
-                        type="range"
-                        min={85}
-                        max={120}
-                        step={5}
-                        value={Math.round((data.introFontScale ?? data.fontScale ?? 1) * 100)}
-                        onChange={(e) =>
-                          updateData({ introFontScale: parseInt(e.target.value, 10) / 100 })
-                        }
-                        className="mt-2 w-full h-1.5 bg-stone-200 rounded-lg appearance-none cursor-pointer accent-stone-800"
-                      />
-                    </label>
 
-                    {/* 상단문구 크기 */}
+                    {/* 상단문구 크기 — 섹션마다 제목 위 작은 영문 라벨 (INVITATION · GALLERY …) */}
                     <label className="block">
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-stone-500">상단문구 크기</span>
@@ -2322,6 +2338,8 @@ function TheSimpleEditorContent() {
                                   sections: { ...data.sections, intro: next },
                                 })
                               }
+                              introFontScale={data.introFontScale ?? data.fontScale ?? 1}
+                              onScale={(patch) => updateData(patch)}
                             />
                           )
                         }

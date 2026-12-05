@@ -127,10 +127,42 @@ export function PhoneIcon({ name, color, size = 26, stroke = 1.5 }: { name: stri
 }
 
 /* ───────── 사진 ───────── */
-function Photo({ src, crop, style, empty, mono }: { src?: string; crop?: PhoneImageSettings; style?: CSSProperties; empty?: ReactNode; mono?: boolean }) {
+/** 올린 사진의 작은 판(600px) 주소 — 업로드 때 _web / _hqweb 옆에 _thumb 이 함께 저장됨 (그 밖의 주소는 null) */
+const thumbOf = (src: string) => (/_(hq)?web\.webp(\?.*)?$/.test(src) ? src.replace(/_(hq)?web\.webp/, '_thumb.webp') : null)
+/** 작은 칸 사진 — 작은 판을 보이는 칸부터 받아 옴 (작은 판이 없으면 원래 사진으로) */
+function ThumbImg({ src, thumb, style }: { src: string; thumb: string; style?: CSSProperties }) {
+  const [url, setUrl] = useState(thumb)
+  useEffect(() => { setUrl(thumb) }, [thumb])
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={url} alt="" loading="lazy" decoding="async" draggable={false} onError={() => { if (url !== src) setUrl(src) }}
+    style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 30%', display: 'block', ...style }} />
+}
+/** 작게 보이는 곳(작은 위젯 등) — 안의 사진은 모두 작은 판으로 */
+const SmallPhotoCtx = createContext(false)
+/** 작은 판 주소 — 없으면(예전 사진) 원래 사진으로 바꿔 줌 */
+function useThumbUrl(src: string | undefined, on: boolean) {
+  const th = on && src ? thumbOf(src) : null
+  const [bad, setBad] = useState<string | null>(null)
+  useEffect(() => {
+    if (!th) return
+    const im = new Image()
+    im.onerror = () => setBad(th)
+    im.src = th
+    return () => { im.onerror = null }
+  }, [th])
+  return th && bad !== th ? th : src
+}
+function Photo({ src, crop, style, empty, mono, small }: { src?: string; crop?: PhoneImageSettings; style?: CSSProperties; empty?: ReactNode; mono?: boolean; /** 사진첩 칸처럼 작게 보일 때 — 작은 판 · 보일 때 받기 */ small?: boolean }) {
+  const ctxSmall = useContext(SmallPhotoCtx)
+  const isSmall = small ?? ctxSmall
+  const cropped = !!(crop && (crop.cropWidth || crop.scale))
+  // 잘라 쓴 사진도 작은 판으로 (자른 영역은 비율이라 작은 판에도 그대로 맞음)
+  const cropSrc = useThumbUrl(src, isSmall && cropped)
   const st: CSSProperties = { ...style, ...(mono ? { filter: 'grayscale(1) contrast(1.02)' } : null) }
   if (!src) return <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', ...style }}>{empty}</div>
-  if (crop && (crop.cropWidth || crop.scale)) return <CroppedImageDiv src={src} crop={crop} className="w-full h-full" style={st} />
+  if (cropped) return <CroppedImageDiv src={cropSrc || src} crop={crop} className="w-full h-full" style={st} />
+  const th = isSmall ? thumbOf(src) : null
+  if (th) return <ThumbImg src={src} thumb={th} style={st} />
   return <div style={{ width: '100%', height: '100%', backgroundImage: `url(${src})`, backgroundSize: 'cover', backgroundPosition: 'center 30%', ...st }} />
 }
 
@@ -978,7 +1010,7 @@ export function WidgetView({ w, data, t: theme, onOpenApp, editing, ch = GRID.ce
         )
         if (compact) return (
           <div style={{ ...card, padding: '0 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={{ width: 46, height: 46, borderRadius: 8, overflow: 'hidden', flexShrink: 0 }}><Photo src={art} mono={mono} /></span>
+            <span style={{ width: 46, height: 46, borderRadius: 8, overflow: 'hidden', flexShrink: 0 }}><Photo src={art} mono={mono} small /></span>
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: 13.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
               <span style={{ display: 'block', height: 3, borderRadius: 2, background: t.cardBorder === 'rgba(0,0,0,0)' ? '#E2E2E2' : t.cardBorder, marginTop: 7 }}><span style={{ display: 'block', width: '38%', height: '100%', borderRadius: 2, background: t.cardInk }} /></span>
@@ -989,7 +1021,7 @@ export function WidgetView({ w, data, t: theme, onOpenApp, editing, ch = GRID.ce
         return (
           <div style={{ ...card, padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ width: 52, height: 52, borderRadius: 10, overflow: 'hidden', flexShrink: 0 }}><Photo src={art} mono={mono} /></span>
+              <span style={{ width: 52, height: 52, borderRadius: 10, overflow: 'hidden', flexShrink: 0 }}><Photo src={art} mono={mono} small /></span>
               <span style={{ minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
                 <span style={{ display: 'block', fontSize: 12.5, color: t.cardSub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{artist}</span>
@@ -1156,7 +1188,7 @@ export function WidgetView({ w, data, t: theme, onOpenApp, editing, ch = GRID.ce
         )
         if (w.size === 'W') return (
           <button type="button" onClick={tap(app)} aria-label={label} style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, padding: '0 16px 0 12px', cursor: editing ? 'inherit' : 'pointer', font: 'inherit', textAlign: 'left' }}>
-            {w.props.src ? <span style={{ width: 46, height: 46, borderRadius: 12, overflow: 'hidden', flexShrink: 0 }}><Photo src={w.props.src} crop={w.props.crop} mono={mono} /></span> : iconBox(46)}
+            {w.props.src ? <span style={{ width: 46, height: 46, borderRadius: 12, overflow: 'hidden', flexShrink: 0 }}><Photo src={w.props.src} crop={w.props.crop} mono={mono} small /></span> : iconBox(46)}
             <span style={{ flex: 1, minWidth: 0 }}>
               {!w.props.hideLabel && <>
                 <span style={{ display: 'block', fontSize: 16, fontWeight: 700 }}>{label}</span>
@@ -1295,7 +1327,7 @@ function FolderWidget({ data, apps: raw, label, size, t, ch, editing, onOpenApp,
     const plainBg = inFolder ? (isDark(t.card) ? 'rgba(255,255,255,0.16)' : '#FFFFFF') : t.icon
     // 직접 올린 아이콘 사진
     const own = appIcons?.[a]
-    if (own) return <span style={{ width: sz, height: sz, borderRadius: sz * 0.27, overflow: 'hidden', flexShrink: 0, position: 'relative', boxShadow: '0 1px 3px rgba(0,0,0,0.12)' }}><Photo src={own} mono={mono} /></span>
+    if (own) return <span style={{ width: sz, height: sz, borderRadius: sz * 0.27, overflow: 'hidden', flexShrink: 0, position: 'relative', boxShadow: '0 1px 3px rgba(0,0,0,0.12)' }}><Photo src={own} mono={mono} small /></span>
     return (
       <span style={{ ...look?.css, width: sz, height: sz, borderRadius: sz * 0.27, background: look ? look.bg : plainBg, border: look || inFolder ? 0 : `1px solid ${t.iconBorder}`, boxShadow: look?.shadow, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxSizing: 'border-box', filter: mono ? 'grayscale(1)' : undefined }}>
         <span style={{ display: 'flex', filter: look?.glyph }}><AppGlyph app={a} color={look ? look.ink : t.iconInk} size={Math.round(sz * 0.56)} /></span>
@@ -1660,7 +1692,7 @@ function StoryWidget({ data, size, variant, t, accent, card, onOpen, editing, mo
   if (variant === 1 || size === 'W') return (
     <button type="button" onClick={onOpen} style={{ ...card, ...btn, display: 'flex', alignItems: 'stretch' }}>
       {css}
-      <span key={'p' + k} style={{ width: size === 'W' ? 76 : '42%', flexShrink: 0, ...fade }}>{c.src ? <Photo src={c.src} crop={c.crop} mono={mono} /> : <span style={{ display: 'block', width: '100%', height: '100%', background: accent, opacity: 0.15 }} />}</span>
+      <span key={'p' + k} style={{ width: size === 'W' ? 76 : '42%', flexShrink: 0, ...fade }}>{c.src ? <Photo src={c.src} crop={c.crop} mono={mono} small /> : <span style={{ display: 'block', width: '100%', height: '100%', background: accent, opacity: 0.15 }} />}</span>
       <span key={'t' + k} style={{ flex: 1, minWidth: 0, padding: size === 'W' ? '0 14px' : '16px 16px 14px', display: 'flex', flexDirection: 'column', justifyContent: size === 'W' ? 'center' : 'space-between', gap: 4, ...fade }}>
         <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.12em', color: accent }}>{storyTitleOf(data).toUpperCase()}</span>
         <span>
@@ -2434,6 +2466,8 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
               outline: sel ? `1.5px solid ${accent}` : undefined, outlineOffset: sel ? 3 : undefined, borderRadius: span.w === 1 ? 16 : 22,
               animation: reveal ? `pfRise 0.6s cubic-bezier(0.32, 0.72, 0, 1) ${0.05 + (w.row * 4 + w.col) * 0.025}s both` : undefined,
             }}>
+            {/* 작은 위젯(긴 변 200px 이하 — 1×1 · 2×1 · 1×2 · 2×2) 안 사진은 작은 판 (600px, 3배 화면에서도 선명) */}
+            <SmallPhotoCtx.Provider value={Math.max(spanW(w.size), boxH(w.size)) <= 200}>
             <div style={{ position: 'absolute', inset: 0 }}>
             {w.props.bgImg && !w.props.clear && w.type !== 'photo' && w.type !== 'music' && !(w.type === 'app' && w.size === 'S') && (
               <div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: span.w === 1 ? 16 : 22, overflow: 'hidden', background: '#3A3A3A' }}><Photo src={w.props.bgImg} crop={w.props.bgImgCrop} mono={w.props.mono ?? false} /></div>
@@ -2446,6 +2480,7 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
               <button type="button" aria-label={`${APP_META[to].label} 열기`} onClick={() => open(to)} style={{ position: 'absolute', inset: 0, border: 0, padding: 0, background: 'transparent', cursor: 'pointer', zIndex: 2 }} />
             ) : null })()}
             </div>
+            </SmallPhotoCtx.Provider>
             {editing?.onRemove && editing.draggingId !== w.id && (!editing.clean || sel) && (
               <button type="button" aria-label="위젯 빼기" onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); editing.onRemove!(w) }}
                 style={{ position: 'absolute', left: -8, top: -8, width: 22, height: 22, borderRadius: '50%', border: 0, padding: 0, background: 'rgba(120,120,128,0.82)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', boxShadow: '0 1px 4px rgba(0,0,0,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 4 }}>
@@ -2865,7 +2900,7 @@ function LetterCircles({ data, size, t, editing, onOpen, mono, ch }: { data: Pho
             {/* 테두리 — 안 읽은 편지는 버튼 색, 읽은 편지는 연한 회색 (사진은 정가운데) */}
             <span style={{ position: 'relative', width: d + 6, height: d + 6, borderRadius: '50%', background: unread ? accent : dim, flexShrink: 0 }}>
               <span style={{ position: 'absolute', inset: 2, borderRadius: '50%', border: `3px solid ${t.homeBg === 'photo' ? 'rgba(255,255,255,0.9)' : t.bg}`, overflow: 'hidden', background: '#E5E5E5', boxSizing: 'border-box' }}>
-                {src && <Photo src={src} crop={crop} mono={mono} style={locked ? { filter: 'grayscale(1) blur(2px) brightness(0.85)', transform: 'scale(1.1)' } : undefined} />}
+                {src && <Photo small src={src} crop={crop} mono={mono} style={locked ? { filter: 'grayscale(1) blur(2px) brightness(0.85)', transform: 'scale(1.1)' } : undefined} />}
                 {locked && <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><LockGlyph /></span>}
               </span>
             </span>
@@ -2892,7 +2927,7 @@ function LetterChat({ data, list, lockOf, focus, onBack, onNavigate }: { data: P
     <div style={{ position: 'absolute', inset: 0, background: '#FFFFFF', color: '#1C1C1E', fontFamily: SYS, overflow: 'hidden' }}>
       <style>{'@keyframes pfMsgIn { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }'}</style>
       <div style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2, padding: '50px 0 10px', background: 'rgba(250,250,250,0.94)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', borderBottom: `0.5px solid ${IOS.line}`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-        <span style={{ width: 46, height: 46, borderRadius: '50%', overflow: 'hidden', background: data.phone.accent, position: 'relative' }}>{(data.phone.letterAvatar?.src || cover) && <Photo src={data.phone.letterAvatar?.src || cover} crop={data.phone.letterAvatar?.crop} />}</span>
+        <span style={{ width: 46, height: 46, borderRadius: '50%', overflow: 'hidden', background: data.phone.accent, position: 'relative' }}>{(data.phone.letterAvatar?.src || cover) && <Photo small src={data.phone.letterAvatar?.src || cover} crop={data.phone.letterAvatar?.crop} />}</span>
         <span style={{ fontSize: 12, fontWeight: 600 }}>{nm.a} · {nm.b}</span>
       </div>
       <div style={{ position: 'absolute', inset: 0, overflowY: 'auto', padding: '124px 12px 104px' }}>
@@ -2929,7 +2964,7 @@ function LetterChat({ data, list, lockOf, focus, onBack, onNavigate }: { data: P
                     <span style={{ display: 'grid', gridTemplateColumns: (l.photos || []).length === 1 ? '1fr' : '1fr 1fr', gap: 3, width: '64%', borderRadius: 16, overflow: 'hidden', animation: 'pfMsgIn 0.4s ease both', animationDelay: delay() }}>
                       {(l.photos || []).slice(0, 4).map((src, k) => (
                         <button key={k} type="button" onClick={() => setZoom({ src, imgs: l.photos || [] })} aria-label="사진 크게" style={{ border: 0, padding: 0, aspectRatio: (l.photos || []).length === 1 ? '4 / 5' : '1 / 1', position: 'relative', overflow: 'hidden', cursor: 'zoom-in', background: '#EEE' }}>
-                          <Photo src={src} crop={l.crops?.[src]} />
+                          <Photo src={src} crop={l.crops?.[src]} small={(l.photos || []).length > 1} />
                           {k === 3 && (l.photos || []).length > 4 && <span style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.4)', color: '#FFFFFF', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>+{(l.photos || []).length - 4}</span>}
                         </button>
                       ))}
@@ -2991,7 +3026,7 @@ function LetterNotes({ data, list, focus, onBack }: { data: PhoneData; list: Pho
                     <button key={k} type="button" onClick={() => setZoom({ src, imgs: photos })} aria-label="사진 크게"
                       style={{ width: photos.length === 1 ? 200 : 128, padding: '7px 7px 20px', background: '#FFFFFF', border: 0, boxShadow: '0 8px 18px -10px rgba(0,0,0,0.35)', transform: `rotate(${k % 2 ? 3 : -2.5}deg)`, cursor: 'zoom-in', position: 'relative' }}>
                       <span aria-hidden style={{ position: 'absolute', top: -8, left: '50%', width: 44, height: 15, marginLeft: -22, background: 'rgba(225,215,190,0.75)', transform: 'rotate(-4deg)' }} />
-                      <span style={{ display: 'block', aspectRatio: '1 / 1', position: 'relative', overflow: 'hidden' }}><Photo src={src} crop={l.crops?.[src]} /></span>
+                      <span style={{ display: 'block', aspectRatio: '1 / 1', position: 'relative', overflow: 'hidden' }}><Photo src={src} crop={l.crops?.[src]} small /></span>
                     </button>
                   ))}
                 </div>
@@ -3030,7 +3065,7 @@ function LetterApp({ data, onBack, onNavigate }: AppProps) {
   const avatar = (s: number) => {
     const own = data.phone.letterAvatar
     const c = own?.src || coverOf(data)
-    return <span style={{ width: s, height: s, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, background: data.phone.accent, display: 'block', position: 'relative' }}>{c && <Photo src={c} crop={own?.src ? own.crop : undefined} />}</span>
+    return <span style={{ width: s, height: s, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, background: data.phone.accent, display: 'block', position: 'relative' }}>{c && <Photo small src={c} crop={own?.src ? own.crop : undefined} />}</span>
   }
 
   // 스토리 — 사진 가득 + 편지 앞부분, 옆을 누르면 다음 편지
@@ -3176,7 +3211,7 @@ function LetterApp({ data, onBack, onNavigate }: AppProps) {
                 </span>
                 {!lock && ph[0] && (
                   <span style={{ position: 'relative', width: 58, height: 58, borderRadius: 10, overflow: 'hidden', flexShrink: 0, marginTop: 2 }}>
-                    <Photo src={ph[0]} crop={l.crops?.[ph[0]]} />
+                    <Photo src={ph[0]} crop={l.crops?.[ph[0]]} small />
                     {ph.length > 1 && <span style={{ position: 'absolute', right: 4, bottom: 4, fontSize: 10.5, fontWeight: 700, color: '#FFFFFF', background: 'rgba(0,0,0,0.5)', borderRadius: 6, padding: '1px 5px' }}>+{ph.length - 1}</span>}
                   </span>
                 )}
@@ -3223,7 +3258,7 @@ function ZoomOverlay({ src, onClose, imgs }: { src: string; onClose: () => void;
       {n > 1 && (
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 50, display: 'flex', gap: 3, overflowX: 'auto', padding: '0 12px', justifyContent: n < 8 ? 'center' : undefined }}>
           {list.map((p, k) => (
-            <button key={k} type="button" onClick={() => setI(k)} aria-label={`사진 ${k + 1}`} style={{ width: k === i ? 44 : 32, height: 52, flexShrink: 0, border: 0, padding: 0, borderRadius: 3, overflow: 'hidden', opacity: k === i ? 1 : 0.55, cursor: 'pointer', transition: 'width 0.2s' }}><Photo src={p} /></button>
+            <button key={k} type="button" onClick={() => setI(k)} aria-label={`사진 ${k + 1}`} style={{ width: k === i ? 44 : 32, height: 52, flexShrink: 0, border: 0, padding: 0, borderRadius: 3, overflow: 'hidden', opacity: k === i ? 1 : 0.55, cursor: 'pointer', transition: 'width 0.2s' }}><Photo src={p} small /></button>
           ))}
         </div>
       )}
@@ -3247,7 +3282,7 @@ function NextFolder({ data, cur, onPick, dark }: { data: PhoneData; cur: number;
     <button type="button" onClick={e => { onPick(ni); toTop(e.currentTarget) }}
       style={{ font: 'inherit', width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: 10, borderRadius: 16, border: 0, cursor: 'pointer', textAlign: 'left',
         background: dark ? 'rgba(255,255,255,0.12)' : '#F4F4F6', color: dark ? '#FFFFFF' : '#111111' }}>
-      <span style={{ width: 56, height: 56, borderRadius: 10, overflow: 'hidden', flexShrink: 0, background: dark ? 'rgba(255,255,255,0.1)' : '#E5E5EA' }}>{f.images[0] && <Photo src={f.images[0]} />}</span>
+      <span style={{ width: 56, height: 56, borderRadius: 10, overflow: 'hidden', flexShrink: 0, background: dark ? 'rgba(255,255,255,0.1)' : '#E5E5EA' }}>{f.images[0] && <Photo src={f.images[0]} small />}</span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: 12, opacity: 0.6 }}>{ni === 0 ? '처음 폴더' : '다음 폴더'}</span>
         <span style={{ display: 'block', fontSize: 16, fontWeight: 700, marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.name || `폴더 ${ni + 1}`}</span>
@@ -3419,7 +3454,7 @@ function InviteApp({ app, data, onBack, onNavigate, renderRsvp }: AppProps) {
         {pics.length > 0 && <>
           {section('사진', <button type="button" onClick={() => go('album')} style={{ font: 'inherit', border: 0, background: 'transparent', color: DIM, fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center' }}>모두 보기<PhoneIcon name="chevron" color={DIM} size={14} stroke={2} /></button>)}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 4, borderRadius: 18, overflow: 'hidden' }}>
-            {pics.map((src, i) => <button key={i} type="button" onClick={() => setZoom(src)} aria-label={`사진 ${i + 1}`} style={{ aspectRatio: '1', border: 0, padding: 0, cursor: 'pointer' }}><Photo src={src} /></button>)}
+            {pics.map((src, i) => <button key={i} type="button" onClick={() => setZoom(src)} aria-label={`사진 ${i + 1}`} style={{ aspectRatio: '1', border: 0, padding: 0, cursor: 'pointer' }}><Photo src={src} small /></button>)}
             <button type="button" onClick={() => go('album')} style={{ font: 'inherit', aspectRatio: '1', border: 0, background: FILL, color: INK, fontSize: 13, cursor: 'pointer' }}>+{Math.max(0, data.gallery.images.length - pics.length) || ''} 더 보기</button>
           </div>
         </>}
@@ -3483,7 +3518,7 @@ function InviteApp({ app, data, onBack, onNavigate, renderRsvp }: AppProps) {
               <div key={si}>
                 {all.length > 1 && <FolderHead name={f.name} count={f.images.length} i={si} dark={!light} />}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 4, borderRadius: 18, overflow: 'hidden' }}>
-                  {f.images.map((src, i) => <button key={i} type="button" onClick={() => setZoom(src)} aria-label={`사진 ${i + 1}`} style={{ aspectRatio: '1', border: 0, padding: 0, cursor: 'pointer' }}><Photo src={src} /></button>)}
+                  {f.images.map((src, i) => <button key={i} type="button" onClick={() => setZoom(src)} aria-label={`사진 ${i + 1}`} style={{ aspectRatio: '1', border: 0, padding: 0, cursor: 'pointer' }}><Photo src={src} small /></button>)}
                 </div>
               </div>
             ))}
@@ -3628,7 +3663,7 @@ function NativeApp({ app, data, onBack, onNavigate, renderRsvp }: AppProps) {
   )
   const avatar = (s: number) => (
     <span style={{ width: s, height: s, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, background: `linear-gradient(160deg, #B9B9BE, #8E8E93)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      {cover ? <Photo src={cover} /> : <PhoneIcon name="heart" color="#FFFFFF" size={s * 0.45} />}
+      {cover ? <Photo src={cover} small /> : <PhoneIcon name="heart" color="#FFFFFF" size={s * 0.45} />}
     </span>
   )
 
@@ -3930,7 +3965,7 @@ function NativeApp({ app, data, onBack, onNavigate, renderRsvp }: AppProps) {
           <div key={si}>
             {all.length > 1 && <div style={{ padding: '0 16px' }}><FolderHead name={f.name} count={f.images.length} i={si} /></div>}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
-              {f.images.map((src, i) => <button key={i} type="button" onClick={() => setZoom(src)} aria-label={`사진 ${i + 1}`} style={{ aspectRatio: '1', border: 0, padding: 0, cursor: 'pointer', background: '#EEE' }}><Photo src={src} /></button>)}
+              {f.images.map((src, i) => <button key={i} type="button" onClick={() => setZoom(src)} aria-label={`사진 ${i + 1}`} style={{ aspectRatio: '1', border: 0, padding: 0, cursor: 'pointer', background: '#EEE' }}><Photo src={src} small /></button>)}
             </div>
           </div>
         ))}
@@ -4351,7 +4386,7 @@ function StoryPlaylist({ data, onBack, onNavigate }: AppProps) {
       <style>{'@keyframes pfEq { from { transform: scaleY(0.3); } to { transform: scaleY(1); } }'}</style>
       <div style={{ position: 'absolute', left: 10, right: 10, bottom: 26, height: 62, borderRadius: 16, background: 'rgba(245,245,247,0.96)', boxShadow: '0 6px 20px rgba(0,0,0,0.12)', display: 'flex', alignItems: 'center', gap: 12, padding: '0 10px 0 8px', overflow: 'hidden' }}>
         <span aria-hidden style={{ position: 'absolute', left: 0, bottom: 0, height: 2.5, width: `${(auto || open > 0 ? progress : 0) * 100}%`, background: accent, transition: 'width 0.6s ease' }} />
-        <span style={{ width: 46, height: 46, borderRadius: 8, overflow: 'hidden', flexShrink: 0, background: accent }}>{(cur?.src || cover) && <Photo src={cur?.src || cover} crop={cur?.src ? cur.crop : undefined} />}</span>
+        <span style={{ width: 46, height: 46, borderRadius: 8, overflow: 'hidden', flexShrink: 0, background: accent }}>{(cur?.src || cover) && <Photo small src={cur?.src || cover} crop={cur?.src ? cur.crop : undefined} />}</span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cur?.title || storyTitleOf(data)}</span>
           <span style={{ display: 'block', fontSize: 12.5, color: IOS.gray }}>{nm.a} &amp; {nm.b}</span>
@@ -4415,7 +4450,7 @@ function VideoApp({ data, onBack, onNavigate }: AppProps) {
             </div>
             {/* 채널 줄 */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 14px 0' }}>
-              <span style={{ width: 38, height: 38, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, background: accent }}>{cover && <Photo src={cover} />}</span>
+              <span style={{ width: 38, height: 38, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, background: accent }}>{cover && <Photo src={cover} small />}</span>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: 15, fontWeight: 700 }}>{nm.a} ♥ {nm.b}</span>
                 <span style={{ display: 'block', fontSize: 12, color: '#606060' }}>영상 {vids.length}개</span>
@@ -4505,7 +4540,7 @@ function StoryFeed({ data, onBack, onNavigate }: AppProps) {
   const handle = `${nm.a} ♥ ${nm.b}`
   const ava = (s: number) => (
     <span style={{ width: s, height: s, borderRadius: '50%', padding: 2, background: `linear-gradient(135deg, ${accent}, #E8B4A0)`, flexShrink: 0, display: 'flex' }}>
-      <span style={{ flex: 1, borderRadius: '50%', overflow: 'hidden', border: '2px solid #FFFFFF', background: '#DDD' }}>{cover && <Photo src={cover} />}</span>
+      <span style={{ flex: 1, borderRadius: '50%', overflow: 'hidden', border: '2px solid #FFFFFF', background: '#DDD' }}>{cover && <Photo src={cover} small />}</span>
     </span>
   )
   return (
@@ -4596,7 +4631,7 @@ function Avatar({ av, size, bg, color = '#FFFFFF', dim }: { av: AvatarInfo; size
   const zoom = useContext(AvatarZoomCtx)
   const base: CSSProperties = { width: size, height: size, borderRadius: '50%', flexShrink: 0, overflow: 'hidden', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', filter: dim ? 'grayscale(1)' : undefined, opacity: dim ? 0.75 : 1 }
   if (av.kind === 'photo' && av.photo) return (
-    <span style={{ ...base, cursor: zoom ? 'zoom-in' : undefined }} onClick={zoom ? (e => { e.preventDefault(); e.stopPropagation(); zoom(av.photo!) }) : undefined}><Photo src={av.photo} crop={av.crop} /></span>
+    <span style={{ ...base, cursor: zoom ? 'zoom-in' : undefined }} onClick={zoom ? (e => { e.preventDefault(); e.stopPropagation(); zoom(av.photo!) }) : undefined}><Photo src={av.photo} crop={av.crop} small /></span>
   )
   if (av.kind === 'emoji' && av.emoji) return <span style={{ ...base, background: 'transparent', fontSize: size * 0.7, lineHeight: 1 }}>{av.emoji}</span>
   return <span style={{ ...base, background: bg, color, fontSize: size * 0.4, fontWeight: 600 }}>{av.initial}</span>
@@ -4721,7 +4756,7 @@ function AlbumMemories({ data, onBack }: AppProps) {
                 )}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 10 }}>
                   {f.images.slice(1).map((src, k) => (
-                    <button key={k} type="button" onClick={() => setZoom(src)} style={{ aspectRatio: k % 3 === 0 ? '1 / 1.3' : '1', borderRadius: 12, overflow: 'hidden', border: 0, padding: 0, cursor: 'pointer' }}><Photo src={src} /></button>
+                    <button key={k} type="button" onClick={() => setZoom(src)} style={{ aspectRatio: k % 3 === 0 ? '1 / 1.3' : '1', borderRadius: 12, overflow: 'hidden', border: 0, padding: 0, cursor: 'pointer' }}><Photo src={src} small /></button>
                   ))}
                 </div>
               </div>
@@ -4865,7 +4900,7 @@ function GuestbookApp({ data, onBack }: AppProps) {
         <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 100, paddingTop: 52, boxSizing: 'border-box', textAlign: 'center', fontSize: 16, fontWeight: 700, background: '#FFFFFF', borderBottom: `0.5px solid ${IOS.line}`, zIndex: 3 }}>게시물</div>
         <div style={{ position: 'absolute', top: 100, left: 0, right: 0, bottom: 150, overflowY: 'auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px' }}>
-            <span style={{ width: 34, height: 34, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, boxShadow: `0 0 0 2px #FFFFFF, 0 0 0 3.5px ${accent}` }}><Photo src={sc.src} crop={sc.crop} /></span>
+            <span style={{ width: 34, height: 34, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, boxShadow: `0 0 0 2px #FFFFFF, 0 0 0 3.5px ${accent}` }}><Photo src={sc.src} crop={sc.crop} small /></span>
             <span style={{ fontSize: 14.5, fontWeight: 700 }}>{nm.a} · {nm.b}</span>
           </div>
           <div style={{ width: '100%', aspectRatio: '1', background: '#EEE' }}><Photo src={sc.src} crop={sc.crop} /></div>
@@ -5085,7 +5120,7 @@ function DdayPhonePopupInner({ data, onClose, preview }: { data: PhoneData; onCl
               <span style={{ display: 'block', fontSize: 16, fontWeight: 700, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{head}</span>
               {line && <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 14, color: '#3A3A3C', lineHeight: 1.4, marginTop: 1 }}>{line}</span>}
             </span>
-            {imgs[0] && <span style={{ width: 54, height: 54, borderRadius: 10, overflow: 'hidden', flexShrink: 0 }}><Photo src={imgs[0].url} /></span>}
+            {imgs[0] && <span style={{ width: 54, height: 54, borderRadius: 10, overflow: 'hidden', flexShrink: 0 }}><Photo src={imgs[0].url} small /></span>}
           </span>
           <span style={{ alignSelf: 'center', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12.5, fontWeight: 600, color: accent, animation: 'pfNudge 1.6s ease-in-out infinite' }}>
             눌러서 자세히 보기
@@ -5196,7 +5231,7 @@ function IntroProfileView({ data, ps, start, onClose, onZoom }: { data: PhoneDat
       {/* 아래 — 큰 프로필 · 이름 · 소개 · 나를 소개하는 것 */}
       <div key={`p${i}`} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '0 22px 46px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', animation: 'pfProfSwap 0.4s ease', pointerEvents: 'none' }}>
         <button type="button" onClick={() => p.photo && onZoom(p.photo)} aria-label="프로필 사진 크게" style={{ pointerEvents: 'auto', width: 132, height: 132, borderRadius: '38%', overflow: 'hidden', border: 0, padding: 0, background: 'rgba(255,255,255,0.18)', boxShadow: '0 10px 30px rgba(0,0,0,0.35)', cursor: p.photo ? 'zoom-in' : 'default', position: 'relative' }}>
-          {p.photo ? <Photo src={p.photo} crop={p.crop} /> : <span style={{ fontSize: 44, fontWeight: 700 }}>{p.name.slice(-2, -1)}</span>}
+          {p.photo ? <Photo src={p.photo} crop={p.crop} small /> : <span style={{ fontSize: 44, fontWeight: 700 }}>{p.name.slice(-2, -1)}</span>}
         </button>
         <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.28em', opacity: 0.75, marginTop: 18 }}>{p.role === '신랑' ? 'GROOM' : 'BRIDE'}</div>
         <div style={{ ...titleCss(data, 30), color: '#FFFFFF', marginTop: 6, lineHeight: 1.1 }}>{latin ? p.en : p.name}</div>
@@ -5233,7 +5268,7 @@ function IntroApp({ data, onBack }: AppProps) {
   const days = metDays(data)
   const avatar = (p: IntroP, sz: number, ring?: string) => (
     <span onClick={zoomOn(p)} style={{ cursor: p.photo ? 'zoom-in' : undefined, width: sz, height: sz, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, background: `linear-gradient(160deg, ${accent}AA, ${accent})`, boxShadow: ring ? `0 0 0 3px #FFFFFF, 0 0 0 ${ring === 'thin' ? 4 : 5.5}px ${accent}` : undefined, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', fontSize: sz * 0.38, fontWeight: 600 }}>
-      {p.photo ? <Photo src={p.photo} crop={p.crop} /> : p.name.slice(-2, -1) || p.name.slice(0, 1)}
+      {p.photo ? <Photo src={p.photo} crop={p.crop} small /> : p.name.slice(-2, -1) || p.name.slice(0, 1)}
     </span>
   )
   const seg = (dark?: boolean) => (
@@ -5457,7 +5492,7 @@ function IntroWidget({ data, size, variant, t, accent, card, onOpen, editing, ch
   const btn: CSSProperties = { cursor: editing ? 'inherit' : 'pointer', font: 'inherit', textAlign: 'left', border: 0 }
   const av = (p: IntroP, sz: number) => (
     <span style={{ width: sz, height: sz, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, background: `linear-gradient(160deg, ${accent}AA, ${accent})`, boxShadow: `0 0 0 2.5px ${t.card === 'transparent' ? '#FFFFFF' : t.card}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', fontSize: sz * 0.38, fontWeight: 600 }}>
-      {p.photo ? <Photo src={p.photo} crop={p.crop} /> : p.name.slice(-2, -1)}
+      {p.photo ? <Photo src={p.photo} crop={p.crop} small /> : p.name.slice(-2, -1)}
     </span>
   )
   const pair = (sz: number) => <span style={{ display: 'flex' }}>{av(ps[0], sz)}<span style={{ marginLeft: -sz * 0.28 }}>{av(ps[1], sz)}</span></span>
@@ -5553,7 +5588,7 @@ function IntroWidget({ data, size, variant, t, accent, card, onOpen, editing, ch
         <span style={{ width: ic, height: ic, borderRadius: ic * 0.27, background: t.card === 'transparent' ? 'rgba(255,255,255,0.35)' : t.card, boxShadow: `inset 0 0 0 1px ${t.cardBorder}`, backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: ic * 0.06, padding: ic * 0.09, boxSizing: 'border-box', alignContent: 'center' }}>
           {ps.map(p => (
             <span key={p.k} style={{ aspectRatio: '1', borderRadius: '28%', overflow: 'hidden', background: `linear-gradient(160deg, ${accent}AA, ${accent})`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', fontSize: ic * 0.16, fontWeight: 700 }}>
-              {p.photo ? <Photo src={p.photo} crop={p.crop} /> : p.name.slice(-2, -1)}
+              {p.photo ? <Photo src={p.photo} crop={p.crop} small /> : p.name.slice(-2, -1)}
             </span>
           ))}
         </span>
@@ -5569,7 +5604,7 @@ function IntroWidget({ data, size, variant, t, accent, card, onOpen, editing, ch
             {ps.map(p => (
               <button key={p.k} type="button" onClick={() => { setFolder(false); onOpen?.() }} style={{ ...btn, background: 'transparent', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
                 <span style={{ width: 62, height: 62, borderRadius: 15, overflow: 'hidden', background: `linear-gradient(160deg, ${accent}AA, ${accent})`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', fontSize: 24, fontWeight: 600 }}>
-                  {p.photo ? <Photo src={p.photo} crop={p.crop} /> : p.name.slice(-2, -1)}
+                  {p.photo ? <Photo src={p.photo} crop={p.crop} small /> : p.name.slice(-2, -1)}
                 </span>
                 <span style={{ fontFamily: "var(--pf-body, 'Pretendard Variable'), 'Pretendard', sans-serif", fontSize: 11.5, fontWeight: 500, color: '#FFFFFF', textShadow: '0 1px 4px rgba(0,0,0,0.3)', whiteSpace: 'nowrap' }}>{p.role} {givenName(data[p.k], p.role)}</span>
               </button>

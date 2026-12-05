@@ -3,6 +3,7 @@
 import '../postdrawer.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { canvasToCompressedBlob } from '@/lib/imageUpload'
 
 // API 응답 형태(서버 lib를 import하지 않고 로컬 타입으로 — 클라이언트 번들 안전)
 interface Stamp {
@@ -67,7 +68,10 @@ async function fileToWebp(file: File, maxDim = 1200): Promise<Blob> {
   if (!ctx) throw new Error('canvas 미지원')
   ctx.drawImage(bitmap, 0, 0, w, h)
   bitmap.close?.()
-  return await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('변환 실패'))), 'image/webp', 0.9))
+  // WebP 를 못 만드는 브라우저(아이폰 사파리)는 JPEG 로 — 압축 안 된 PNG 방지
+  const blob = await canvasToCompressedBlob(canvas, 0.9)
+  if (!blob) throw new Error('변환 실패')
+  return blob
 }
 
 // 미디어(Drive 표시용 URL) — on-demand 로드
@@ -226,7 +230,7 @@ export default function ArchiveClient({ archiveSlug }: { archiveSlug: string }) 
     try {
       const blob = await fileToWebp(file)
       const fd = new FormData()
-      fd.append('web', new File([blob], 'capsule.webp', { type: 'image/webp' }))
+      fd.append('web', new File([blob], 'capsule.webp', { type: blob.type || 'image/webp' }))
       fd.append('invitationId', data.invitation.id)
       fd.append('imageId', capsuleKey === 'wedding' ? 'drawer-stamp' : `capsule-${capsuleKey}`)
       const up = await fetch('/api/upload', { method: 'POST', body: fd })

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import type { SectionContents } from '../page'
+import { canvasToCompressedBlob } from '@/lib/imageUpload'
 
 interface VideoEditorProps {
   value: SectionContents['video']
@@ -56,7 +57,8 @@ function capturePoster(file: File): Promise<Blob | null> {
         const ctx = canvas.getContext('2d')
         if (!ctx) return finish(null)
         ctx.drawImage(v, 0, 0, w, h)
-        canvas.toBlob((b) => finish(b), 'image/webp', 0.8)
+        // WebP 를 못 만드는 브라우저(아이폰 사파리)는 JPEG 로
+        canvasToCompressedBlob(canvas, 0.8).then(finish, () => finish(null))
       } catch {
         finish(null)
       }
@@ -107,7 +109,7 @@ export default function VideoEditor({ value, invitationId, onChange }: VideoEdit
         const poster = await capturePoster(file)
         if (poster) {
           const pfd = new FormData()
-          pfd.append('web', new File([poster], 'poster.webp', { type: 'image/webp' }))
+          pfd.append('web', new File([poster], 'poster.webp', { type: poster.type || 'image/webp' }))
           if (invitationId) pfd.append('invitationId', invitationId)
           pfd.append('imageId', 'video-poster')
           const pres = await fetch('/api/upload', { method: 'POST', body: pfd })

@@ -4,6 +4,7 @@ import '../postdrawer.css'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import Link from 'next/link'
 import CoupleGuestShareCard from '@/components/post-drawer/CoupleGuestShareCard'
+import { canvasToCompressedBlob } from '@/lib/imageUpload'
 
 /** 선택 이미지를 webp Blob으로 변환(최대 변 1200px). */
 async function fileToWebp(file: File, maxDim = 1200): Promise<Blob> {
@@ -18,7 +19,10 @@ async function fileToWebp(file: File, maxDim = 1200): Promise<Blob> {
   if (!ctx) throw new Error('canvas 미지원')
   ctx.drawImage(bitmap, 0, 0, w, h)
   bitmap.close?.()
-  return await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('변환 실패'))), 'image/webp', 0.9))
+  // WebP 를 못 만드는 브라우저(아이폰 사파리)는 JPEG 로 — 압축 안 된 PNG 방지
+  const blob = await canvasToCompressedBlob(canvas, 0.9)
+  if (!blob) throw new Error('변환 실패')
+  return blob
 }
 
 interface Capsule {
@@ -213,7 +217,7 @@ export default function MineClient({ initialView = 'home' }: { initialView?: 'ho
     try {
       const blob = await fileToWebp(file)
       const fd = new FormData()
-      fd.append('web', new File([blob], 'capsule.webp', { type: 'image/webp' }))
+      fd.append('web', new File([blob], 'capsule.webp', { type: blob.type || 'image/webp' }))
       fd.append('invitationId', uploadInvId)
       fd.append('imageId', capKey === 'wedding' ? 'drawer-stamp' : `capsule-${capKey}`)
       const up = await fetch('/api/upload', { method: 'POST', body: fd })

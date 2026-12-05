@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { STAMP_MESSAGE_PLACEHOLDER } from '@/lib/postDrawerConstants'
 import GuestShareSettings from '@/components/dashboard/GuestShareSettings'
+import { canvasToCompressedBlob } from '@/lib/imageUpload'
 
 interface StampInfo {
   photo: string | null // 실제 표시되는 사진(전용값 || 카카오)
@@ -37,9 +38,10 @@ async function fileToWebp(file: File, maxDim = 1200): Promise<Blob> {
   if (!ctx) throw new Error('canvas 미지원')
   ctx.drawImage(bitmap, 0, 0, w, h)
   bitmap.close?.()
-  return await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('변환 실패'))), 'image/webp', 0.9),
-  )
+  // WebP 를 못 만드는 브라우저(아이폰 사파리)는 JPEG 로 — 압축 안 된 PNG 방지
+  const blob = await canvasToCompressedBlob(canvas, 0.9)
+  if (!blob) throw new Error('변환 실패')
+  return blob
 }
 
 // 자동 종료(Day 31)까지 남은 일수. 공개 중일 때만 의미.
@@ -132,7 +134,7 @@ export default function SettingsClient({ archiveSlug }: { archiveSlug: string })
     try {
       const blob = await fileToWebp(file)
       const fd = new FormData()
-      fd.append('web', new File([blob], 'stamp.webp', { type: 'image/webp' }))
+      fd.append('web', new File([blob], 'stamp.webp', { type: blob.type || 'image/webp' }))
       fd.append('invitationId', s.invitationId)
       fd.append('imageId', 'drawer-stamp')
       const up = await fetch('/api/upload', { method: 'POST', body: fd })

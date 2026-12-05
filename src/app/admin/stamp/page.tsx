@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react'
 import Link from 'next/link'
+import { canvasToCompressedBlob } from '@/lib/imageUpload'
 
 interface StampItem {
   id: string
@@ -38,7 +39,10 @@ async function fileToWebp(file: File, maxDim = 1200): Promise<Blob> {
   if (!ctx) throw new Error('canvas 미지원')
   ctx.drawImage(bitmap, 0, 0, w, h)
   bitmap.close?.()
-  return await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('변환 실패'))), 'image/webp', 0.9))
+  // WebP 를 못 만드는 브라우저(아이폰 사파리)는 JPEG 로 — 압축 안 된 PNG 방지
+  const blob = await canvasToCompressedBlob(canvas, 0.9)
+  if (!blob) throw new Error('변환 실패')
+  return blob
 }
 
 function fmtDate(s: string | null): string {
@@ -105,7 +109,7 @@ export default function AdminStampPage() {
     try {
       const blob = await fileToWebp(file)
       const fd = new FormData()
-      fd.append('web', new File([blob], 'stamp.webp', { type: 'image/webp' }))
+      fd.append('web', new File([blob], 'stamp.webp', { type: blob.type || 'image/webp' }))
       fd.append('invitationId', 'collection')
       const up = await fetch('/api/upload', { method: 'POST', headers: { 'x-admin-password': password }, body: fd })
       const ud = (await up.json()) as { webUrl?: string; error?: string }
@@ -267,7 +271,7 @@ export default function AdminStampPage() {
     try {
       const blob = await fileToWebp(file)
       const fd = new FormData()
-      fd.append('web', new File([blob], 'stamp.webp', { type: 'image/webp' }))
+      fd.append('web', new File([blob], 'stamp.webp', { type: blob.type || 'image/webp' }))
       fd.append('invitationId', id)
       fd.append('imageId', 'drawer-stamp')
       const up = await fetch('/api/upload', { method: 'POST', headers: { 'x-admin-password': password }, body: fd })

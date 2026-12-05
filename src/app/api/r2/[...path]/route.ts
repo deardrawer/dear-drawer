@@ -21,6 +21,9 @@ const USER_VIDEO_PATH_REGEX = /^invitation\/[a-zA-Z0-9_-]+\/video\/[a-zA-Z0-9_-]
 const BROWSER_CACHE_CONTROL = "public, max-age=31536000, immutable";
 const EDGE_CACHE_CONTROL = "public, max-age=2592000";
 const FIXED_NAME_REGEX = /\/(drawer-stamp|video-poster|capsule-[a-zA-Z0-9_-]+)(_[a-z]+)?\.[a-z]+$/;
+// 엣지 캐시 이름표 — 이미 올라간 사진을 같은 이름으로 다시 저장했을 때(예: 아이폰 PNG → JPEG 재압축) 올리면
+// 지역 데이터센터에 보관된 옛 사진을 모두 무시하고 새로 받음
+const EDGE_CACHE_VERSION = "v2";
 
 function getEdgeCache(): Cache | null {
   try {
@@ -94,7 +97,9 @@ export async function GET(
     // 파일명이 UUID이므로 보안 위험 최소, path validation이 보안 담당
     const isImage = SAFE_PATH_REGEX.test(key) || isGeunnalImage;
     const edgeCache = isImage && !FIXED_NAME_REGEX.test(key) ? getEdgeCache() : null;
-    const cacheKey = edgeCache ? new Request(request.url, { method: "GET" }) : null;
+    const cacheKey = edgeCache
+      ? new Request(`${request.url}${request.url.includes("?") ? "&" : "?"}__ec=${EDGE_CACHE_VERSION}`, { method: "GET" })
+      : null;
 
     if (edgeCache && cacheKey) {
       try {

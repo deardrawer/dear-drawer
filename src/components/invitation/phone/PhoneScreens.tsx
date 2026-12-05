@@ -9,7 +9,7 @@
  * - 굵거나 길쭉한 숫자는 자간을 좁힌다 (숫자 사이 틈 = 숫자 높이의 4~8%)
  * - 날짜 줄은 시계 바로 위에 바짝 (틈 ≤ 12px)
  */
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
+import { Fragment, createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import CroppedImageDiv from '@/components/ui/CroppedImageDiv'
 import ZoomableImage from '@/components/invitation/ZoomableImage'
@@ -203,6 +203,12 @@ function Photo({ src, crop, style, empty, mono, small }: { src?: string; crop?: 
 }
 
 /* ───────── 글꼴 도우미 ───────── */
+/** 천 단위 숫자 (1,949) — 타자기 글꼴은 쉼표도 숫자 한 칸 폭이라 '1 , 949'처럼 벌어져 보임 → 쉼표만 폭이 좁은 글꼴로 (글꼴을 아직 못 받았을 때도 겹치지 않게) */
+function numText(data: PhoneData, n: number): ReactNode {
+  const s = n.toLocaleString()
+  if (data.phone.fonts?.number !== 'mono' || !s.includes(',')) return s
+  return s.split(',').map((part, k) => k === 0 ? part : <Fragment key={k}><span style={{ fontFamily: "'Pretendard Variable', 'Pretendard', sans-serif", letterSpacing: 0, margin: '0 -0.02em 0 -0.05em' }}>,</span>{part}</Fragment>)
+}
 /** 숫자 — 숫자 '높이'(cap)로 크기를 정한다. 글꼴마다 같은 높이로 보이게 */
 function numCss(data: PhoneData, cap: number): CSSProperties {
   const f = numberFontOf(data)
@@ -3282,8 +3288,10 @@ function ZoomOverlay({ src, onClose, imgs }: { src: string; onClose: () => void;
     if (!strip || !el) return
     strip.scrollTo({ left: el.offsetLeft - strip.clientWidth / 2 + el.offsetWidth / 2, behavior: 'smooth' })
   }, [i])
-  // 양옆 사진은 미리 받아 둠 — 넘길 때 바로 보이게
-  useEffect(() => { preloadPhoto(list[i + 1]).then(() => preloadPhoto(list[i - 1])) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 넘기면 바로 작은 판(아래 줄에서 이미 받음)을 보여 주고, 원본은 다 받은 뒤에 바꿔 끼움 — 원본을 기다리느라 앞 사진에 멈춰 있지 않게
+  const shown = useProgressiveSrc(list[i], true) || list[i]
+  // 다음 · 이전 사진은 미리 받아 둠 — 넘길 때 바로 원본이 보이게
+  useEffect(() => { preloadPhoto(list[i + 1]).then(() => preloadPhoto(list[i - 1])).then(() => preloadPhoto(list[i + 2])) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
   const arrow = (d: 1 | -1) => (
     <button type="button" aria-label={d < 0 ? '이전 사진' : '다음 사진'} onClick={() => go(d)} disabled={d < 0 ? i === 0 : i === n - 1}
       style={{ position: 'absolute', top: '50%', [d < 0 ? 'left' : 'right']: 8, transform: 'translateY(-50%)', width: 36, height: 36, borderRadius: '50%', border: 0, background: 'rgba(255,255,255,0.14)', display: zoomed ? 'none' : 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', opacity: (d < 0 ? i === 0 : i === n - 1) ? 0.25 : 1 }}>
@@ -3297,7 +3305,7 @@ function ZoomOverlay({ src, onClose, imgs }: { src: string; onClose: () => void;
         <PhoneIcon name="close" color="#FFFFFF" size={18} stroke={2.2} />
       </button>
       <div style={{ position: 'absolute', top: 110, left: 0, right: 0, bottom: n > 1 ? 130 : 60 }}>
-        <ZoomableImage src={list[i]} className="w-full h-full" onZoomChange={setZoomed} resetKey={i} onSwipe={n > 1 ? go : undefined} />
+        <ZoomableImage src={shown} className="w-full h-full" onZoomChange={setZoomed} resetKey={i} onSwipe={n > 1 ? go : undefined} />
         {n > 1 && <>{arrow(-1)}{arrow(1)}</>}
       </div>
       {n > 1 && (
@@ -5600,7 +5608,7 @@ function IntroWidget({ data, size, variant, t, accent, card, onOpen, editing, ch
         {beat}{link(30, 22)}
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, minWidth: 0 }}>
           <span style={{ fontSize: 9.5, color: t.cardSub, whiteSpace: 'nowrap' }}>사랑한 지</span>
-          <span style={{ display: 'flex', alignItems: 'baseline', gap: 1 }}><span style={numCss(data, 12)}>{d ? d.toLocaleString() : '—'}</span><span style={{ fontSize: 10.5, fontWeight: 600 }}>일</span></span>
+          <span style={{ display: 'flex', alignItems: 'baseline', gap: 1 }}><span style={numCss(data, 12)}>{d ? numText(data, d) : '—'}</span><span style={{ fontSize: 10.5, fontWeight: 600 }}>일</span></span>
         </span>
       </button>
     )
@@ -5608,7 +5616,7 @@ function IntroWidget({ data, size, variant, t, accent, card, onOpen, editing, ch
       <button type="button" onClick={onOpen} style={{ ...card, ...btn, padding: '0 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
         {beat}{link(40, 40)}
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'flex-end' }}>
-          <span style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}><span style={{ fontSize: 11.5, color: t.cardSub }}>사랑한 지</span><span style={numCss(data, 16)}>{d ? d.toLocaleString() : '—'}</span><span style={{ fontSize: 12, fontWeight: 600 }}>일</span></span>
+          <span style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}><span style={{ fontSize: 11.5, color: t.cardSub }}>사랑한 지</span><span style={numCss(data, 16)}>{d ? numText(data, d) : '—'}</span><span style={{ fontSize: 12, fontWeight: 600 }}>일</span></span>
           {d > 0 && <span style={{ fontSize: 11, color: accent, fontWeight: 600 }}>{next.toLocaleString()}일까지 {next - d}일</span>}
         </span>
       </button>
@@ -5618,7 +5626,7 @@ function IntroWidget({ data, size, variant, t, accent, card, onOpen, editing, ch
         {beat}{link(46, 36)}
         <span>
           <span style={{ display: 'block', fontSize: 11, color: t.cardSub }}>사랑한 지</span>
-          <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 2, marginTop: 2 }}><span style={numCss(data, 22)}>{d ? d.toLocaleString() : '—'}</span><span style={{ fontSize: 13, fontWeight: 600 }}>일</span></span>
+          <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 2, marginTop: 2 }}><span style={numCss(data, 22)}>{d ? numText(data, d) : '—'}</span><span style={{ fontSize: 13, fontWeight: 600 }}>일</span></span>
           {d > 0 && <span style={{ display: 'inline-block', marginTop: 6, fontSize: 10.5, fontWeight: 600, color: accent, background: `color-mix(in srgb, ${accent} 12%, transparent)`, padding: '3px 8px', borderRadius: 999 }}>{next.toLocaleString()}일까지 D-{next - d}</span>}
         </span>
       </button>
@@ -5666,7 +5674,7 @@ function IntroWidget({ data, size, variant, t, accent, card, onOpen, editing, ch
       {variant === 1 && days ? (
         <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 600, color: accent, letterSpacing: '0.02em' }}><PhoneIcon name="heart" color={accent} size={9} />사랑한 지</span>
-          <span style={{ display: 'flex', alignItems: 'baseline', gap: 2 }}><span style={numCss(data, 13)}>{days.toLocaleString()}</span><span style={{ fontSize: 11, fontWeight: 600 }}>일</span></span>
+          <span style={{ display: 'flex', alignItems: 'baseline', gap: 2 }}><span style={numCss(data, 13)}>{numText(data, days)}</span><span style={{ fontSize: 11, fontWeight: 600 }}>일</span></span>
         </span>
       ) : (
         <span style={{ minWidth: 0 }}>

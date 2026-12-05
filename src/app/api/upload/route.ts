@@ -107,7 +107,8 @@ export async function POST(request: NextRequest) {
       if (fullFile) {
         await env.R2.put(fullKey, await fullFile.arrayBuffer(), {
           httpMetadata: {
-            contentType: "image/webp",
+            // 실제 형식 (WebP 를 못 만드는 브라우저는 JPEG · PNG 로 올림)
+            contentType: fullFile.type || "image/webp",
             cacheControl: "public, max-age=31536000",
           },
         });
@@ -117,7 +118,7 @@ export async function POST(request: NextRequest) {
       const webBuffer = await webFile.arrayBuffer();
       await env.R2.put(webKey, webBuffer, {
         httpMetadata: {
-          contentType: "image/webp",
+          contentType: webFile.type || "image/webp",
           cacheControl: "public, max-age=31536000",
         },
       });
@@ -130,7 +131,7 @@ export async function POST(request: NextRequest) {
         const thumbBuffer = await thumbFile.arrayBuffer();
         await env.R2.put(thumbKey, thumbBuffer, {
           httpMetadata: {
-            contentType: "image/webp",
+            contentType: thumbFile.type || "image/webp",
             cacheControl: "public, max-age=31536000",
           },
         });

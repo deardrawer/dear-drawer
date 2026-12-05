@@ -52,8 +52,31 @@ function loadImage(file: File): Promise<HTMLImageElement> {
   });
 }
 
+/** 캔버스에 투명한 부분이 있는지 (군데군데 짚어 봄) */
+function hasAlpha(canvas: HTMLCanvasElement): boolean {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return false
+  const { width: w, height: h } = canvas
+  const step = Math.max(1, Math.floor(Math.min(w, h) / 96))
+  const d = ctx.getImageData(0, 0, w, h).data
+  for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) if (d[(y * w + x) * 4 + 3] < 250) return true
+  return false
+}
+
 /**
- * 이미지를 리사이즈하고 WebP Blob으로 변환
+ * 캔버스 → 압축 이미지. WebP 가 기본인데, 아이폰 사파리(카카오톡 안 브라우저 포함)는 WebP 를 못 만들고
+ * 압축 안 된 PNG 를 돌려줌(사진 한 장 4MB+) → 그럴 땐 JPEG 로. 투명한 이미지는 PNG 그대로 (투명 유지)
+ */
+export async function canvasToCompressedBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob | null> {
+  const toBlob = (type: string, q?: number) => new Promise<Blob | null>((r) => canvas.toBlob(r, type, q))
+  const webp = await toBlob('image/webp', quality)
+  if (webp && webp.type === 'image/webp') return webp
+  if (hasAlpha(canvas)) return webp ?? toBlob('image/png')
+  return toBlob('image/jpeg', Math.max(quality, 0.82))
+}
+
+/**
+ * 이미지를 리사이즈하고 WebP Blob으로 변환 (WebP 를 못 만드는 브라우저는 JPEG)
  */
 function resizeToWebP(
   img: HTMLImageElement,
@@ -92,18 +115,11 @@ function resizeToWebP(
     }
     ctx.drawImage(img, 0, 0, width, height);
 
-    // WebP로 변환
-    canvas.toBlob(
-      (blob) => {
-        if (blob) {
-          resolve({ blob, width, height });
-        } else {
-          reject(new Error('이미지 변환에 실패했습니다.'));
-        }
-      },
-      'image/webp',
-      quality
-    );
+    // WebP로 변환 (못 하면 JPEG)
+    canvasToCompressedBlob(canvas, quality).then((blob) => {
+      if (blob) resolve({ blob, width, height });
+      else reject(new Error('이미지 변환에 실패했습니다.'));
+    }, reject);
   });
 }
 
@@ -159,9 +175,10 @@ export async function uploadImage(
 
     // FormData 생성
     const formData = new FormData();
-    formData.append('web', new File([web.blob], 'web.webp', { type: 'image/webp' }));
-    formData.append('thumb', new File([thumb.blob], 'thumb.webp', { type: 'image/webp' }));
-    if (full) formData.append('full', new File([full.blob], 'full.webp', { type: 'image/webp' }));
+    // 실제 형식으로 표시 (WebP 를 못 만든 브라우저는 JPEG · PNG) — 저장 이름은 그대로 .webp
+    formData.append('web', new File([web.blob], 'web.webp', { type: web.blob.type || 'image/webp' }));
+    formData.append('thumb', new File([thumb.blob], 'thumb.webp', { type: thumb.blob.type || 'image/webp' }));
+    if (full) formData.append('full', new File([full.blob], 'full.webp', { type: full.blob.type || 'image/webp' }));
     formData.append('width', web.width.toString());
     formData.append('height', web.height.toString());
 
@@ -383,15 +400,13 @@ export async function cropAndUploadImage(
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
     URL.revokeObjectURL(objectUrl);
 
-    const blob = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(resolve, 'image/webp', quality);
-    });
+    const blob = await canvasToCompressedBlob(canvas, quality);
 
     if (!blob) return { success: false, error: '이미지 변환에 실패했습니다.' };
 
     const formData = new FormData();
-    formData.append('web', new File([blob], `${suffix}.webp`, { type: 'image/webp' }));
-    formData.append('thumb', new File([blob], `${suffix}-thumb.webp`, { type: 'image/webp' }));
+    formData.append('web', new File([blob], `${suffix}.webp`, { type: blob.type || 'image/webp' }));
+    formData.append('thumb', new File([blob], `${suffix}-thumb.webp`, { type: blob.type || 'image/webp' }));
     formData.append('width', dw.toString());
     formData.append('height', dh.toString());
     if (invitationId) formData.append('invitationId', invitationId);

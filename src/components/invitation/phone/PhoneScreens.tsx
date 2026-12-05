@@ -132,10 +132,41 @@ const thumbOf = (src: string) => (/_(hq)?web\.webp(\?.*)?$/.test(src) ? src.repl
 /** 작은 칸 사진 — 작은 판을 보이는 칸부터 받아 옴 (작은 판이 없으면 원래 사진으로) */
 function ThumbImg({ src, thumb, style }: { src: string; thumb: string; style?: CSSProperties }) {
   const [url, setUrl] = useState(thumb)
-  useEffect(() => { setUrl(thumb) }, [thumb])
+  const [shown, setShown] = useState(false)
+  useEffect(() => { setUrl(thumb); setShown(false) }, [thumb])
+  // 다 받은 뒤에 살짝 나타남 — 받는 중에 위에서부터 반쯤 그려진 사진이 보이지 않게
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={url} alt="" loading="lazy" decoding="async" draggable={false} onError={() => { if (url !== src) setUrl(src) }}
-    style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 30%', display: 'block', ...style }} />
+    onLoad={() => setShown(true)} ref={el => { if (el?.complete && el.naturalWidth && !shown) setShown(true) }}
+    style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 30%', display: 'block', opacity: shown ? 1 : 0, transition: 'opacity 0.25s ease', ...style }} />
+}
+/** 받아 둔 사진 (다 받은 주소) — 같은 사진은 다시 기다리지 않게 */
+const loadedPhotos = new Set<string>()
+/** 사진을 미리 받아 둠 (화면에 그리기 전에) */
+export function preloadPhoto(url: string | undefined) {
+  if (!url || typeof window === 'undefined' || loadedPhotos.has(url)) return Promise.resolve()
+  return new Promise<void>(res => {
+    const im = new Image()
+    const done = () => { loadedPhotos.add(url); res() }
+    im.onload = () => { if (im.decode) im.decode().then(done, done); else done() }
+    im.onerror = () => res()
+    im.src = url
+  })
+}
+/** 큰 사진 — 원본을 다 받기 전엔 작은 판(빨리 옴)을 보여 주고, 다 받으면 원본으로. 작은 판이 없으면 다 받은 뒤에만 보여 줌 */
+function useProgressiveSrc(src: string | undefined, on: boolean) {
+  const [ready, setReady] = useState(() => !!src && loadedPhotos.has(src))
+  useEffect(() => {
+    if (!src || !on) return
+    if (loadedPhotos.has(src)) { setReady(true); return }
+    setReady(false)
+    let alive = true
+    preloadPhoto(src).then(() => { if (alive) setReady(true) })
+    return () => { alive = false }
+  }, [src, on])
+  if (!src || !on) return src
+  if (ready || loadedPhotos.has(src)) return src
+  return thumbOf(src) || undefined
 }
 /** 작게 보이는 곳(작은 위젯 등) — 안의 사진은 모두 작은 판으로 */
 const SmallPhotoCtx = createContext(false)
@@ -158,12 +189,17 @@ function Photo({ src, crop, style, empty, mono, small }: { src?: string; crop?: 
   const cropped = !!(crop && (crop.cropWidth || crop.scale))
   // 잘라 쓴 사진도 작은 판으로 (자른 영역은 비율이라 작은 판에도 그대로 맞음)
   const cropSrc = useThumbUrl(src, isSmall && cropped)
+  // 큰 사진 — 작은 판 먼저, 원본은 다 받은 뒤에
+  const bigSrc = useProgressiveSrc(src, !isSmall)
   const st: CSSProperties = { ...style, ...(mono ? { filter: 'grayscale(1) contrast(1.02)' } : null) }
   if (!src) return <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', ...style }}>{empty}</div>
-  if (cropped) return <CroppedImageDiv src={cropSrc || src} crop={crop} className="w-full h-full" style={st} />
+  if (cropped) {
+    const u = isSmall ? cropSrc || src : bigSrc
+    return u ? <CroppedImageDiv src={u} crop={crop} className="w-full h-full" style={st} /> : <div style={{ width: '100%', height: '100%', ...style }} />
+  }
   const th = isSmall ? thumbOf(src) : null
   if (th) return <ThumbImg src={src} thumb={th} style={st} />
-  return <div style={{ width: '100%', height: '100%', backgroundImage: `url(${src})`, backgroundSize: 'cover', backgroundPosition: 'center 30%', ...st }} />
+  return <div style={{ width: '100%', height: '100%', backgroundImage: bigSrc ? `url(${bigSrc})` : undefined, backgroundSize: 'cover', backgroundPosition: 'center 30%', ...st }} />
 }
 
 /* ───────── 글꼴 도우미 ───────── */
@@ -3239,6 +3275,15 @@ function ZoomOverlay({ src, onClose, imgs }: { src: string; onClose: () => void;
   const [zoomed, setZoomed] = useState(false)
   const n = list.length
   const go = (d: 1 | -1) => setI(v => Math.min(n - 1, Math.max(0, v + d)))
+  // 아래 사진 줄 — 지금 사진이 늘 가운데 오게 따라 움직임
+  const stripRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const strip = stripRef.current, el = strip?.children[i] as HTMLElement | undefined
+    if (!strip || !el) return
+    strip.scrollTo({ left: el.offsetLeft - strip.clientWidth / 2 + el.offsetWidth / 2, behavior: 'smooth' })
+  }, [i])
+  // 양옆 사진은 미리 받아 둠 — 넘길 때 바로 보이게
+  useEffect(() => { preloadPhoto(list[i + 1]).then(() => preloadPhoto(list[i - 1])) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
   const arrow = (d: 1 | -1) => (
     <button type="button" aria-label={d < 0 ? '이전 사진' : '다음 사진'} onClick={() => go(d)} disabled={d < 0 ? i === 0 : i === n - 1}
       style={{ position: 'absolute', top: '50%', [d < 0 ? 'left' : 'right']: 8, transform: 'translateY(-50%)', width: 36, height: 36, borderRadius: '50%', border: 0, background: 'rgba(255,255,255,0.14)', display: zoomed ? 'none' : 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', opacity: (d < 0 ? i === 0 : i === n - 1) ? 0.25 : 1 }}>
@@ -3256,7 +3301,7 @@ function ZoomOverlay({ src, onClose, imgs }: { src: string; onClose: () => void;
         {n > 1 && <>{arrow(-1)}{arrow(1)}</>}
       </div>
       {n > 1 && (
-        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 50, display: 'flex', gap: 3, overflowX: 'auto', padding: '0 12px', justifyContent: n < 8 ? 'center' : undefined }}>
+        <div ref={stripRef} style={{ position: 'absolute', left: 0, right: 0, bottom: 50, display: 'flex', alignItems: 'center', gap: 3, overflowX: 'auto', padding: '0 12px', justifyContent: n < 8 ? 'center' : undefined, scrollbarWidth: 'none' }}>
           {list.map((p, k) => (
             <button key={k} type="button" onClick={() => setI(k)} aria-label={`사진 ${k + 1}`} style={{ width: k === i ? 44 : 32, height: 52, flexShrink: 0, border: 0, padding: 0, borderRadius: 3, overflow: 'hidden', opacity: k === i ? 1 : 0.55, cursor: 'pointer', transition: 'width 0.2s' }}><Photo src={p} small /></button>
           ))}
@@ -5679,6 +5724,22 @@ export function PhoneFlow({ data, height, renderRsvp, startScreen = 'lock', invi
   const [intro, setIntro] = useState(startScreen === 'lock')
   useEffect(() => { if (!intro) return; const id = setTimeout(() => setIntro(false), 7000); return () => clearTimeout(id) }, [intro])
   useEffect(() => { if (screen !== 'lock') setIntro(false) }, [screen])
+  // 잠금화면을 보는 동안 홈 화면 사진을 미리 받아 둠 — 홈 배경 · 잠금 사진은 원본, 위젯 사진은 작은 판(작은 위젯) · 원본(큰 위젯)
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const big = [coverOf(data), data.phone.homeImage]
+      for (const w of data.phone.widgets) {
+        const srcs = [w.props.src, w.props.bgImg, ...(w.props.more || [])].filter(Boolean) as string[]
+        const small = Math.max(spanW(w.size), spanH(w.size)) <= 200
+        for (const u of srcs) { const th = small ? thumbOf(u) : null; big.push(th || u) }
+      }
+      ;(['groom', 'bride'] as const).forEach(k => big.push(data.phone.intro?.[k]?.photo))
+      // 차례로 (한꺼번에 받으면 첫 화면 사진이 늦어짐)
+      ;(async () => { for (const u of big) if (u) await preloadPhoto(u) })()
+    }, 600)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   // 화면 사이를 옮겨 다닌 길 — 뒤로 가기는 이전 화면으로, 처음 화면에서는 홈으로
   const [hist, setHist] = useState<PhoneAppId[]>([])
   // 잠금화면 검색에서 고른 화면 — 비밀번호를 연 뒤 그 화면으로

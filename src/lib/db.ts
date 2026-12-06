@@ -806,6 +806,8 @@ export interface Guest {
   opened_count: number;
   last_opened_at: string | null;
   rsvp_response_id: string | null;
+  /** 카톡으로 보낸 시각 (0031) */
+  sent_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -939,6 +941,16 @@ export async function deleteGuest(id: string, invitationId: string): Promise<boo
     .bind(id, invitationId)
     .run();
 
+  return result.meta.changes > 0;
+}
+
+// 카톡으로 보낸 것으로 표시 — 처음 보낸 시각은 그대로 두고 기록 (여러 기기에서 같이 보이도록)
+export async function markGuestSent(guestId: string, invitationId: string): Promise<boolean> {
+  const db = await getDB();
+  const result = await db
+    .prepare("UPDATE guests SET sent_at = COALESCE(sent_at, ?) WHERE id = ? AND invitation_id = ?")
+    .bind(new Date().toISOString(), guestId, invitationId)
+    .run();
   return result.meta.changes > 0;
 }
 

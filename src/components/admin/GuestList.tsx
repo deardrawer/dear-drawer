@@ -12,6 +12,8 @@ interface Guest {
   custom_message: string | null
   opened_count: number
   last_opened_at: string | null
+  /** 카톡으로 보낸 시각 — 서버에 저장 (양가 부모님 화면에 같이) */
+  sent_at?: string | null
   personalLink: string
   templateName: string | null
 }
@@ -22,6 +24,8 @@ interface GuestListProps {
   onEdit: (guest: Guest) => void
   onDelete: (guestId: string) => void
   onAdd: () => void
+  /** 카톡으로 보냈을 때 서버에 기록 */
+  onMarkSent?: (guestId: string) => void
   onShowToast: (message: string) => void
   kakaoThumbnail?: string
   kakaoThumbnailRatio?: '3:4' | '1:1' | '3:2'
@@ -35,6 +39,7 @@ export default function GuestList({
   onEdit,
   onDelete,
   onAdd,
+  onMarkSent,
   onShowToast,
   kakaoThumbnail,
   kakaoThumbnailRatio,
@@ -42,7 +47,7 @@ export default function GuestList({
   brideName,
 }: GuestListProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null)
-  // 카톡으로 보낸 하객 — 이 기기에 기억 (보낸 뒤엔 '다시 보내기'로)
+  // 카톡으로 보낸 하객 — 서버(sent_at)가 기준, 이 기기 기록은 저장이 늦거나 실패할 때 대비
   const sentKey = `admin_sent_${inviteId}`
   // 목록은 데이터를 받은 뒤 브라우저에서만 그려지므로 처음 값으로 바로 읽음
   const [sent, setSent] = useState<Record<string, number>>(() => {
@@ -54,6 +59,7 @@ export default function GuestList({
       try { localStorage.setItem(sentKey, JSON.stringify(next)) } catch { /* 무시 */ }
       return next
     })
+    onMarkSent?.(id)
   }
   // 하객이 많을 때 — 이름 · 관계 검색, 읽음 여부로 거르기
   const [query, setQuery] = useState('')
@@ -62,7 +68,7 @@ export default function GuestList({
   const [readFilter, setReadFilter] = useState<'all' | 'unsent' | 'unread' | 'read'>('all')
   const q = query.trim().replace(/\s+/g, '')
   const statusOf = (g: Guest): 'unsent' | 'unread' | 'read' =>
-    (g.opened_count || 0) > 0 ? 'read' : sent[g.id] ? 'unread' : 'unsent'
+    (g.opened_count || 0) > 0 ? 'read' : g.sent_at || sent[g.id] ? 'unread' : 'unsent'
   const shown = guests.filter((g) => {
     if (readFilter !== 'all' && statusOf(g) !== readFilter) return false
     return !q || `${g.name}${g.relation || ''}`.replace(/\s+/g, '').includes(q)

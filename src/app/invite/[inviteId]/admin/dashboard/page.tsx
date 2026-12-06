@@ -56,6 +56,7 @@ interface Guest {
   custom_message: string | null
   opened_count: number
   last_opened_at: string | null
+  sent_at?: string | null
   personalLink: string
   templateName: string | null
 }
@@ -482,6 +483,18 @@ export default function AdminDashboardPage() {
     } catch {
       showToastMsg('오류가 발생했습니다', 'error')
     }
+  }
+
+  // 카톡으로 보냄 — 서버에 기록해서 양가 부모님 화면에 같이 보이게
+  const handleMarkSent = async (guestId: string) => {
+    const now = new Date().toISOString()
+    setGuests((prev) => prev.map((g) => (g.id === guestId && !g.sent_at ? { ...g, sent_at: now } : g)))
+    try {
+      await fetch(`/api/invite/${inviteId}/admin/guests/${guestId}/sent`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+    } catch { /* 이 기기 기록으로 표시는 유지 */ }
   }
 
   // 로그아웃
@@ -1032,6 +1045,7 @@ export default function AdminDashboardPage() {
                 onEdit={openEditGuestModal}
                 onDelete={handleDeleteGuest}
                 onAdd={() => openAddGuestModal()}
+                onMarkSent={handleMarkSent}
                 onShowToast={(msg) => showToastMsg(msg, 'info')}
                 kakaoThumbnail={invitationInfo?.kakaoThumbnail}
                 kakaoThumbnailRatio={invitationInfo?.kakaoThumbnailRatio}

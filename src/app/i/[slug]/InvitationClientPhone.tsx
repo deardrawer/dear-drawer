@@ -48,9 +48,9 @@ export default function InvitationClientPhone({ invitation, content, isPaid, isP
   const banner = !isPaid && !isPreview && !isSample
   const rsvp = useMemo(() => normalizeRsvpSettings(invitation.template_id, content), [invitation.template_id, content])
   const boxRef = useRef<HTMLDivElement>(null)
-  // [시험] ?bars=1 — 페이지를 화면보다 조금 길게 두어, 하객이 밀면 페이지가 살짝 스크롤되며 브라우저(카톡 · 사파리)가 주소창 · 아래 막대를 숨기게.
+  // 주소창 숨김 (기본 켜짐 · ?bars=0 이면 끔) — 페이지를 화면보다 조금 길게 두어, 하객이 밀면 페이지가 살짝 스크롤되며 브라우저(카톡 · 사파리)가 주소창 · 아래 막대를 숨기게.
   // 청첩장 화면은 위에 붙어 있고(sticky), 막대가 숨어 화면이 길어지면 늘어난 높이에 맞춰 다시 배치됨
-  const bars = useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).get('bars') === '1', () => false)
+  const bars = useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).get('bars') !== '0', () => true)
 
   // 아이폰이 가로 화면 등에서 글자를 스스로 키우지 않게 (에디터와 같은 줄바꿈)
   useEffect(() => {
@@ -67,7 +67,7 @@ export default function InvitationClientPhone({ invitation, content, isPaid, isP
       // 화면 높이 — 실제로 보이는 높이로 (삼성 인터넷 등은 100dvh 가 아래 도구 막대 뒤까지 잡혀 아래 버튼 줄이 가려짐)
       // 브라우저마다 알려 주는 값이 달라 가장 작은 값을 씀 (보이는 곳보다 크게 잡히면 아래가 잘림)
       const hs = [window.innerHeight, document.documentElement.clientHeight, window.visualViewport?.height].filter((v): v is number => !!v && v > 0)
-      // [시험 bars] 막대가 숨으면 늘어나는 값(지금 보이는 높이)만 — 고정된 높이(clientHeight)는 빼고
+      // [주소창 숨김] 막대가 숨으면 늘어나는 값(지금 보이는 높이)만 — 고정된 높이(clientHeight)는 빼고
       const live = [window.visualViewport?.height, window.innerHeight].filter((v): v is number => !!v && v > 0)
       const barsOn = document.documentElement.dataset.pfBars === '1'
       if (barsOn && live.length) document.documentElement.style.setProperty('--pf-vh', `${Math.min(...live)}px`)
@@ -77,7 +77,7 @@ export default function InvitationClientPhone({ invitation, content, isPaid, isP
     window.addEventListener('resize', fit)
     document.addEventListener('fullscreenchange', fit)
     window.visualViewport?.addEventListener('resize', fit)
-    // [시험 bars] 스크롤하면 막대가 숨으며 보이는 높이가 바뀜 — 스크롤 때도 다시 맞춤
+    // [주소창 숨김] 스크롤하면 막대가 숨으며 보이는 높이가 바뀜 — 스크롤 때도 다시 맞춤
     if (bars) { document.documentElement.dataset.pfBars = '1'; window.addEventListener('scroll', fit, { passive: true }); fit() }
     return () => { window.removeEventListener('resize', fit); document.removeEventListener('fullscreenchange', fit); window.visualViewport?.removeEventListener('resize', fit); window.removeEventListener('scroll', fit); delete document.documentElement.dataset.pfBars }
   }, [bars])

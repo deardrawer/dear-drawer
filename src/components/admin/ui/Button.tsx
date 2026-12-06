@@ -27,7 +27,7 @@ const variantStyles: Record<ButtonVariant, { base: string; style: React.CSSPrope
   primary: {
     base: 'text-white font-semibold',
     style: {
-      backgroundColor: '#7A2E39',
+      backgroundColor: '#857568',
     },
   },
   secondary: {
@@ -109,7 +109,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         `}
         style={{
           ...variantConfig.style,
-          fontFamily: 'Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
+          fontFamily: "'SUIT Admin', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
           ...style,
         }}
         {...props}
@@ -194,7 +194,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
           width: sizeMap[size],
           height: sizeMap[size],
           ...variantConfig.style,
-          fontFamily: 'Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
+          fontFamily: "'SUIT Admin', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
           ...style,
         }}
         {...props}
@@ -238,8 +238,8 @@ export function LinkButton({ children, className = '', ...props }: LinkButtonPro
         ${className}
       `}
       style={{
-        color: '#7A2E39',
-        fontFamily: 'Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
+        color: '#857568',
+        fontFamily: "'SUIT Admin', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
       }}
       {...props}
     >

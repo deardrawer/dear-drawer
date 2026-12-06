@@ -125,14 +125,14 @@ export default function AdminLoginPage() {
         className="min-h-screen flex flex-col items-center justify-center px-6"
         style={{
           backgroundColor: '#FAFAF8',
-          fontFamily: 'Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
+          fontFamily: "'SUIT Admin', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
         }}
       >
         {/* 타이틀 */}
         <div className="text-center mb-12">
           <div
             className="text-xs tracking-[3px] mb-3 font-medium"
-            style={{ color: '#7A2E39' }}
+            style={{ color: '#857568' }}
           >
             FAMILY INVITATION
           </div>
@@ -159,8 +159,8 @@ export default function AdminLoginPage() {
             key={i}
             className="w-4 h-4 rounded-full transition-all duration-200"
             style={{
-              backgroundColor: password.length > i ? '#7A2E39' : 'transparent',
-              border: `2px solid ${password.length > i ? '#7A2E39' : '#D0D0D0'}`,
+              backgroundColor: password.length > i ? '#857568' : 'transparent',
+              border: `2px solid ${password.length > i ? '#857568' : '#D0D0D0'}`,
               transform: password.length > i ? 'scale(1.1)' : 'scale(1)',
             }}
           />
@@ -197,7 +197,7 @@ export default function AdminLoginPage() {
               color: key === 'C' || key === '←' ? '#666' : '#1A1A1A',
               boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
               opacity: isLoading ? 0.5 : 1,
-              fontFamily: 'Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
+              fontFamily: "'SUIT Admin', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
               fontSize: key === 'C' || key === '←' ? '16px' : '24px',
               fontWeight: key === 'C' || key === '←' ? 500 : 600,
               border: 'none',
@@ -214,7 +214,7 @@ export default function AdminLoginPage() {
           <div className="flex items-center gap-2 text-sm font-medium" style={{ color: '#666' }}>
             <div
               className="w-4 h-4 border-2 rounded-full animate-spin"
-              style={{ borderColor: '#7A2E39', borderTopColor: 'transparent' }}
+              style={{ borderColor: '#857568', borderTopColor: 'transparent' }}
             />
             확인 중...
           </div>
@@ -225,7 +225,7 @@ export default function AdminLoginPage() {
           className="absolute bottom-8 text-center text-xs font-medium"
           style={{ color: '#999' }}
         >
-          <p>게스트 관리 및 개인화 링크 생성</p>
+          <p>하객 관리 및 개인화 링크 생성</p>
         </div>
 
         {/* 토스트 메시지 */}

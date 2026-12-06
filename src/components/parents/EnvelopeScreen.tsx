@@ -141,8 +141,9 @@ export default function EnvelopeScreen({
   // 관계가 있으면 "이름 관계 호칭" 형식, 없으면 "이름 호칭" 형식
   // '께' · '에게'는 붙여 쓰고(소중한 분께), '님께' 등은 띄어 씀(김도현 님께)
   const titleSuffix = recipientTitle ? (/^(께|에게)$/.test(recipientTitle) ? recipientTitle : ` ${recipientTitle}`) : ''
+  // 관계가 있으면 호칭을 관계에 붙여 씀 (박서훈 이모님께), 이름만 있으면 띄어 씀 (박서훈 님께)
   const nameLine = recipientRelation
-    ? `${recipientName} ${recipientRelation}${titleSuffix}`
+    ? `${recipientName} ${recipientRelation}${recipientTitle || ''}`
     : `${recipientName}${titleSuffix}`
   const displayGreetingTo = greetingTo || nameLine
 

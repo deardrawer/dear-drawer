@@ -68,7 +68,7 @@ function ToastItem({ toast, onClose }: ToastItemProps) {
     info: {
       bg: '#1A1A1A',
       icon: (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7A2E39" strokeWidth="2.5">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#857568" strokeWidth="2.5">
           <polyline points="20 6 9 17 4 12" />
         </svg>
       ),
@@ -89,7 +89,7 @@ function ToastItem({ toast, onClose }: ToastItemProps) {
         className="flex items-center gap-3 px-5 py-3 rounded-full shadow-lg"
         style={{
           backgroundColor: config.bg,
-          fontFamily: 'Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
+          fontFamily: "'SUIT Admin', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
         }}
       >
         <span className="flex-shrink-0">{config.icon}</span>
@@ -213,7 +213,7 @@ export function AdminToast({ message, type = 'info', isVisible }: AdminToastProp
   const config = {
     success: { icon: '✓', color: '#4CAF50' },
     error: { icon: '✕', color: '#EF4444' },
-    info: { icon: '✓', color: '#7A2E39' },
+    info: { icon: '✓', color: '#857568' },
   }[type]
 
   return (
@@ -225,7 +225,7 @@ export function AdminToast({ message, type = 'info', isVisible }: AdminToastProp
         opacity: isVisible ? 1 : 0,
         transform: `translateX(-50%) translateY(${isVisible ? 0 : 20}px)`,
         pointerEvents: isVisible ? 'auto' : 'none',
-        fontFamily: 'Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
+        fontFamily: "'SUIT Admin', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
       }}
     >
       <span style={{ color: config.color, marginRight: '8px' }}>{config.icon}</span>

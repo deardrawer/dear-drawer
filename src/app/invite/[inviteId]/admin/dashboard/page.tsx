@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import GuestList from '@/components/admin/GuestList'
 import TemplateSection from '@/components/admin/TemplateSection'
 import { Modal, ModalBody, ModalFooter } from '@/components/admin/ui/Modal'
@@ -10,7 +11,7 @@ import { Input, Textarea, Select } from '@/components/admin/ui/Input'
 import { AdminToast } from '@/components/admin/ui/Toast'
 import {
   UsersIcon, ClipboardIcon, HelpIcon, ShareIcon, LockIcon, LogoutIcon,
-  ChevronDownIcon, MailIcon, LetterIcon, PhoneIcon, BulbIcon,
+  ChevronDownIcon, MailIcon, PhoneIcon, BulbIcon,
 } from '@/components/admin/DashboardIcons'
 
 declare global {
@@ -67,6 +68,10 @@ interface RsvpResponse {
   guest_count: number
   message: string | null
   side: 'groom' | 'bride' | null
+  side_detail?: 'self' | 'father' | 'mother' | null
+  meal_attendance?: 'yes' | 'no' | null
+  shuttle_bus?: 'yes' | 'no' | null
+  after_party?: 'yes' | 'no' | null
   created_at: string
 }
 
@@ -80,6 +85,12 @@ interface RsvpSummary {
   brideSide: number
   groomSideGuests: number
   brideSideGuests: number
+  mealYes?: number
+  mealNo?: number
+  shuttleYes?: number
+  shuttleNo?: number
+  afterPartyYes?: number
+  afterPartyNo?: number
 }
 
 interface GuestStats {
@@ -95,6 +106,17 @@ interface Template {
   content: string
   is_default: number
 }
+
+/** 하객 관계 · 호칭 — 눌러서 고르기 (직접 입력도 가능) */
+const RELATION_CHIPS = ['이모', '고모', '삼촌', '이모부', '고모부', '사촌', '친구', '회사']
+const GROUP_RELATION_CHIPS = ['직장', '동창', '동호회', '교회', '모임']
+const HONORIFIC_CHIPS = [{ value: '님께', label: '님께' }, { value: '께', label: '께' }, { value: '님', label: '님' }, { value: '에게', label: '에게' }, { value: '', label: '없음' }]
+
+/** 포인트 색 — 차분한 토프(회갈색) · 버튼은 한 단계 짙게 */
+const TAUPE = '#9A8A7E'
+const TAUPE_DARK = '#857568'
+
+const ParentsPreview = dynamic(() => import('@/app/editor/parents/ParentsPreview'), { ssr: false })
 
 export default function AdminDashboardPage() {
   const params = useParams()
@@ -121,6 +143,15 @@ export default function AdminDashboardPage() {
   const [showGuestModal, setShowGuestModal] = useState(false)
   const [editingGuest, setEditingGuest] = useState<Guest | null>(null)
   const [guestType, setGuestType] = useState<'individual' | 'group'>('individual')
+  // 같은 인사말로 여러 분 — 개인 추가에서 '+ 하객 추가'로 늘린 줄 (첫 줄은 guestForm 이름 · 관계)
+  const [extraRows, setExtraRows] = useState<{ name: string; relation: string }[]>([])
+  // 관계 버튼이 채울 줄 (0 = 첫 줄)
+  const [relRow, setRelRow] = useState(0)
+  // 모시는 글 · 인사말 · 맞춤 메시지 — 처음엔 접어 둠
+  const [showMore, setShowMore] = useState(false)
+  // 관계 · 호칭 직접 입력 중
+  const [relCustom, setRelCustom] = useState(false)
+  const [honCustom, setHonCustom] = useState(false)
   const [guestForm, setGuestForm] = useState({
     name: '',
     relation: '',
@@ -130,6 +161,8 @@ export default function AdminDashboardPage() {
     custom_message: '',
   })
   const [formErrors, setFormErrors] = useState<{ name?: string }>({})
+  // 청첩장 내용 — 게스트 봉투 · 편지 미리보기를 실제 청첩장 디자인 그대로 그리려고
+  const [parentsContent, setParentsContent] = useState<Record<string, unknown> | null>(null)
 
   // 아코디언 섹션
   const [openSections, setOpenSections] = useState<string[]>(['guests'])
@@ -199,7 +232,7 @@ export default function AdminDashboardPage() {
         fetch(`/api/invite/${inviteId}/admin/guests`, { headers }),
         fetch(`/api/invite/${inviteId}/admin/templates`, { headers }),
         fetch(`/api/invite/${inviteId}`),
-        fetch(`/api/rsvp?invitationId=${inviteId}`),
+        fetch(`/api/invite/${inviteId}/admin/rsvp`, { headers }),
       ])
 
       if (guestsRes.status === 401 || templatesRes.status === 401) {
@@ -222,6 +255,7 @@ export default function AdminDashboardPage() {
       // 청첩장 정보 설정 (카카오 공유용)
       if (inviteData.invitation) {
         const content = inviteData.invitation.content ? JSON.parse(inviteData.invitation.content) : {}
+        setParentsContent(content)
         // kakaoThumbnail이 객체일 수도 있고 문자열일 수도 있음
         const kakaoThumb = content?.meta?.kakaoThumbnail
         const kakaoThumbnailUrl = typeof kakaoThumb === 'string'
@@ -287,6 +321,11 @@ export default function AdminDashboardPage() {
   const openAddGuestModal = () => {
     setEditingGuest(null)
     setGuestType('individual')
+    setExtraRows([])
+    setRelRow(0)
+    setShowMore(false)
+    setRelCustom(false)
+    setHonCustom(false)
     setGuestForm({
       name: '',
       relation: '',
@@ -302,6 +341,10 @@ export default function AdminDashboardPage() {
   // 게스트 모달 열기 (수정)
   const openEditGuestModal = (guest: Guest) => {
     setEditingGuest(guest)
+    setGuestType('individual')
+    setShowMore(!!(guest.greeting_template_id || guest.custom_message || (guest.intro_greeting && guest.intro_greeting !== '초대합니다.')))
+    setRelCustom(!!guest.relation && !RELATION_CHIPS.includes(guest.relation))
+    setHonCustom(!HONORIFIC_CHIPS.some(c => c.value === guest.honorific))
     setGuestForm({
       name: guest.name,
       relation: guest.relation || '',
@@ -323,6 +366,7 @@ export default function AdminDashboardPage() {
 
   // 게스트 저장 (추가/수정)
   const handleSaveGuest = async () => {
+    if (!editingGuest && guestType === 'individual' && extraRows.some(r => r.name.trim())) return handleSaveMany()
     // 유효성 검사
     if (!guestForm.name.trim()) {
       setFormErrors({ name: '이름을 입력해주세요' })
@@ -356,11 +400,45 @@ export default function AdminDashboardPage() {
       if (res.ok) {
         closeGuestModal()
         fetchData()
-        showToastMsg(editingGuest ? '수정되었습니다' : '게스트가 추가되었습니다', 'success')
+        showToastMsg(editingGuest ? '수정되었습니다' : '하객이 추가되었습니다', 'success')
       } else {
         const data: { error?: string } = await res.json()
         showToastMsg(data.error || '저장에 실패했습니다', 'error')
       }
+    } catch {
+      showToastMsg('오류가 발생했습니다', 'error')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  // 같은 인사말로 여러 분 저장 — 이름이 있는 줄만 (호칭 · 인사말은 모두 같게)
+  const allRows = () => [{ name: guestForm.name, relation: guestForm.relation }, ...extraRows].map(r => ({ name: r.name.trim(), relation: r.relation.trim() })).filter(r => r.name)
+  const handleSaveMany = async () => {
+    const rows = allRows()
+    if (!rows.length) { setFormErrors({ name: '이름을 입력해주세요' }); return }
+    setIsSaving(true)
+    setFormErrors({})
+    let ok = 0
+    try {
+      for (const r of rows) {
+        const res = await fetch(`/api/invite/${inviteId}/admin/guests`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            name: r.name,
+            relation: r.relation || undefined,
+            honorific: guestForm.honorific,
+            intro_greeting: guestForm.intro_greeting || undefined,
+            greeting_template_id: guestForm.greeting_template_id || undefined,
+            custom_message: guestForm.custom_message || undefined,
+          }),
+        })
+        if (res.ok) ok++
+      }
+      closeGuestModal()
+      fetchData()
+      showToastMsg(ok === rows.length ? `${ok}명을 추가했어요` : `${ok}명 추가 · ${rows.length - ok}명은 추가하지 못했어요`, ok ? 'success' : 'error')
     } catch {
       showToastMsg('오류가 발생했습니다', 'error')
     } finally {
@@ -388,8 +466,9 @@ export default function AdminDashboardPage() {
   // RSVP 삭제
   const handleDeleteRsvp = async (rsvpId: string) => {
     try {
-      const res = await fetch(`/api/rsvp?id=${rsvpId}&invitationId=${inviteId}`, {
+      const res = await fetch(`/api/invite/${inviteId}/admin/rsvp?id=${encodeURIComponent(rsvpId)}`, {
         method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
       })
 
       if (res.ok) {
@@ -642,7 +721,7 @@ export default function AdminDashboardPage() {
         window.Kakao.Share.sendDefault({
           objectType: 'feed',
           content: {
-            title: '청첩장 게스트 관리 페이지',
+            title: '청첩장 하객 관리 페이지',
             description: '하객분들께 보낼 청첩장 링크를 관리할 수 있어요',
             imageUrl: imageUrl,
             link: {
@@ -685,13 +764,6 @@ export default function AdminDashboardPage() {
   }
 
   // 호칭 옵션
-  const honorificOptions = [
-    { value: '님께', label: '님께' },
-    { value: '께', label: '께' },
-    { value: '님', label: '님' },
-    { value: '에게', label: '에게' },
-    { value: '', label: '사용안함' },
-  ]
 
   // 템플릿 옵션
   const templateOptions = [
@@ -742,7 +814,7 @@ export default function AdminDashboardPage() {
       >
         <div
           className="w-8 h-8 border-2 rounded-full animate-spin"
-          style={{ borderColor: '#7A2E39', borderTopColor: 'transparent' }}
+          style={{ borderColor: '#857568', borderTopColor: 'transparent' }}
         />
       </div>
     )
@@ -755,15 +827,15 @@ export default function AdminDashboardPage() {
     >
       {/* 헤더 */}
       <header
-        className="sticky top-0 z-40 px-4 py-4 flex items-center justify-between"
-        style={{ backgroundColor: '#FAFAF8', borderBottom: '1px solid #ECE9E3' }}
+        className="sticky top-0 z-40 px-5 py-4 flex items-center justify-between"
+        style={{ backgroundColor: TAUPE }}
       >
         <div>
-          <div className="text-xs tracking-[2px]" style={{ color: '#7A2E39' }}>
+          <div className="text-xs tracking-[2px]" style={{ color: 'rgba(255,255,255,0.7)' }}>
             GUEST MANAGER
           </div>
-          <h1 className="text-lg font-semibold" style={{ color: '#1A1A1A' }}>
-            게스트 관리
+          <h1 className="text-xl font-semibold" style={{ color: '#FFF' }}>
+            하객 관리
           </h1>
         </div>
 
@@ -772,13 +844,13 @@ export default function AdminDashboardPage() {
           <button
             onClick={() => setShowHeaderMenu(!showHeaderMenu)}
             className="p-2 rounded-lg transition-all active:scale-95"
-            style={{ backgroundColor: showHeaderMenu ? '#ECE9E3' : '#FAFAF8' }}
+            style={{ backgroundColor: showHeaderMenu ? 'rgba(255,255,255,0.15)' : 'transparent' }}
             aria-label="메뉴 열기"
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#555" strokeWidth="2" strokeLinecap="round">
-              <circle cx="12" cy="5" r="1.5" fill="#555" />
-              <circle cx="12" cy="12" r="1.5" fill="#555" />
-              <circle cx="12" cy="19" r="1.5" fill="#555" />
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFF" strokeWidth="2" strokeLinecap="round">
+              <circle cx="12" cy="5" r="1.5" fill="#FFF" />
+              <circle cx="12" cy="12" r="1.5" fill="#FFF" />
+              <circle cx="12" cy="19" r="1.5" fill="#FFF" />
             </svg>
           </button>
 
@@ -853,46 +925,39 @@ export default function AdminDashboardPage() {
         const rate = total ? Math.round((opened / total) * 100) : 0
         const secondary = [
           { label: '전체', value: total },
-          { label: '미열람', value: stats.notOpened },
+          { label: '읽음', value: opened },
           { label: 'RSVP', value: rsvpSummary?.total || stats.withRsvp },
         ]
         return (
-          <div className="px-4 pt-4 pb-1">
-            <div
-              className="px-5 py-5 rounded-xl"
-              style={{ backgroundColor: '#FFF', border: '1px solid #ECE9E3' }}
-            >
+          <div className="mb-4" style={{ backgroundColor: TAUPE }}>
+            <div className="px-5 pt-5 pb-6" style={{ borderTop: '1px solid rgba(255,255,255,0.22)' }}>
               {/* 열람률 (주요 지표) */}
               <div className="flex items-end justify-between mb-3">
                 <div>
-                  <div className="text-xs font-medium mb-1.5" style={{ color: '#A29B8E' }}>
-                    열람률
+                  <div className="text-sm font-medium mb-1.5" style={{ color: 'rgba(255,255,255,0.75)' }}>
+                    읽은 비율
                   </div>
                   <div className="flex items-baseline gap-1">
                     <span
-                      className="text-[38px] leading-none font-semibold"
-                      style={{
-                        color: '#1A1A1A',
-                        fontFamily: "'Noto Serif KR', Georgia, serif",
-                        fontVariantNumeric: 'tabular-nums',
-                      }}
+                      className="text-[40px] leading-none font-semibold"
+                      style={{ color: '#FFF', fontVariantNumeric: 'tabular-nums' }}
                     >
                       {rate}
                     </span>
-                    <span className="text-lg font-medium" style={{ color: '#7A2E39' }}>%</span>
+                    <span className="text-lg font-medium" style={{ color: 'rgba(255,255,255,0.85)' }}>%</span>
                   </div>
                 </div>
-                <div className="text-right text-xs leading-relaxed" style={{ color: '#999' }}>
+                <div className="text-right text-sm leading-relaxed" style={{ color: 'rgba(255,255,255,0.75)' }}>
                   전체 {total}명 중<br />
-                  <span style={{ color: '#1A1A1A', fontWeight: 500 }}>{opened}명</span> 열람
+                  <span style={{ color: '#FFF', fontWeight: 600 }}>{opened}명</span> 읽음
                 </div>
               </div>
 
               {/* 진행바 */}
-              <div className="h-1.5 w-full rounded-full overflow-hidden mb-5" style={{ backgroundColor: '#EDE9E1' }}>
+              <div className="h-1 w-full rounded-full overflow-hidden mb-5" style={{ backgroundColor: 'rgba(255,255,255,0.25)' }}>
                 <div
                   className="h-full rounded-full transition-all duration-500"
-                  style={{ width: `${rate}%`, backgroundColor: '#7A2E39' }}
+                  style={{ width: `${rate}%`, backgroundColor: '#FFF' }}
                 />
               </div>
 
@@ -903,17 +968,17 @@ export default function AdminDashboardPage() {
                     key={item.label}
                     className="flex flex-col gap-0.5"
                     style={{
-                      borderLeft: i === 0 ? 'none' : '1px solid #EDE9E1',
+                      borderLeft: i === 0 ? 'none' : '1px solid rgba(255,255,255,0.25)',
                       paddingLeft: i === 0 ? 0 : 16,
                     }}
                   >
                     <span
                       className="text-xl font-semibold"
-                      style={{ color: '#1A1A1A', fontVariantNumeric: 'tabular-nums' }}
+                      style={{ color: '#FFF', fontVariantNumeric: 'tabular-nums' }}
                     >
                       {item.value}
                     </span>
-                    <span className="text-xs" style={{ color: '#999' }}>{item.label}</span>
+                    <span className="text-sm" style={{ color: 'rgba(255,255,255,0.75)' }}>{item.label}</span>
                   </div>
                 ))}
               </div>
@@ -935,12 +1000,12 @@ export default function AdminDashboardPage() {
         >
           <div className="flex items-center gap-3">
             <UsersIcon size={19} color="#8A8378" />
-            <span className="font-semibold" style={{ color: '#1A1A1A' }}>
-              게스트 목록
+            <span className="text-[17px] font-semibold" style={{ color: '#1A1A1A' }}>
+              하객 목록
             </span>
             <span
               className="text-xs px-2 py-0.5 rounded-full font-medium"
-              style={{ backgroundColor: '#7A2E39', color: '#FFF' }}
+              style={{ backgroundColor: '#857568', color: '#FFF' }}
             >
               {guests.length}
             </span>
@@ -966,7 +1031,7 @@ export default function AdminDashboardPage() {
                 inviteId={inviteId}
                 onEdit={openEditGuestModal}
                 onDelete={handleDeleteGuest}
-                onAdd={openAddGuestModal}
+                onAdd={() => openAddGuestModal()}
                 onShowToast={(msg) => showToastMsg(msg, 'info')}
                 kakaoThumbnail={invitationInfo?.kakaoThumbnail}
                 kakaoThumbnailRatio={invitationInfo?.kakaoThumbnailRatio}
@@ -992,33 +1057,17 @@ export default function AdminDashboardPage() {
           >
             <div className="flex items-center gap-3">
               <ClipboardIcon size={19} color="#8A8378" />
-              <span className="font-semibold" style={{ color: '#1A1A1A' }}>
+              <span className="text-[17px] font-semibold" style={{ color: '#1A1A1A' }}>
                 RSVP 응답
               </span>
               <span
                 className="text-xs px-2 py-0.5 rounded-full font-medium"
-                style={{ backgroundColor: '#7A2E39', color: '#FFF' }}
+                style={{ backgroundColor: '#857568', color: '#FFF' }}
               >
                 {rsvpResponses.length}
               </span>
             </div>
             <div className="flex items-center gap-2">
-              {/* CSV 내보내기 버튼 */}
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  window.open(`/api/rsvp/export?invitationId=${inviteId}`)
-                }}
-                className="p-1.5 rounded-lg transition-all active:scale-95"
-                style={{ backgroundColor: '#F1EDE7' }}
-                title="CSV 내보내기"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
-              </button>
               <span
                 className="transition-transform duration-200 flex"
                 style={{
@@ -1038,50 +1087,75 @@ export default function AdminDashboardPage() {
               {/* 요약 카드 */}
               {rsvpSummary && (
                 <div className="px-4 pt-4 pb-2">
-                  <div className="grid grid-cols-4 gap-2 mb-3">
+                  <div className="grid grid-cols-4 mb-4">
                     {[
-                      { label: '참석', value: rsvpSummary.attending, color: '#4CAF50' },
-                      { label: '불참', value: rsvpSummary.notAttending, color: '#EF4444' },
-                      { label: '미정', value: rsvpSummary.pending, color: '#F59E0B' },
-                      { label: '식사인원', value: `${rsvpSummary.totalGuests}명`, color: '#7A2E39' },
-                    ].map((item) => (
+                      { label: '참석', value: rsvpSummary.attending },
+                      { label: '불참', value: rsvpSummary.notAttending },
+                      { label: '미정', value: rsvpSummary.pending },
+                      { label: '참석 인원', value: `${rsvpSummary.totalGuests}명` },
+                    ].map((item, i) => (
                       <div
                         key={item.label}
-                        className="text-center py-2.5 rounded-lg"
-                        style={{ backgroundColor: '#F1EDE7' }}
+                        className="text-center py-1"
+                        style={{ borderLeft: i === 0 ? 'none' : '1px solid #ECE9E3' }}
                       >
-                        <div className="text-xl font-bold" style={{ color: item.color }}>
+                        <div className="text-[22px] font-semibold" style={{ color: i === 3 ? TAUPE_DARK : '#1A1A1A', fontVariantNumeric: 'tabular-nums' }}>
                           {item.value}
                         </div>
-                        <div className="text-[10px] font-medium mt-0.5" style={{ color: '#888' }}>
+                        <div className="text-[13px] mt-0.5" style={{ color: '#8A8378' }}>
                           {item.label}
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  {/* 참석률 프로그레스 바 */}
+                  {/* 참석률 */}
                   {rsvpSummary.total > 0 && (
-                    <div className="mb-2">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-medium" style={{ color: '#555' }}>
+                    <div className="mb-3">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-[13px] font-medium" style={{ color: '#555' }}>
                           참석률 {Math.round((rsvpSummary.attending / rsvpSummary.total) * 100)}%
                         </span>
-                        <span className="text-[10px]" style={{ color: '#AAA' }}>
+                        <span className="text-[12px]" style={{ color: '#AAA' }}>
                           {rsvpSummary.attending}/{rsvpSummary.total}
                         </span>
                       </div>
-                      <div className="w-full h-2 rounded-full" style={{ backgroundColor: '#ECE9E3' }}>
+                      <div className="w-full h-1 rounded-full" style={{ backgroundColor: '#ECE9E3' }}>
                         <div
                           className="h-full rounded-full transition-all duration-500"
                           style={{
                             width: `${(rsvpSummary.attending / rsvpSummary.total) * 100}%`,
-                            backgroundColor: '#4CAF50',
+                            backgroundColor: TAUPE_DARK,
                           }}
                         />
                       </div>
                     </div>
                   )}
+
+                  {/* 추가 조건 — 에디터에서 켠 항목만 (참석하시는 분 인원 기준) */}
+                  {(() => {
+                    const c = (parentsContent || {}) as { rsvpMealOption?: boolean; rsvpShuttleOption?: boolean; rsvpAfterPartyOption?: boolean }
+                    const rows = [
+                      c.rsvpMealOption || (rsvpSummary.mealYes || 0) + (rsvpSummary.mealNo || 0) > 0 ? { label: '식사', yes: rsvpSummary.mealYes || 0, no: rsvpSummary.mealNo || 0, yesL: '함', noL: '안 함' } : null,
+                      c.rsvpShuttleOption || (rsvpSummary.shuttleYes || 0) + (rsvpSummary.shuttleNo || 0) > 0 ? { label: '대절버스', yes: rsvpSummary.shuttleYes || 0, no: rsvpSummary.shuttleNo || 0, yesL: '이용', noL: '이용 안 함' } : null,
+                      c.rsvpAfterPartyOption || (rsvpSummary.afterPartyYes || 0) + (rsvpSummary.afterPartyNo || 0) > 0 ? { label: '뒤풀이', yes: rsvpSummary.afterPartyYes || 0, no: rsvpSummary.afterPartyNo || 0, yesL: '참석', noL: '불참' } : null,
+                    ].filter(Boolean) as { label: string; yes: number; no: number; yesL: string; noL: string }[]
+                    if (!rows.length) return null
+                    return (
+                      <div className="mb-2 rounded-xl px-4 py-1" style={{ backgroundColor: '#F6F4F0' }}>
+                        {rows.map((r, i) => (
+                          <div key={r.label} className="flex items-center justify-between py-2.5 text-[14px]" style={{ borderTop: i === 0 ? 'none' : '1px solid #ECE9E3' }}>
+                            <span style={{ color: '#555' }}>{r.label}</span>
+                            <span style={{ color: '#1A1A1A' }}>
+                              {r.yesL} <b className="font-semibold">{r.yes}명</b>
+                              <span className="mx-1.5" style={{ color: '#CCC' }}>·</span>
+                              <span style={{ color: '#8A8378' }}>{r.noL} {r.no}명</span>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  })()}
 
                   {/* 신랑측/신부측 분리 */}
                   {(rsvpSummary.groomSide > 0 || rsvpSummary.brideSide > 0) && (
@@ -1116,9 +1190,9 @@ export default function AdminDashboardPage() {
                     <button
                       key={tab.key}
                       onClick={() => setRsvpFilter(tab.key)}
-                      className="flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all"
+                      className="flex-shrink-0 px-3.5 h-9 rounded-full text-[14px] font-medium transition-all"
                       style={{
-                        backgroundColor: rsvpFilter === tab.key ? '#1A1A1A' : '#FAFAF8',
+                        backgroundColor: rsvpFilter === tab.key ? '#857568' : '#FAFAF8',
                         color: rsvpFilter === tab.key ? '#FFF' : '#888',
                       }}
                     >
@@ -1165,41 +1239,48 @@ export default function AdminDashboardPage() {
                   filteredRsvpResponses.map((r) => (
                     <div
                       key={r.id}
-                      className="p-3 rounded-lg"
-                      style={{ backgroundColor: '#F1EDE7' }}
+                      className="p-4 rounded-xl"
+                      style={{ backgroundColor: '#F6F4F0' }}
                     >
                       <div className="flex items-start justify-between">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="font-medium text-sm" style={{ color: '#1A1A1A' }}>
+                            <span className="font-semibold text-[16px]" style={{ color: '#1A1A1A' }}>
                               {r.guest_name}
                             </span>
                             {r.side && (
-                              <span className="text-[10px]" style={{ color: '#AAA' }}>
+                              <span className="text-[12px]" style={{ color: '#8A8378' }}>
                                 {r.side === 'groom' ? '신랑측' : '신부측'}
+                                {r.side_detail === 'father' ? ' · 아버지' : r.side_detail === 'mother' ? ' · 어머니' : ''}
                               </span>
                             )}
                           </div>
                           <div className="flex items-center gap-2 mt-1">
                             <span
-                              className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
-                              style={{
-                                backgroundColor:
-                                  r.attendance === 'attending' ? '#DCFCE7' :
-                                  r.attendance === 'not_attending' ? '#FEE2E2' : '#FEF9C3',
-                                color:
-                                  r.attendance === 'attending' ? '#166534' :
-                                  r.attendance === 'not_attending' ? '#991B1B' : '#854D0E',
-                              }}
+                              className="text-[12px] px-2 py-0.5 rounded-full font-medium"
+                              style={
+                                r.attendance === 'attending' ? { backgroundColor: TAUPE_DARK, color: '#FFF' } :
+                                r.attendance === 'not_attending' ? { backgroundColor: '#ECE9E3', color: '#6B655C' } :
+                                { backgroundColor: '#FFF', color: '#8A8378', border: '1px solid #E5E1DA' }
+                              }
                             >
                               {r.attendance === 'attending' ? '참석' :
                                r.attendance === 'not_attending' ? '불참' : '미정'}
                               {r.attendance === 'attending' && r.guest_count > 0 && ` ${r.guest_count}명`}
                             </span>
-                            <span className="text-[10px]" style={{ color: '#AAA' }}>
+                            <span className="text-[12px]" style={{ color: '#AAA' }}>
                               {new Date(r.created_at).toLocaleDateString('ko-KR')}
                             </span>
                           </div>
+                          {r.attendance === 'attending' && (r.meal_attendance || r.shuttle_bus || r.after_party) && (
+                            <div className="mt-1.5 text-[13px]" style={{ color: '#6B655C' }}>
+                              {[
+                                r.meal_attendance && `식사 ${r.meal_attendance === 'yes' ? '함' : '안 함'}`,
+                                r.shuttle_bus && `대절버스 ${r.shuttle_bus === 'yes' ? '이용' : '이용 안 함'}`,
+                                r.after_party && `뒤풀이 ${r.after_party === 'yes' ? '참석' : '불참'}`,
+                              ].filter(Boolean).join(' · ')}
+                            </div>
+                          )}
                         </div>
                         <button
                           onClick={() => setDeletingRsvpId(r.id)}
@@ -1214,7 +1295,7 @@ export default function AdminDashboardPage() {
                         </button>
                       </div>
                       {r.message && (
-                        <p className="text-xs mt-2 leading-relaxed" style={{ color: '#888' }}>
+                        <p className="text-[14px] mt-2 leading-relaxed" style={{ color: '#6B655C' }}>
                           &ldquo;{r.message}&rdquo;
                         </p>
                       )}
@@ -1253,18 +1334,18 @@ export default function AdminDashboardPage() {
           </ModalBody>
           <ModalFooter>
             <div className="flex gap-3 w-full">
-              <Button
-                variant="secondary"
-                size="lg"
-                fullWidth
+              {/* 두 버튼 같은 폭 — 전에는 취소가 꽉 차서 삭제가 화면 밖으로 밀렸음 */}
+              <button
                 onClick={() => setDeletingRsvpId(null)}
+                className="flex-1 h-12 rounded-xl text-[15px] font-medium transition-all active:scale-[0.98]"
+                style={{ backgroundColor: '#F1EDE7', color: '#555' }}
               >
                 취소
-              </Button>
+              </button>
               <button
                 onClick={() => handleDeleteRsvp(deletingRsvpId)}
-                className="flex-1 py-3 rounded-xl text-sm font-semibold transition-all active:scale-[0.98]"
-                style={{ backgroundColor: '#EF4444', color: '#FFF' }}
+                className="flex-1 h-12 rounded-xl text-[15px] font-semibold transition-all active:scale-[0.98]"
+                style={{ backgroundColor: '#857568', color: '#FFF' }}
               >
                 삭제
               </button>
@@ -1289,212 +1370,200 @@ export default function AdminDashboardPage() {
       <Modal
         isOpen={showGuestModal}
         onClose={closeGuestModal}
-        title={editingGuest ? '게스트 수정' : '게스트 추가'}
+        title={editingGuest ? '하객 수정' : '하객 추가'}
         position="bottom"
       >
-        <ModalBody className="space-y-4">
-          {/* 개인/단체 탭 - 추가 모드에서만 표시 */}
+        <ModalBody className="space-y-5">
+          {/* 한 분 · 단체 · 여러 명 — 추가할 때만 */}
           {!editingGuest && (
-            <div className="flex rounded-lg overflow-hidden border" style={{ borderColor: '#ECE9E3' }}>
-              <button
-                type="button"
-                onClick={() => {
-                  setGuestType('individual')
-                  setGuestForm({ ...guestForm, name: '', relation: '', honorific: '님께' })
-                }}
-                className="flex-1 py-2.5 text-sm font-medium transition-colors"
-                style={{
-                  backgroundColor: guestType === 'individual' ? '#1A1A1A' : '#FFF',
-                  color: guestType === 'individual' ? '#FFF' : '#888',
-                }}
-              >
-                개인
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setGuestType('group')
-                  setGuestForm({ ...guestForm, name: '', relation: '', honorific: '' })
-                }}
-                className="flex-1 py-2.5 text-sm font-medium transition-colors"
-                style={{
-                  backgroundColor: guestType === 'group' ? '#1A1A1A' : '#FFF',
-                  color: guestType === 'group' ? '#FFF' : '#888',
-                }}
-              >
-                단체
-              </button>
-            </div>
-          )}
-
-          {guestType === 'individual' ? (
-            <>
-              <Input
-                label="이름 *"
-                value={guestForm.name}
-                onChange={(e) => setGuestForm({ ...guestForm, name: e.target.value })}
-                placeholder="홍길동"
-                error={formErrors.name}
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <Input
-                  label="관계 (선택)"
-                  value={guestForm.relation}
-                  onChange={(e) => setGuestForm({ ...guestForm, relation: e.target.value })}
-                  placeholder="이모"
-                  helperText="예) 이모, 삼촌, 직장 상사"
-                />
-                <Select
-                  label="호칭"
-                  value={guestForm.honorific}
-                  options={honorificOptions}
-                  onChange={(value) => setGuestForm({ ...guestForm, honorific: value })}
-                />
-              </div>
-            </>
-          ) : (
-            <>
-              <Input
-                label="단체명 *"
-                value={guestForm.name}
-                onChange={(e) => setGuestForm({ ...guestForm, name: e.target.value })}
-                placeholder="○○회사 사우분들"
-                error={formErrors.name}
-                helperText="예) ○○회사 사우분들, ○○고 동창회 친구들"
-              />
-              <Input
-                label="관계 (선택)"
-                value={guestForm.relation}
-                onChange={(e) => setGuestForm({ ...guestForm, relation: e.target.value })}
-                placeholder="직장"
-                helperText="예) 직장, 동창, 동호회"
-              />
-            </>
-          )}
-
-          <Input
-            label="모시는 글 (첫문장)"
-            value={guestForm.intro_greeting}
-            onChange={(e) => setGuestForm({ ...guestForm, intro_greeting: e.target.value })}
-            placeholder="초대합니다."
-            helperText="예) 초대합니다, 소중한 분을 초대합니다"
-          />
-
-          {templates.length > 0 && (
-            <Select
-              label="인사말 템플릿"
-              value={guestForm.greeting_template_id}
-              options={templateOptions}
-              onChange={(value) => setGuestForm({ ...guestForm, greeting_template_id: value })}
-            />
-          )}
-
-          {!guestForm.greeting_template_id && (
-            <Textarea
-              label="맞춤 메시지 (선택)"
-              value={guestForm.custom_message}
-              onChange={(e) => setGuestForm({ ...guestForm, custom_message: e.target.value })}
-              placeholder="이 게스트에게만 보여줄 특별한 메시지"
-              rows={3}
-            />
-          )}
-
-          {/* 봉투 미리보기 (Parents 템플릿 스타일) */}
-          {guestForm.name && (
-            <div className="rounded-xl overflow-hidden">
-              <div className="flex items-center gap-2 px-4 py-2" style={{ backgroundColor: '#F1EDE7' }}>
-                <MailIcon size={15} color="#A29B8E" />
-                <span className="text-xs font-medium" style={{ color: '#888' }}>
-                  봉투 앞면 미리보기
-                </span>
-              </div>
-              {/* 봉투 앞면 */}
-              <div
-                className="py-10 px-6"
-                style={{ backgroundColor: invitationInfo?.themeColor || '#722F37' }}
-              >
-                <div
-                  className="mx-auto max-w-[260px] py-8 px-6 text-center"
-                  style={{
-                    backgroundColor: '#F7F4EF',
-                    boxShadow: '0 8px 30px rgba(0,0,0,0.2)',
+            <div className="grid grid-cols-2 rounded-xl overflow-hidden border" style={{ borderColor: '#ECE9E3' }}>
+              {([['individual', '개인'], ['group', '단체']] as const).map(([k, l]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => {
+                    setGuestType(k)
+                    setRelCustom(false); setHonCustom(false); setExtraRows([]); setRelRow(0)
+                    setGuestForm({ ...guestForm, name: '', relation: '', honorific: k === 'group' ? '' : '님께' })
                   }}
+                  className="h-11 text-[15px] font-medium transition-colors"
+                  style={{ backgroundColor: guestType === k ? '#857568' : '#FFF', color: guestType === k ? '#FFF' : '#888' }}
                 >
-                  <div className="h-px w-[60px] mx-auto mb-4" style={{ backgroundColor: invitationInfo?.accentColor || '#C9A962' }} />
-                  {guestForm.relation && (
-                    <p className="text-xs mb-1" style={{ color: '#666' }}>
-                      {guestForm.relation}
-                    </p>
-                  )}
-                  <p
-                    className="text-xl"
-                    style={{ color: '#1A1A1A', fontFamily: "'Noto Serif KR', Georgia, serif" }}
-                  >
-                    {guestForm.name}{guestForm.honorific ? ` ${guestForm.honorific}` : ''}
-                  </p>
-                  <div className="h-px w-[60px] mx-auto mt-4" style={{ backgroundColor: invitationInfo?.accentColor || '#C9A962' }} />
-                </div>
-              </div>
+                  {l}
+                </button>
+              ))}
             </div>
           )}
 
-          {/* 편지지 미리보기 (Parents 템플릿 스타일) */}
-          {guestForm.name && (guestForm.greeting_template_id || guestForm.custom_message) && (() => {
-            let greetingContent = ''
-            if (guestForm.greeting_template_id) {
-              const selectedTemplate = templates.find(t => t.id === guestForm.greeting_template_id)
-              if (selectedTemplate) {
-                greetingContent = selectedTemplate.content
-              }
-            } else {
-              greetingContent = guestForm.custom_message
-            }
+          {/* 받는 분 — 개인은 '+ 하객 추가'로 같은 인사말을 여러 분께 */}
+          {guestType === 'individual' ? (
+            <div>
+              <div className="text-sm font-medium mb-2" style={{ color: '#555' }}>이름 · 관계 *</div>
+              <div className="space-y-2">
+                {[{ name: guestForm.name, relation: guestForm.relation }, ...extraRows].map((r, i) => {
+                  const setRow = (patch: Partial<{ name: string; relation: string }>) => {
+                    if (i === 0) setGuestForm({ ...guestForm, ...patch })
+                    else setExtraRows(rows => rows.map((x, k) => (k === i - 1 ? { ...x, ...patch } : x)))
+                  }
+                  const active = relRow === i && extraRows.length > 0
+                  return (
+                    <div key={i}>
+                    <div className="flex items-center gap-2">
+                      <input value={r.name} onChange={(e) => setRow({ name: e.target.value })} onFocus={() => setRelRow(i)} placeholder="홍길동"
+                        className="flex-1 min-w-0 h-12 px-3.5 rounded-xl text-[16px] outline-none" style={{ border: `1px solid ${active ? '#857568' : '#E5E1DA'}`, backgroundColor: '#FFF' }} />
+                      <input value={r.relation} onChange={(e) => setRow({ relation: e.target.value })} onFocus={() => setRelRow(i)} placeholder="관계"
+                        className="w-[34%] h-12 px-3.5 rounded-xl text-[16px] outline-none" style={{ border: `1px solid ${active ? '#857568' : '#E5E1DA'}`, backgroundColor: '#FFF' }} />
+                      {/* 빼기 칸 — 여러 줄일 때는 첫 줄도 같은 폭을 비워 두어 칸 줄이 맞게 */}
+                      {extraRows.length > 0 && (i > 0 ? (
+                        <button type="button" aria-label="이 줄 빼기" onClick={() => { setExtraRows(rows => rows.filter((_, k) => k !== i - 1)); setRelRow(0) }}
+                          className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full text-[18px]" style={{ color: '#8A8378' }}>×</button>
+                      ) : <span aria-hidden className="w-9 shrink-0" />)}
+                    </div>
+                    {/* 관계 — 이 줄 바로 아래에서 눌러 고르기 (목록에 없으면 위 관계 칸에 직접) */}
+                    {relRow === i && (
+                      <div className="flex flex-wrap gap-1.5 pt-2 pb-1">
+                        {RELATION_CHIPS.map((c) => {
+                          const on = r.relation === c
+                          return (
+                            <button key={c} type="button" onClick={() => setRow({ relation: on ? '' : c })}
+                              className="h-9 px-3 rounded-full text-[14.5px] font-medium transition-colors"
+                              style={{ backgroundColor: on ? '#857568' : '#FFF', color: on ? '#FFF' : '#555', border: `1px solid ${on ? '#857568' : '#E5E1DA'}` }}>{c}</button>
+                          )
+                        })}
+                      </div>
+                    )}
+                    </div>
+                  )
+                })}
+              </div>
+              {formErrors.name && <p className="mt-1.5 text-sm" style={{ color: '#DC2626' }}>{formErrors.name}</p>}
+              {!editingGuest && (
+                <button type="button" onClick={() => { setExtraRows(rows => [...rows, { name: '', relation: '' }]); setRelRow(extraRows.length + 1) }}
+                  className="mt-2 h-11 w-full rounded-xl text-[15px] font-medium" style={{ color: '#1A1A1A', border: '1px dashed #D5D0C8' }}>
+                  + 하객 추가
+                </button>
+              )}
+            </div>
+          ) : (
+            <Input
+              label="단체명 *"
+              value={guestForm.name}
+              onChange={(e) => setGuestForm({ ...guestForm, name: e.target.value })}
+              placeholder="○○회사 사우분들"
+              error={formErrors.name}
+            />
+          )}
 
-            // 표시명 생성
-            const honorificSuffix = guestForm.honorific ? ` ${guestForm.honorific}` : ''
-            const displayGreetingTo = guestForm.intro_greeting || (guestForm.relation
-              ? `${guestForm.name} ${guestForm.relation}${honorificSuffix}`
-              : `${guestForm.name}${honorificSuffix}`)
-
+          {/* 관계 (단체) — 눌러서 고르기 · 직접 입력 · 개인은 이름 줄 바로 아래에 */}
+          {guestType === 'group' && (() => {
+            const rowRel = guestForm.relation
+            const setRowRel = (v: string) => setGuestForm({ ...guestForm, relation: v })
             return (
-              <div className="rounded-xl overflow-hidden">
-                <div className="flex items-center gap-2 px-4 py-2" style={{ backgroundColor: '#F1EDE7' }}>
-                  <LetterIcon size={15} color="#A29B8E" />
+            <div>
+              <div className="text-sm font-medium mb-2" style={{ color: '#555' }}>관계</div>
+              <div className="flex flex-wrap gap-2">
+                {(guestType === 'group' ? GROUP_RELATION_CHIPS : RELATION_CHIPS).map((r) => {
+                  const on = !relCustom && rowRel === r
+                  return (
+                    <button key={r} type="button" onClick={() => { setRelCustom(false); setRowRel(on ? '' : r) }}
+                      className="h-10 px-3.5 rounded-full text-[15px] font-medium transition-colors" style={{ backgroundColor: on ? '#857568' : '#FFF', color: on ? '#FFF' : '#555', border: `1px solid ${on ? '#857568' : '#E5E1DA'}` }}>{r}</button>
+                  )
+                })}
+                <button type="button" onClick={() => { setRelCustom(true); setRowRel('') }}
+                  className="h-10 px-3.5 rounded-full text-[15px] font-medium transition-colors" style={{ backgroundColor: relCustom ? '#857568' : '#FFF', color: relCustom ? '#FFF' : '#555', border: `1px solid ${relCustom ? '#857568' : '#E5E1DA'}` }}>직접 입력</button>
+              </div>
+              {relCustom && (
+                <div className="mt-2">
+                  <Input value={rowRel} onChange={(e) => setRowRel(e.target.value)} placeholder="예) 외삼촌, 직장 상사" autoFocus />
+                </div>
+              )}
+            </div>
+            )
+          })()}
+
+          {/* 호칭 — 눌러서 고르기 · 직접 입력 (여러 명이면 모두 같게) */}
+          {guestType !== 'group' && (
+            <div>
+              <div className="text-sm font-medium mb-2" style={{ color: '#555' }}>호칭</div>
+              <div className="flex flex-wrap gap-2">
+                {HONORIFIC_CHIPS.map((h) => {
+                  const on = !honCustom && guestForm.honorific === h.value
+                  return (
+                    <button key={h.label} type="button" onClick={() => { setHonCustom(false); setGuestForm({ ...guestForm, honorific: h.value }) }}
+                      className="h-10 px-3.5 rounded-full text-[15px] font-medium transition-colors" style={{ backgroundColor: on ? '#857568' : '#FFF', color: on ? '#FFF' : '#555', border: `1px solid ${on ? '#857568' : '#E5E1DA'}` }}>{h.label}</button>
+                  )
+                })}
+                <button type="button" onClick={() => { setHonCustom(true); setGuestForm({ ...guestForm, honorific: '' }) }}
+                  className="h-10 px-3.5 rounded-full text-[15px] font-medium transition-colors" style={{ backgroundColor: honCustom ? '#857568' : '#FFF', color: honCustom ? '#FFF' : '#555', border: `1px solid ${honCustom ? '#857568' : '#E5E1DA'}` }}>직접 입력</button>
+              </div>
+              {honCustom && (
+                <div className="mt-2">
+                  <Input value={guestForm.honorific} onChange={(e) => setGuestForm({ ...guestForm, honorific: e.target.value })} placeholder="예) 님께 올립니다" autoFocus />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 맞춤 메시지 — 모시는 글 · 인사말 · 맞춤 메시지 (처음엔 접어 둠) */}
+          <div className="rounded-xl" style={{ border: '1px solid #ECE9E3' }}>
+            <button type="button" onClick={() => setShowMore(v => !v)} className="w-full h-12 px-4 flex items-center justify-between text-[15px] font-medium" style={{ color: '#1A1A1A' }}>
+              맞춤 메시지
+              <span className="flex transition-transform" style={{ transform: showMore ? 'rotate(180deg)' : 'none' }}><ChevronDownIcon size={18} color="#B0A99C" /></span>
+            </button>
+            {showMore && (
+              <div className="px-4 pb-4 space-y-4">
+                <Input
+                  label="모시는 글 (첫 문장)"
+                  value={guestForm.intro_greeting}
+                  onChange={(e) => setGuestForm({ ...guestForm, intro_greeting: e.target.value })}
+                  placeholder="초대합니다."
+                />
+                {templates.length > 0 && (
+                  <Select
+                    label="인사말"
+                    value={guestForm.greeting_template_id}
+                    options={templateOptions}
+                    onChange={(value) => setGuestForm({ ...guestForm, greeting_template_id: value })}
+                  />
+                )}
+                {!guestForm.greeting_template_id && (
+                  <Textarea
+                    label="맞춤 메시지"
+                    value={guestForm.custom_message}
+                    onChange={(e) => setGuestForm({ ...guestForm, custom_message: e.target.value })}
+                    placeholder="받는 분께 전하고 싶은 말을 적어 주세요."
+                    rows={3}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 봉투 · 편지 미리보기 — 실제 청첩장 첫 화면 그대로 (누르면 편지) */}
+          {!!guestForm.name && parentsContent && (() => {
+            const pvName = guestForm.name
+            const pvRel = guestForm.relation
+            const tpl = guestForm.greeting_template_id ? templates.find(t => t.id === guestForm.greeting_template_id) : null
+            const letter = tpl ? tpl.content : guestForm.custom_message
+            const PW = 390, PH = 720, K = 0.62
+            return (
+              <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #ECE8E1' }}>
+                <div className="flex items-center gap-2 px-4 py-2" style={{ backgroundColor: '#F6F5F2' }}>
+                  <MailIcon size={15} color="#A29B8E" />
                   <span className="text-xs font-medium" style={{ color: '#888' }}>
-                    편지지 미리보기
+                    {letter ? '봉투 · 편지 미리보기' : '봉투 미리보기'}
                   </span>
                 </div>
-                <div
-                  className="py-6 px-4"
-                  style={{ backgroundColor: invitationInfo?.themeColor || '#722F37' }}
-                >
-                  <div
-                    className="mx-auto max-w-[280px] py-6 px-5 text-center rounded-xl"
-                    style={{
-                      backgroundColor: '#FFFFFF',
-                      boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
-                    }}
-                  >
-                    <p className="text-[10px] tracking-[2px] mb-3" style={{ color: invitationInfo?.accentColor || '#C9A962' }}>
-                      WEDDING INVITATION
-                    </p>
-                    <div className="h-px w-[40px] mx-auto mb-3" style={{ backgroundColor: invitationInfo?.accentColor || '#C9A962' }} />
-                    <p
-                      className="text-sm mb-4"
-                      style={{ color: '#1A1A1A', fontFamily: "'Noto Serif KR', Georgia, serif" }}
-                    >
-                      {displayGreetingTo}
-                    </p>
-                    <div
-                      className="text-xs leading-relaxed mb-4 whitespace-pre-line"
-                      style={{ color: '#555' }}
-                    >
-                      {greetingContent}
+                <div className="flex justify-center py-4" style={{ backgroundColor: '#F6F5F2' }}>
+                  <div style={{ width: PW * K, height: PH * K, overflow: 'hidden', borderRadius: 14, boxShadow: '0 6px 24px rgba(0,0,0,0.08)', background: '#FFFFFF' }}>
+                    <div style={{ width: PW, height: PH, transform: `scale(${K})`, transformOrigin: '0 0', position: 'relative' }}>
+                      <ParentsPreview
+                        key={`${pvName}|${pvRel}|${guestForm.honorific}|${guestForm.intro_greeting}|${letter}`}
+                        data={parentsContent as never}
+                        activeTab="intro"
+                        selectedGuest={{ name: pvName, honorific: guestForm.honorific, relation: pvRel || undefined, intro_greeting: guestForm.intro_greeting || undefined, custom_message: letter || undefined }}
+                      />
                     </div>
-                    <div className="h-px w-[40px] mx-auto mb-2" style={{ backgroundColor: invitationInfo?.accentColor || '#C9A962' }} />
-                    <p className="text-[10px]" style={{ color: '#888' }}>
-                      아버지 ○○○ · 어머니 ○○○ 올림
-                    </p>
                   </div>
                 </div>
               </div>
@@ -1508,7 +1577,7 @@ export default function AdminDashboardPage() {
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-2 w-full py-3 rounded-xl text-sm font-medium transition-all"
-              style={{ backgroundColor: '#1A1A1A', color: '#FFF' }}
+              style={{ backgroundColor: '#857568', color: '#FFF' }}
             >
               <PhoneIcon size={16} color="#FFF" />
               청첩장 미리보기
@@ -1524,7 +1593,7 @@ export default function AdminDashboardPage() {
             loading={isSaving}
             onClick={handleSaveGuest}
           >
-            {editingGuest ? '저장하기' : '추가하기'}
+            {editingGuest ? '저장하기' : guestType === 'individual' && allRows().length > 1 ? `${allRows().length}명 추가하기` : '추가하기'}
           </Button>
         </ModalFooter>
       </Modal>
@@ -1557,7 +1626,7 @@ export default function AdminDashboardPage() {
                 disabled={showConfirmInput}
                 className="w-14 h-14 text-center text-2xl font-bold rounded-xl border-2 transition-all duration-150 focus:outline-none disabled:cursor-not-allowed"
                 style={{
-                  borderColor: passwordError && !showConfirmInput ? '#DC2626' : showConfirmInput ? '#7A2E39' : '#ECE9E3',
+                  borderColor: passwordError && !showConfirmInput ? '#DC2626' : showConfirmInput ? '#857568' : '#ECE9E3',
                   backgroundColor: showConfirmInput ? '#FAF6F3' : '#FFF',
                   color: '#1A1A1A',
                 }}
@@ -1636,10 +1705,10 @@ export default function AdminDashboardPage() {
               className="w-14 h-14 mx-auto mb-3 rounded-full flex items-center justify-center"
               style={{ backgroundColor: '#F1EDE7' }}
             >
-              <UsersIcon size={26} color="#7A2E39" />
+              <UsersIcon size={26} color="#857568" />
             </div>
             <p className="text-sm" style={{ color: '#555' }}>
-              부모님도 게스트 관리를 할 수 있어요
+              부모님도 하객 관리를 할 수 있어요
             </p>
             <p className="text-xs mt-2" style={{ color: '#888' }}>
               관리 페이지 링크를 공유하면<br />
@@ -1682,7 +1751,7 @@ export default function AdminDashboardPage() {
             style={{ backgroundColor: '#FAF6F3', border: '1px solid #ECE9E3' }}
           >
             <div className="flex items-start gap-2">
-              <span className="flex-shrink-0 mt-0.5"><BulbIcon size={15} color="#7A2E39" /></span>
+              <span className="flex-shrink-0 mt-0.5"><BulbIcon size={15} color="#857568" /></span>
               <div className="text-xs" style={{ color: '#6B6560' }}>
                 <p className="font-medium mb-1">PIN 번호는 별도로 전달해주세요</p>
                 <p>보안을 위해 PIN 번호는 카카오톡 메시지에 포함되지 않아요. 전화나 문자로 따로 알려주세요.</p>

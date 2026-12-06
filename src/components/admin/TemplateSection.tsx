@@ -139,7 +139,7 @@ export default function TemplateSection({
                 <button
                   onClick={openAddModal}
                   className="mt-4 text-sm font-medium underline"
-                  style={{ color: '#7A2E39' }}
+                  style={{ color: '#857568' }}
                 >
                   첫 템플릿 추가하기
                 </button>
@@ -161,7 +161,7 @@ export default function TemplateSection({
                         {template.is_default === 1 && (
                           <span
                             className="text-xs px-2 py-0.5 rounded-full font-medium"
-                            style={{ backgroundColor: '#7A2E39', color: '#FFF' }}
+                            style={{ backgroundColor: '#857568', color: '#FFF' }}
                           >
                             기본
                           </span>
@@ -292,26 +292,12 @@ export default function TemplateSection({
                 />
               </div>
 
-              {/* 미리보기 */}
-              {form.content && (
-                <div>
-                  <label className="text-sm font-medium block mb-2" style={{ color: '#555' }}>
-                    미리보기
-                  </label>
-                  <div
-                    className="p-4 rounded-lg text-sm leading-relaxed whitespace-pre-line"
-                    style={{ backgroundColor: '#F1EDE7', color: '#1A1A1A' }}
-                  >
-                    {form.content}
-                  </div>
-                </div>
-              )}
             </div>
 
             <button
               onClick={handleSave}
               className="w-full mt-6 py-4 rounded-full text-white font-semibold"
-              style={{ backgroundColor: '#7A2E39' }}
+              style={{ backgroundColor: '#857568' }}
             >
               {editingTemplate ? '저장하기' : '추가하기'}
             </button>

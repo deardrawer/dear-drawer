@@ -7,14 +7,14 @@ import { InputHTMLAttributes, TextareaHTMLAttributes, forwardRef, ReactNode } fr
 // ============================================================
 
 const baseInputStyle: React.CSSProperties = {
-  fontFamily: 'Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
+  fontFamily: "'SUIT Admin', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
   borderColor: '#ECE9E3',
   backgroundColor: '#FFF',
   color: '#1A1A1A',
 }
 
 const focusInputStyle: React.CSSProperties = {
-  borderColor: '#7A2E39',
+  borderColor: '#857568',
   outline: 'none',
   boxShadow: '0 0 0 3px rgba(201, 169, 98, 0.1)',
 }

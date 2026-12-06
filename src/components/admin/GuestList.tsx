@@ -42,6 +42,32 @@ export default function GuestList({
   brideName,
 }: GuestListProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  // 카톡으로 보낸 하객 — 이 기기에 기억 (보낸 뒤엔 '다시 보내기'로)
+  const sentKey = `admin_sent_${inviteId}`
+  // 목록은 데이터를 받은 뒤 브라우저에서만 그려지므로 처음 값으로 바로 읽음
+  const [sent, setSent] = useState<Record<string, number>>(() => {
+    try { return JSON.parse(localStorage.getItem(sentKey) || '{}') } catch { return {} }
+  })
+  const markSent = (id: string) => {
+    setSent((prev) => {
+      const next = { ...prev, [id]: Date.now() }
+      try { localStorage.setItem(sentKey, JSON.stringify(next)) } catch { /* 무시 */ }
+      return next
+    })
+  }
+  // 하객이 많을 때 — 이름 · 관계 검색, 읽음 여부로 거르기
+  const [query, setQuery] = useState('')
+  // 보낸 하객 — 처음엔 접어 둠
+  const [showSent, setShowSent] = useState(false)
+  const [readFilter, setReadFilter] = useState<'all' | 'unsent' | 'unread' | 'read'>('all')
+  const q = query.trim().replace(/\s+/g, '')
+  const statusOf = (g: Guest): 'unsent' | 'unread' | 'read' =>
+    (g.opened_count || 0) > 0 ? 'read' : sent[g.id] ? 'unread' : 'unsent'
+  const shown = guests.filter((g) => {
+    if (readFilter !== 'all' && statusOf(g) !== readFilter) return false
+    return !q || `${g.name}${g.relation || ''}`.replace(/\s+/g, '').includes(q)
+  })
+  const countOf = (k: 'unsent' | 'unread' | 'read') => guests.filter((g) => statusOf(g) === k).length
 
   const getBaseUrl = () => {
     if (typeof window !== 'undefined') {
@@ -76,14 +102,12 @@ export default function GuestList({
   // 전체 링크 일괄 복사
   const handleCopyAllLinks = async () => {
     if (guests.length === 0) {
-      onShowToast('복사할 게스트가 없습니다')
+      onShowToast('복사할 하객이 없습니다')
       return
     }
 
     const links = guests.map((guest) => {
-      const displayName = guest.relation
-        ? `${guest.name} ${guest.relation}${guest.honorific.replace('께', '')}`
-        : `${guest.name}${guest.honorific}`
+      const displayName = guestLabel(guest)
       const link = getGuestLink(guest.id)
       return `${displayName}\n${link}`
     })
@@ -101,9 +125,7 @@ export default function GuestList({
   // 카카오톡 공유 (SDK 방식)
   const handleKakaoShare = (guest: Guest) => {
     const link = getGuestLink(guest.id)
-    const displayName = guest.relation
-      ? `${guest.name} ${guest.relation}${guest.honorific}`
-      : `${guest.name} ${guest.honorific}`
+    const displayName = guestLabel(guest)
 
     const kakaoWindow = window as typeof window & {
       Kakao?: {
@@ -139,7 +161,11 @@ export default function GuestList({
             objectType: 'feed',
             content: {
               title: shareTitle,
-              description: `${displayName}께 전하는 청첩장입니다 💌`,
+              description: /(께|에게)$/.test(displayName)
+                ? `${displayName} 전하는 청첩장입니다 💌`
+                : /(께|에게)/.test(guest.honorific || '')
+                  ? `${displayName} 💌`
+                  : `${displayName}께 전하는 청첩장입니다 💌`,
               imageUrl: validImageUrl,
               imageWidth: kakaoImgSize.w,
               imageHeight: kakaoImgSize.h,
@@ -198,182 +224,170 @@ export default function GuestList({
       {/* 게스트 목록 */}
       {guests.length === 0 ? (
         <div className="text-center py-12">
-          <p className="text-sm font-medium" style={{ color: '#888' }}>
-            등록된 게스트가 없습니다
+          <p className="text-[15px] font-medium" style={{ color: '#888' }}>
+            등록된 하객이 없습니다
           </p>
-          <button
-            onClick={onAdd}
-            className="mt-4 text-sm font-medium underline"
-            style={{ color: '#7A2E39' }}
-          >
-            첫 게스트 추가하기
-          </button>
+          <div className="mt-4 space-y-2.5">
+            <button
+              onClick={onAdd}
+              className="w-full h-12 rounded-xl text-[16px] font-semibold"
+              style={{ backgroundColor: '#857568', color: '#FFF' }}
+            >
+              첫 하객 추가하기
+            </button>
+          </div>
         </div>
       ) : (
         <>
-          {guests.map((guest) => (
-            <div
-              key={guest.id}
-              className="p-4 rounded-xl"
-              style={{ backgroundColor: '#F1EDE7' }}
-            >
-              {/* 상단: 게스트 정보 + 수정/삭제 */}
-              <div className="flex items-start justify-between mb-3">
-                <div>
-                  <div className="font-semibold text-base" style={{ color: '#1A1A1A' }}>
-                    {guest.name}
-                  </div>
-                  <div className="flex items-center gap-1.5 mt-1 text-sm" style={{ color: '#666' }}>
-                    {guest.relation && (
-                      <>
-                        <span>{guest.relation}</span>
-                        <span style={{ color: '#CCC' }}>·</span>
-                      </>
-                    )}
-                    <span>{getGreetingType(guest)}</span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {/* 수정 */}
-                  <button
-                    onClick={() => onEdit(guest)}
-                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium"
-                    style={{
-                      backgroundColor: '#FFF',
-                      color: '#666',
-                      border: '1px solid #ECE9E3',
-                    }}
-                  >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                    </svg>
-                    수정
-                  </button>
-
-                  {/* 삭제 */}
-                  <button
-                    onClick={() => handleDelete(guest.id)}
-                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium"
-                    style={{
-                      backgroundColor: '#FEF2F2',
-                      color: '#DC2626',
-                      border: '1px solid #FECACA',
-                    }}
-                  >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="3 6 5 6 21 6" />
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                    </svg>
-                    삭제
-                  </button>
-                </div>
+          {/* 검색 · 거르기 — 이름 · 관계로 찾기 */}
+          {guests.length > 0 && (
+            <div className="space-y-2 pb-1">
+              <div className="relative">
+                <svg className="absolute left-3.5 top-1/2 -translate-y-1/2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#AAA" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="이름 · 관계 검색"
+                  className="w-full h-12 pl-10 pr-3 rounded-xl text-[16px] outline-none"
+                  style={{ backgroundColor: '#F6F4F0', color: '#1A1A1A' }}
+                />
               </div>
-
-              {/* 하단: 공유 버튼들 */}
-              <div className="flex items-center gap-2">
-                {/* 미리보기 */}
-                <a
-                  href={getGuestLink(guest.id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium"
-                  style={{
-                    backgroundColor: '#FFF',
-                    color: '#666',
-                    border: '1px solid #ECE9E3',
-                  }}
-                >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                  미리보기
-                </a>
-
-                {/* 링크 복사 */}
-                <button
-                  onClick={() => handleCopyLink(guest)}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium transition-all"
-                  style={{
-                    backgroundColor: copiedId === guest.id ? '#7A2E39' : '#FFF',
-                    color: copiedId === guest.id ? '#FFF' : '#666',
-                    border: '1px solid #ECE9E3',
-                  }}
-                >
-                  {copiedId === guest.id ? (
-                    <>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      복사됨
-                    </>
-                  ) : (
-                    <>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                      </svg>
-                      링크복사
-                    </>
-                  )}
-                </button>
-
-                {/* 카카오톡 공유 */}
-                <button
-                  onClick={() => handleKakaoShare(guest)}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium"
-                  style={{
-                    backgroundColor: '#FEE500',
-                    color: '#191919',
-                  }}
-                >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 3C6.48 3 2 6.58 2 11c0 2.8 1.86 5.25 4.64 6.64-.15.54-.97 3.48-1 3.62 0 .08.03.16.09.21.05.04.12.06.19.06.1 0 .21-.04.32-.12 1.16-.82 4.26-3.02 4.9-3.5.61.06 1.23.09 1.86.09 5.52 0 10-3.58 10-8s-4.48-8-10-8z" />
-                  </svg>
-                  카카오톡
-                </button>
+              <div className="flex gap-1.5 overflow-x-auto">
+                {([['all', `전체 ${guests.length}`], ['unsent', `보내기 전 ${countOf('unsent')}`], ['unread', `읽지 않음 ${countOf('unread')}`], ['read', `읽음 ${countOf('read')}`]] as const).map(([k, l]) => (
+                  <button key={k} type="button" onClick={() => setReadFilter(k)}
+                    className="shrink-0 px-3.5 h-9 rounded-full text-[14px] font-medium"
+                    style={{ backgroundColor: readFilter === k ? '#857568' : '#F6F4F0', color: readFilter === k ? '#FFF' : '#8A8378' }}>{l}</button>
+                ))}
               </div>
             </div>
-          ))}
+          )}
+          {shown.length === 0 && (
+            <p className="py-6 text-center text-[15px]" style={{ color: '#AAA' }}>찾는 하객이 없어요</p>
+          )}
+          {(() => {
+          const renderCard = (guest: Guest) => {
+            const status = statusOf(guest)
+            const read = status === 'read'
+            // 읽었으면 보낸 것 — 다른 기기에서 보낸 경우도
+            const wasSent = status !== 'unsent'
+            return (
+            <div
+              key={guest.id}
+              className="p-4 rounded-2xl"
+              style={{ backgroundColor: '#F6F4F0' }}
+            >
+              {/* 받는 분 · 읽음 */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-[17px] font-semibold leading-snug break-keep" style={{ color: '#1A1A1A' }}>
+                    {guestLabel(guest)}
+                  </div>
+                  <div className="mt-1 text-[14px]" style={{ color: '#8A8378' }}>
+                    {getGreetingType(guest)}
+                  </div>
+                </div>
+                <span
+                  className="shrink-0 text-[13px] font-semibold px-2.5 py-1 rounded-full"
+                  style={
+                    read ? { backgroundColor: '#857568', color: '#FFF' } :
+                    wasSent ? { backgroundColor: '#FFF', color: '#6B655C', border: '1px solid #D9D3CA' } :
+                    { backgroundColor: '#ECE9E3', color: '#8A8378' }
+                  }
+                >
+                  {read ? '읽음' : wasSent ? '읽지 않음' : '보내기 전'}
+                </span>
+              </div>
+
+              {/* 카톡으로 보내기 — 가장 크게 */}
+              <button
+                onClick={() => { handleKakaoShare(guest); markSent(guest.id) }}
+                className="mt-3.5 w-full h-12 flex items-center justify-center gap-2 rounded-xl text-[16px] font-semibold"
+                style={wasSent ? { backgroundColor: '#FFF', color: '#6B655C', border: '1px solid #E5E1DA' } : { backgroundColor: '#FEE500', color: '#191919' }}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 3C6.48 3 2 6.58 2 11c0 2.8 1.86 5.25 4.64 6.64-.15.54-.97 3.48-1 3.62 0 .08.03.16.09.21.05.04.12.06.19.06.1 0 .21-.04.32-.12 1.16-.82 4.26-3.02 4.9-3.5.61.06 1.23.09 1.86.09 5.52 0 10-3.58 10-8S17.52 3 12 3z" />
+                </svg>
+                {wasSent ? '카톡으로 다시 보내기' : '카톡으로 보내기'}
+              </button>
+
+              {/* 그 밖 — 작은 글자 버튼 */}
+              <div className="mt-2 grid grid-cols-4">
+                {[
+                  { label: copiedId === guest.id ? '복사됨' : '링크 복사', onClick: () => handleCopyLink(guest) },
+                  { label: '미리보기', href: getGuestLink(guest.id) },
+                  { label: '수정', onClick: () => onEdit(guest) },
+                  { label: '삭제', onClick: () => handleDelete(guest.id), danger: true },
+                ].map((x) => x.href ? (
+                  <a key={x.label} href={x.href} target="_blank" rel="noopener noreferrer" className="h-10 flex items-center justify-center text-[14px] font-medium" style={{ color: '#5B554D' }}>{x.label}</a>
+                ) : (
+                  <button key={x.label} type="button" onClick={x.onClick} className="h-10 flex items-center justify-center text-[14px] font-medium" style={{ color: x.danger ? '#C2413A' : '#5B554D' }}>{x.label}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          // 검색 · 거르기 중이면 그대로, 아니면 보내기 전(추가한 순서)이 위 · 보낸 하객은 접어 둠
+          if (q || readFilter !== 'all') return shown.map(renderCard)
+          const todo = shown.filter((g) => statusOf(g) === 'unsent')
+          const done = shown.filter((g) => statusOf(g) !== 'unsent')
+          return (
+            <>
+              {todo.map(renderCard)}
+              {todo.length === 0 && done.length > 0 && (
+                <p className="py-3 text-center text-[15px]" style={{ color: '#8A8378' }}>모든 하객에게 보냈어요</p>
+              )}
+              {done.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowSent((v) => !v)}
+                  className="w-full h-12 px-4 flex items-center justify-between rounded-xl text-[15px] font-medium"
+                  style={{ backgroundColor: '#FFF', color: '#5B554D', border: '1px solid #ECE9E3' }}
+                >
+                  <span>보낸 하객 <b className="font-semibold" style={{ color: '#857568' }}>{done.length}</b>명</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B0A99C" strokeWidth="2" strokeLinecap="round" style={{ transform: showSent ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+              )}
+              {showSent && done.map(renderCard)}
+            </>
+          )
+          })()}
 
           {/* 하단 버튼들 */}
-          <div className="pt-4 space-y-3">
-            {/* 전체 링크 일괄 복사 */}
-            <button
-              onClick={handleCopyAllLinks}
-              className="w-full py-3 rounded-xl text-sm font-medium flex items-center justify-center gap-2"
-              style={{
-                backgroundColor: '#FAFAF8',
-                color: '#666',
-                border: '1px dashed #D0D0D0',
-              }}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-              </svg>
-              전체 링크 일괄 복사 ({guests.length}명)
-            </button>
-
-            {/* 게스트 추가 */}
+          <div className="pt-3 space-y-2.5">
             <button
               onClick={onAdd}
-              className="w-full py-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2"
-              style={{
-                backgroundColor: '#7A2E39',
-                color: '#FFF',
-              }}
+              className="w-full h-12 rounded-xl text-[16px] font-semibold flex items-center justify-center gap-2"
+              style={{ backgroundColor: '#857568', color: '#FFF' }}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
                 <line x1="12" y1="5" x2="12" y2="19" />
                 <line x1="5" y1="12" x2="19" y2="12" />
               </svg>
-              게스트 추가
+              하객 추가
+            </button>
+            <button
+              onClick={handleCopyAllLinks}
+              className="w-full h-11 rounded-xl text-[14px] font-medium"
+              style={{ color: '#8A8378' }}
+            >
+              전체 링크 한꺼번에 복사 ({guests.length}명)
             </button>
           </div>
         </>
       )}
     </div>
   )
+}
+
+/** 받는 분 표기 — 관계가 있으면 호칭을 관계에 붙여(박서훈 이모님께), 이름만이면 띄어(박서훈 님께) · 께 · 에게는 붙여 씀 */
+function guestLabel(g: { name: string; relation: string | null; honorific: string }) {
+  const h = g.honorific || ''
+  if (g.relation) return `${g.name} ${g.relation}${h}`
+  if (!h) return g.name
+  return /^(께|에게)$/.test(h) ? `${g.name}${h}` : `${g.name} ${h}`
 }

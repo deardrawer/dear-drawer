@@ -82,7 +82,7 @@ export function Modal({
           maxWidth,
           borderRadius: position === 'center' ? '16px' : '16px 16px 0 0',
           maxHeight: position === 'center' ? '90vh' : '85vh',
-          fontFamily: 'Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
+          fontFamily: "'SUIT Admin', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
         }}
         role="dialog"
         aria-modal="true"
@@ -245,7 +245,7 @@ export function ConfirmModal({
             onClick={handleConfirm}
             className="flex-1 py-3 rounded-xl text-sm font-semibold text-white"
             style={{
-              backgroundColor: variant === 'danger' ? '#DC2626' : '#7A2E39',
+              backgroundColor: variant === 'danger' ? '#DC2626' : '#857568',
             }}
           >
             {confirmText}

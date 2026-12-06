@@ -415,6 +415,8 @@ function PhoneEditorContent() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   /** 미리보기 — 하객 화면처럼 움직임 (다시 누르면 처음부터) · 휴대폰에서 아래 탭 */
   const [preview, setPreview] = useState(false)
+  // 폰 높이 미리보기 — 카톡(위아래 막대 · 내용 664) · 기본(에디터 844) · 전체(갤럭시 풀화면 900)
+  const [deviceH, setDeviceH] = useState<number>(PHONE_H)
   // 하객 사진 공유 주소 — 커플 설정(내 청첩장 → 하객 사진 공유)에서 자동으로 가져와 카메라 · 잠금화면 버튼에 연결
   const [shareInfo, setShareInfo] = useState<{ href: string | null; enabled: boolean; loaded: boolean }>({ href: null, enabled: false, loaded: false })
   const onShareStatus = useCallback((d: CoupleShareStatus | null) => setShareInfo({ href: d?.slug ? `/photo/${d.slug}` : null, enabled: !!d?.enabled, loaded: true }), [])
@@ -627,7 +629,8 @@ function PhoneEditorContent() {
         else { setPreview(true); setPreviewStart('lock'); setPreviewKey(k => k + 1) }
       }
       // 머리 줄(56) · 위아래 여백(48) · 편집/미리보기 버튼(62) · 폰 테두리(20)
-      if (desk) { baseScale.current = Math.min(1, (window.innerHeight - 56 - 48 - 62 - 20) / PHONE_H); setScale(baseScale.current * zoomRef.current) }
+      // 폰 아래 '폰 높이' 버튼 자리(약 44)까지 빼고 맞춤
+      if (desk) { baseScale.current = Math.min(1, (window.innerHeight - 56 - 48 - 62 - 20 - 44) / Math.max(PHONE_H, deviceH)); setScale(baseScale.current * zoomRef.current) }
       else if (mobMode === 'full') {
         // 나눠 보기: 폰은 화면 폭에 맞춘 크기 그대로 — 위 칸이 작으면 줄이지 않고 위아래로 넘겨 봄
         setScale(Math.max(0.2, Math.min(0.92, (window.innerWidth - 40) / PHONE_W)))
@@ -635,7 +638,7 @@ function PhoneEditorContent() {
     }
     fit(); window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
-  }, [split, mobMode, editId])
+  }, [split, mobMode, editId, deviceH])
   useEffect(() => { setScale(baseScale.current * zoom) }, [zoom])
   const zoomBy = (d: number) => setZoom(z => Math.round(Math.max(1, Math.min(2.5, z + d)) * 100) / 100)
   // 두 손가락으로 벌리고 오므려 확대 · 축소 (휴대폰)
@@ -646,11 +649,12 @@ function PhoneEditorContent() {
   useEffect(() => {
     const el = decoAreaRef.current
     if (!el || !mob || mobMode === 'full') return
-    const fit = () => { if (sheetOpenRef.current) return; const r = el.getBoundingClientRect(); if (r.height > 0) { baseScale.current = Math.max(0.2, Math.min(1, (r.width - 32) / PHONE_W, (r.height - 46) / PHONE_H)); setScale(baseScale.current * zoomRef.current) } }
+    // 폰 높이(카톡 · 기본 · 전체) 버튼 자리(약 40)까지 빼고 맞춤 — 전체(900)는 더 긴 폰으로
+    const fit = () => { if (sheetOpenRef.current) return; const r = el.getBoundingClientRect(); if (r.height > 0) { baseScale.current = Math.max(0.2, Math.min(1, (r.width - 32) / PHONE_W, (r.height - 46 - 40) / Math.max(PHONE_H, deviceH))); setScale(baseScale.current * zoomRef.current) } }
     fit()
     const ro = new ResizeObserver(fit); ro.observe(el)
     return () => ro.disconnect()
-  }, [mob, mobMode])
+  }, [mob, mobMode, deviceH])
 
   /* 사진 올리기 */
   const upload = async (key: string, f: File, done: (url: string) => void) => {
@@ -2644,7 +2648,8 @@ function PhoneEditorContent() {
             </Field>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={data.phone.lockVenue !== false} onChange={e => setPhone({ lockVenue: e.target.checked })} />예식장 정보 넣기</label>
             <Field label={`알림 위치 (${(data.phone.lockNoticeY || 0) > 0 ? '+' : ''}${data.phone.lockNoticeY || 0})`}>
-              <input type="range" min={-260} max={200} step={2} className="w-full" value={data.phone.lockNoticeY || 0} onChange={e => setPhone({ lockNoticeY: Number(e.target.value) })} />
+              {/* 아래 끝 — 검색창(있으면) 바로 위까지 내려갈 수 있게 (화면 쪽에서도 검색창 · 열기 줄과 겹치지 않게 한 번 더 막음) */}
+              <input type="range" min={-260} max={Math.max(200, Math.round(PHONE_H - (data.phone.lockSearch ? 166 + Math.max(0, data.phone.lockSearchY || 0) : 96) - 90 - 318))} step={2} className="w-full" value={data.phone.lockNoticeY || 0} onChange={e => setPhone({ lockNoticeY: Number(e.target.value) })} />
             </Field>
             </>}
           </Section>
@@ -2906,8 +2911,27 @@ function PhoneEditorContent() {
 
   // 미리보기에 쓰는 데이터 — 새 청첩장은 빈 칸을 예시로 채움 (저장 · 하객 화면은 실제 값)
   const view = useMemo(() => (example && !invitationId ? fillPhoneExample(data, example) : data), [data, example, invitationId])
+  /** 폰 높이 버튼 — 카톡 · 기본 · 전체 (올리면 한 줄 설명) */
+  const deviceBtns = (cls: string) => ([[664, '카톡', '카톡으로 열었을 때 (위아래 막대 · 아이폰 기준)'], [PHONE_H, '기본', '에디터 기준 화면'], [900, '전체', '주소창 없이 긴 화면 (갤럭시 전체 화면 등)']] as const).map(([h, l, tip]) => (
+    <button key={l} type="button" onClick={() => setDeviceH(h)} title={tip} aria-label={tip}
+      className={`${cls} rounded-full font-medium transition-colors`} style={deviceH === h ? { background: 'var(--ed-accent)', color: '#F5F0ED' } : { color: 'var(--ed-text-muted)' }}>{l}</button>
+  ))
+  // 카톡으로 열 때 — 폰 크기는 그대로, 위(상태바 · 주소창)와 아래(이동 버튼) 막대가 화면을 차지한 만큼 내용이 짧아짐
+  const barred = deviceH < PHONE_H
+  const frameH = barred ? PHONE_H : deviceH
+  const barTop = barred ? Math.round((PHONE_H - deviceH) * 0.56) : 0
   const canvas = (
-    <div style={{ width: PHONE_W * scale, height: PHONE_H * scale }}>
+    <div style={{ width: PHONE_W * scale, height: frameH * scale }}>
+      <div style={{ width: PHONE_W, height: frameH, transform: `scale(${scale})`, transformOrigin: '0 0', position: 'relative', overflow: 'hidden', borderRadius: 44, boxShadow: '0 30px 60px -28px rgba(20,18,15,0.55), 0 0 0 10px #1C1A18', background: barred ? '#F6F6F6' : t.bg }}>
+      {barred && (
+        <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: barTop, background: '#F6F6F6', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '0 14px 8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ width: 34, height: 34, borderRadius: '50%', border: '1px solid #E2E2E2', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#555', fontSize: 16 }}>‹</span>
+            <span style={{ flex: 1, height: 34, borderRadius: 10, background: '#ECECEC', display: 'flex', alignItems: 'center', padding: '0 12px', fontSize: 12.5, color: '#777' }}>invite.deardrawer.com</span>
+            <span style={{ width: 34, height: 34, borderRadius: '50%', border: '1px solid #E2E2E2' }} />
+          </div>
+        </div>
+      )}
       <div ref={phoneRef} onClickCapture={e => {
         // 에디터 안에서 링크를 누르면 페이지를 떠나지 않게 — 전화 · 문자는 안내만, 다른 주소는 새 창
         const a = (e.target as HTMLElement).closest('a[href]') as HTMLAnchorElement | null
@@ -2917,8 +2941,8 @@ function PhoneEditorContent() {
         e.preventDefault()
         if (/^(tel|sms|mailto):/i.test(href)) { flash(`하객 화면에서 ${/^tel/i.test(href) ? '전화' : /^sms/i.test(href) ? '문자' : '메일'}가 열려요`); return }
         window.open(href, '_blank', 'noopener')
-      }} className="ed-preview" style={{ width: PHONE_W, height: PHONE_H, transform: `scale(${scale})`, transformOrigin: '0 0', position: 'relative', overflow: 'hidden', borderRadius: 44, boxShadow: '0 30px 60px -28px rgba(20,18,15,0.55), 0 0 0 10px #1C1A18', background: t.bg, userSelect: 'none' }}>
-        {preview ? <PhoneFlow key={previewKey} data={view} height={PHONE_H} renderRsvp={renderRsvpPreview} startScreen={previewStart} onScreen={followPreview} photoShareHref={photoShareHref} /> : <>
+      }} className="ed-preview" style={{ position: 'absolute', left: 0, top: barTop, width: PHONE_W, height: deviceH, overflow: 'hidden', background: t.bg, userSelect: 'none' }}>
+        {preview ? <PhoneFlow key={previewKey} data={view} height={deviceH} renderRsvp={renderRsvpPreview} startScreen={previewStart} onScreen={followPreview} photoShareHref={photoShareHref} /> : <>
           {screen === 'lock' && revealing && <HomeScreen data={view} reveal />}
           {screen === 'lock' && !revealing && (showCode && view.phone.usePasscode
             ? <PasscodeScreen data={view} onDone={() => { setRevealing(true); setTimeout(() => { setRevealing(false); setShowCode(false) }, 2200) }} onCancel={() => setShowCode(false)} />
@@ -2929,6 +2953,13 @@ function PhoneEditorContent() {
           {screen !== 'lock' && screen !== 'home' && <LetterPreviewCtx.Provider value={true}><PhotoShareCtx.Provider value={photoShareHref}><AppView key={screen} app={screen} data={view} onBack={() => { const prev = navHist.current.pop(); if (prev) { setScreen(prev); return } if (lockReturn.current !== null) { setEdReopen(lockReturn.current || null); lockReturn.current = null; setScreen('lock'); return } setScreen('home') }} onNavigate={a => { navHist.current.push(screen as PhoneAppId); setScreen(a) }} renderRsvp={renderRsvpPreview} /></PhotoShareCtx.Provider></LetterPreviewCtx.Provider>}
         </>}
         {ddayPreview && view.ddayPopup?.enabled && <DdayPhonePopup data={view} preview onClose={() => setDdayPreview(false)} />}
+      </div>
+      {barred && (
+        <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: PHONE_H - deviceH - barTop, background: '#F6F6F6', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <div style={{ width: '100%', height: 44, display: 'flex', alignItems: 'center', justifyContent: 'space-around', color: '#9A9A9A', fontSize: 20 }}><span>←</span><span>→</span><span>↻</span><span>⇪</span></div>
+          <span style={{ marginTop: 'auto', marginBottom: 9, width: 134, height: 5, borderRadius: 3, background: '#1C1A18' }} />
+        </div>
+      )}
       </div>
     </div>
   )
@@ -3056,6 +3087,11 @@ function PhoneEditorContent() {
       </div>
       {/* 확대 · 안내 · 첫 안내 — 폰 칸 위에 고정 (확대해서 넘겨도 제자리) */}
       {decoOn && !decoSheet && zoom <= 1 && <div className="absolute bottom-1 left-0 right-0 pointer-events-none"><p className="text-[11.5px] text-center pointer-events-none" style={{ color: 'var(--ed-text-faint)' }}>바꾸고 싶은 곳을 눌러 보세요</p></div>}
+      {decoOn && !decoSheet && (
+        <div className="absolute left-3 bottom-7 z-20 inline-flex p-0.5 rounded-full border bg-white text-[12px] shadow-sm" style={{ borderColor: 'var(--ed-border)' }}>
+          {deviceBtns('h-8 px-2.5')}
+        </div>
+      )}
       {decoOn && !decoSheet && <div className="absolute right-3 bottom-7 z-20"><div className="flex items-center gap-0.5 p-0.5 rounded-full bg-white border shadow-sm" style={{ borderColor: 'var(--ed-border)' }}>
           <button type="button" aria-label="축소" disabled={zoom <= 1} onClick={() => zoomBy(-0.25)} className="w-8 h-8 rounded-full flex items-center justify-center disabled:opacity-30" style={{ color: 'var(--ed-text)' }}><ZoomOut size={16} aria-hidden /></button>
           <button type="button" aria-label="맞춤 크기" onClick={() => setZoom(1)} className="min-w-[44px] h-8 px-1 text-[12px] font-semibold tabular-nums" style={{ color: 'var(--ed-text-muted)' }}>{Math.round(zoom * 100)}%</button>
@@ -3440,11 +3476,13 @@ function PhoneEditorContent() {
         <main className={`lg:flex-1 flex flex-col items-center justify-start max-lg:shrink-0 max-lg:overflow-y-auto max-lg:overflow-x-hidden max-lg:pt-2 max-lg:pb-6 ${zoom > 1 ? 'lg:justify-start lg:overflow-auto lg:pt-6 lg:pb-10' : 'lg:justify-center'} lg:h-[calc(100vh-56px)] order-1 lg:order-2 relative`}
           style={mob ? { height: mobPreviewH } : undefined}>
           {/* 편집(누르면 그 위젯 설정) ↔ 미리보기(하객처럼 누르면 화면 열림) */}
-          <div className="mb-2 lg:mb-[22px] inline-flex p-1 rounded-full border bg-white text-[13px] shadow-sm max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:shrink-0" style={{ borderColor: 'var(--ed-border)' }}>
+          <div className="mb-2 lg:mb-[22px] flex flex-wrap items-center justify-center gap-2 max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:shrink-0">
+          <div className="inline-flex p-1 rounded-full border bg-white text-[13px] shadow-sm" style={{ borderColor: 'var(--ed-border)' }}>
             {([[false, '편집', Pencil], [true, '미리보기', Play]] as const).map(([v, l, Ic]) => (
               <button key={l} type="button" onClick={() => { if (preview !== v) { setPreview(v); setPreviewStart('lock'); setPreviewKey(k => k + 1); setSelectedId(null) } }}
                 className="h-8 px-4 rounded-full font-medium transition-colors inline-flex items-center gap-1.5" style={preview === v ? { background: 'var(--ed-accent)', color: '#F5F0ED' } : { color: 'var(--ed-text-muted)' }}><Ic size={14} aria-hidden />{l}</button>
             ))}
+          </div>
           </div>
           {!mob && <div className="absolute right-5 top-5 z-20"><div className="flex items-center gap-0.5 p-0.5 rounded-full bg-white border shadow-sm" style={{ borderColor: 'var(--ed-border)' }}>
             <button type="button" aria-label="축소" disabled={zoom <= 1} onClick={() => zoomBy(-0.25)} className="w-8 h-8 rounded-full flex items-center justify-center disabled:opacity-30" style={{ color: 'var(--ed-text)' }}><ZoomOut size={16} aria-hidden /></button>
@@ -3452,6 +3490,10 @@ function PhoneEditorContent() {
             <button type="button" aria-label="확대" disabled={zoom >= 2.5} onClick={() => zoomBy(0.25)} className="w-8 h-8 rounded-full flex items-center justify-center disabled:opacity-30" style={{ color: 'var(--ed-text)' }}><ZoomIn size={16} aria-hidden /></button>
           </div></div>}
           {canvas}
+          {/* 폰 높이 — 카톡 · 기본 · 전체 (하객 폰마다 화면 높이가 달라서) · 폰 아래, 올리면 한 줄 설명 */}
+          <div className="mt-4 inline-flex p-1 rounded-full border bg-white text-[12px] shadow-sm" style={{ borderColor: 'var(--ed-border)' }}>
+            {deviceBtns('h-7 px-3')}
+          </div>
           {!mob && <div className="mt-3">{!preview && <p className="text-[11.5px] text-center pointer-events-none" style={{ color: 'var(--ed-text-faint)' }}>바꾸고 싶은 곳을 클릭해 보세요</p>}</div>}
           {canvasOverlays}
         </main>

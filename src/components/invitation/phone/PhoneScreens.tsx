@@ -127,6 +127,40 @@ export function PhoneIcon({ name, color, size = 26, stroke = 1.5 }: { name: stri
 }
 
 /* ───────── 사진 ───────── */
+/** 사진 원래 크기 (한 번 잰 건 기억) */
+const natSizeCache = new Map<string, { w: number; h: number }>()
+function useNaturalSize(src: string | undefined) {
+  const [size, setSize] = useState<{ w: number; h: number } | null>(() => (src ? natSizeCache.get(src) ?? null : null))
+  useEffect(() => {
+    if (!src) return
+    const hit = natSizeCache.get(src)
+    if (hit) { setSize(hit); return }
+    const im = new Image()
+    im.onload = () => { const v = { w: im.naturalWidth, h: im.naturalHeight }; natSizeCache.set(src, v); setSize(v) }
+    im.src = src
+    return () => { im.onload = null }
+  }, [src])
+  return size
+}
+/**
+ * 짧은 화면에서 사진을 '줄여' 보여 주는 자르기 영역 — 에디터(390×844)에서 보이던 세로 범위를 그대로 담고, 모자란 폭은 사진 양옆에서 더 가져옴
+ * 양옆이 모자라면 담을 수 있는 만큼만 (그때 세로는 가운데 기준으로 조금 잘림). keep: 에디터 세로 범위 중 실제로 담긴 비율 (1 이면 전부)
+ */
+function fitCropForHeight(crop: PhoneImageSettings | undefined, nat: { w: number; h: number }, H: number): { crop: PhoneImageSettings; keep: number } {
+  const A0 = PHONE_W / PHONE_H, A = PHONE_W / H, imgA = nat.w / nat.h
+  let cx: number, cy: number, cw: number, ch: number
+  if (crop && crop.cropWidth && crop.cropHeight) ({ cropX: cx = 0, cropY: cy = 0, cropWidth: cw, cropHeight: ch } = { cropX: crop.cropX ?? 0, cropY: crop.cropY ?? 0, cropWidth: crop.cropWidth, cropHeight: crop.cropHeight })
+  else if (imgA > A0) { ch = 1; cw = A0 / imgA; cx = (1 - cw) / 2; cy = 0 }
+  else { cw = 1; ch = imgA / A0; cx = 0; cy = (1 - ch) / 2 }
+  const wantW = (ch * nat.h * A) / nat.w
+  if (wantW <= 1) {
+    const nx = Math.min(1 - wantW, Math.max(0, cx + (cw - wantW) / 2))
+    return { crop: { cropX: nx, cropY: cy, cropWidth: wantW, cropHeight: ch }, keep: 1 }
+  }
+  const nh = nat.w / A / nat.h
+  return { crop: { cropX: 0, cropY: Math.max(0, cy + (ch - nh) / 2), cropWidth: 1, cropHeight: nh }, keep: nh / ch }
+}
+
 /** 올린 사진의 작은 판(600px) 주소 — 업로드 때 _web / _hqweb 옆에 _thumb 이 함께 저장됨 (그 밖의 주소는 null) */
 const thumbOf = (src: string) => (/_(hq)?web\.webp(\?.*)?$/.test(src) ? src.replace(/_(hq)?web\.webp/, '_thumb.webp') : null)
 /** 작은 칸 사진 — 작은 판을 보이는 칸부터 받아 옴 (작은 판이 없으면 원래 사진으로) */
@@ -1420,7 +1454,7 @@ function FolderWidget({ data, apps: raw, label, size, t, ch, editing, onOpenApp,
 export const ReturnCtx = createContext<{ startOpen: string | null; go: (a: PhoneAppId, key: string) => void } | null>(null)
 
 /* ───────── 검색창 — 누르면 검색 화면, 신랑·신부가 정한 검색어를 눌러 그 화면으로 ───────── */
-function SearchWidget({ data, size, variant, hint, items: raw, rotate = true, t, editing, onOpenApp, navKey = 'lock-search', pill }: { /** 홈 하단 바 위 작은 '검색' 버튼 모양 */ pill?: { bg: CSSProperties; ink: string }; navKey?: string; data: PhoneData; size: WidgetSize; variant: number; hint?: string; items?: PhoneSearchItem[]; rotate?: boolean; t: PhoneTheme; editing: boolean; onOpenApp?: (a: PhoneAppId) => void }) {
+function SearchWidget({ data, size, variant, hint, items: raw, rotate = true, t, editing, onOpenApp, navKey = 'lock-search', pill, barH }: { /** 홈 하단 바 위 작은 '검색' 버튼 모양 */ pill?: { bg: CSSProperties; ink: string }; /** 검색창 높이 (잠금화면 — 짧은 화면에서 비율 맞춤) */ barH?: number; navKey?: string; data: PhoneData; size: WidgetSize; variant: number; hint?: string; items?: PhoneSearchItem[]; rotate?: boolean; t: PhoneTheme; editing: boolean; onOpenApp?: (a: PhoneAppId) => void }) {
   const nav = useContext(ReturnCtx)
   const [open, setOpen] = useState(() => !editing && nav?.startOpen === navKey)
   const [q, setQ] = useState('')
@@ -1458,7 +1492,7 @@ function SearchWidget({ data, size, variant, hint, items: raw, rotate = true, t,
       ) : (
       <button type="button" onClick={() => { if (!editing) { setQ(''); setOpen(true) } }} aria-label="검색"
         style={{ width: '100%', height: '100%', border: 0, padding: 0, background: 'transparent', display: 'flex', alignItems: 'center', cursor: editing ? 'inherit' : 'pointer', font: 'inherit' }}>
-        <span style={{ ...(glassy ? { backdropFilter: 'blur(18px) saturate(1.4)', WebkitBackdropFilter: 'blur(18px) saturate(1.4)' } : null), width: '100%', height: size === 'H' ? 46 : 52, borderRadius: 999, background: glassy ? 'rgba(255,255,255,0.2)' : outline ? (t.card === 'transparent' ? 'rgba(255,255,255,0.6)' : '#FFFFFF') : dark ? '#111111' : t.card === 'transparent' ? 'rgba(255,255,255,0.75)' : t.card, boxShadow: glassy ? 'inset 0 1px 0.5px rgba(255,255,255,0.45), inset 0 0 0 1px rgba(255,255,255,0.22)' : outline ? `inset 0 0 0 2px ${t.cardInk}` : dark ? '0 4px 14px rgba(0,0,0,0.18)' : `inset 0 0 0 1px ${t.cardBorder}`, color: ink, display: 'flex', alignItems: 'center', gap: 10, padding: size === 'H' ? '0 14px 0 18px' : '0 18px 0 22px', boxSizing: 'border-box' }}>
+        <span style={{ ...(glassy ? { backdropFilter: 'blur(18px) saturate(1.4)', WebkitBackdropFilter: 'blur(18px) saturate(1.4)' } : null), width: '100%', height: barH ?? (size === 'H' ? 46 : 52), borderRadius: 999, background: glassy ? 'rgba(255,255,255,0.2)' : outline ? (t.card === 'transparent' ? 'rgba(255,255,255,0.6)' : '#FFFFFF') : dark ? '#111111' : t.card === 'transparent' ? 'rgba(255,255,255,0.75)' : t.card, boxShadow: glassy ? 'inset 0 1px 0.5px rgba(255,255,255,0.45), inset 0 0 0 1px rgba(255,255,255,0.22)' : outline ? `inset 0 0 0 2px ${t.cardInk}` : dark ? '0 4px 14px rgba(0,0,0,0.18)' : `inset 0 0 0 1px ${t.cardBorder}`, color: ink, display: 'flex', alignItems: 'center', gap: 10, padding: size === 'H' ? '0 14px 0 18px' : '0 18px 0 22px', boxSizing: 'border-box' }}>
           <span style={{ flex: 1, minWidth: 0, height: '1.4em', overflow: 'hidden', position: 'relative', fontSize: size === 'H' ? 13 : 14.5, lineHeight: 1.4, color: sub, textAlign: 'left' }}>
             <style>{'@keyframes pfHintUp { from { opacity: 0; transform: translateY(70%); } to { opacity: 1; transform: none; } }'}</style>
             <span key={ci} style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', animation: cycle.length > 1 ? 'pfHintUp 0.45s cubic-bezier(0.32, 0.72, 0, 1)' : undefined }}>{shownHint}</span>
@@ -1882,11 +1916,11 @@ function VenueWidget({ data, size, variant, t, card, onOpen, editing }: { data: 
 }
 
 /* ───────── 화면 바탕 ───────── */
-function Backdrop({ data, t, dim, home }: { data: PhoneData; t: PhoneTheme; dim: number; home?: boolean }) {
+function Backdrop({ data, t, dim, home, fit }: { data: PhoneData; t: PhoneTheme; dim: number; home?: boolean; /** 짧은 화면 — 사진을 줄여 에디터 세로 범위를 담는 자르기 영역 */ fit?: PhoneImageSettings }) {
   // 홈 — 홈 바탕 사진(커스텀 · 글래스 공용), 없으면 대표 사진
   const own = home && !!data.phone.homeImage
   const wp = own ? data.phone.homeImage : data.phone.wallpaper
-  const crop = own ? data.phone.homeImageCrop : data.phone.wallpaperCrop
+  const crop = fit || (own ? data.phone.homeImageCrop : data.phone.wallpaperCrop)
   return (
     <>
       <div style={{ position: 'absolute', inset: 0, background: wp ? '#6E6861' : `linear-gradient(160deg, ${t.bg}, #8A8278)` }}>
@@ -1998,9 +2032,31 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
     const r = rootRef.current, c = cardRef.current
     if (!r || !c) return
     // 알림이 내려갈 수 있는 끝 — 검색창이 있으면 그 바로 위(10px)까지, 없으면 아래 밀어서 열기 줄 바로 위까지
-    const fit = () => setNoticeMaxTop(r.offsetHeight - (raw.phone.lockSearch ? 166 + Math.max(0, raw.phone.lockSearchY || 0) : 96) - c.offsetHeight)
+    const fit = () => setNoticeMaxTop(PHONE_H - (raw.phone.lockSearch ? 166 + Math.max(0, raw.phone.lockSearchY || 0) : 96) - c.offsetHeight)
     const ro = new ResizeObserver(fit)
     ro.observe(r); ro.observe(c); fit()
+    return () => ro.disconnect()
+  })
+  // 글자 묶음 — 위 묶음(시계 · 이름 · 날짜, 시계 가까이 올린 알림 · 검색창) / 아래 묶음(바닥 근처 알림 · 검색창)
+  // 각 묶음의 위 · 아래 끝 — 844 무대 안 자리 (무대를 옮겨도 변하지 않는 값)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const stageBRef = useRef<HTMLDivElement>(null)
+  const [grp, setGrp] = useState<{ top: number; bottom: number; bTop: number | null; bBottom: number | null } | null>(null)
+  useEffect(() => {
+    const st = stageRef.current, sb = stageBRef.current
+    if (!st) return
+    const ext = (root: HTMLElement | null) => {
+      const els = root ? Array.from(root.querySelectorAll<HTMLElement>('[data-ed]')) : []
+      return els.length ? { top: Math.min(...els.map(e => e.offsetTop)), bottom: Math.max(...els.map(e => e.offsetTop + e.offsetHeight)) } : null
+    }
+    const fit = () => {
+      const a = ext(st), b = ext(sb)
+      if (!a) return
+      const next = { top: a.top, bottom: a.bottom, bTop: b ? b.top : null, bBottom: b ? b.bottom : null }
+      setGrp(g => (g && g.top === next.top && g.bottom === next.bottom && g.bTop === next.bTop && g.bBottom === next.bBottom ? g : next))
+    }
+    const ro = new ResizeObserver(fit)
+    st.querySelectorAll('[data-ed]').forEach(e => ro.observe(e)); sb?.querySelectorAll('[data-ed]').forEach(e => ro.observe(e)); fit()
     return () => ro.disconnect()
   })
   const wp = weddingParts(data)
@@ -2018,11 +2074,80 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
   const dy = lc.y || 0
   const sz = lc.size || 1
   const al = lc.align || 'center'
-  // 짧은 화면(카카오톡 등 위아래 바가 큰 브라우저) — 사진 자리를 지키도록 시계 묶음을 위로 올리고 살짝 줄임
+  // 화면 높이가 에디터(844)와 다를 때 — 글자 묶음은 에디터 모습 그대로(간격 · 크기 유지) 한 덩어리로, 자리만 사진을 따라감
   const shortBy = Math.max(0, PHONE_H - rootH)
-  const shortScale = 1 - Math.min(0.22, shortBy / 900)
-  const block = (top: number): CSSProperties => ({ position: 'absolute', left: al === 'center' ? 0 : 28, right: al === 'center' ? 0 : 28, top: shortBy ? Math.max(52, top + dy - shortBy * 0.45) : top + dy, zIndex: 2,
-    ...(shortBy ? { transform: `scale(${shortScale})`, transformOrigin: al === 'left' ? '0 0' : al === 'right' ? '100% 0' : '50% 0' } : {}), pointerEvents: 'none', display: 'flex', flexDirection: 'column', alignItems: al === 'left' ? 'flex-start' : al === 'right' ? 'flex-end' : 'center', textAlign: al })
+  const tallBy = Math.max(0, rootH - PHONE_H)
+  const block = (top: number): CSSProperties => ({ position: 'absolute', left: al === 'center' ? 0 : 28, right: al === 'center' ? 0 : 28, top: top + dy, zIndex: 2,
+    pointerEvents: 'none', display: 'flex', flexDirection: 'column', alignItems: al === 'left' ? 'flex-start' : al === 'right' ? 'flex-end' : 'center', textAlign: al })
+  /**
+   * 글자 묶음 무대(844 높이) — 에디터 모습 그대로 두고 화면 높이에 맞춰 자리만 옮김
+   * 위 묶음: 사진형 · 바탕색형은 짧으면 사진처럼 위아래가 반씩 잘린 만큼 위로, 길면 사진이 커지는 만큼 묶음 가운데를 따라 아래로
+   *          포스터형은 짧으면 아래 사진이 올라온 만큼(0.4) 위로, 길면 그대로
+   * 아래 묶음: 실제 폰처럼 늘 바닥(밀어서 열기 위)에서 같은 간격
+   * 안전 범위: 위 52, 아래는 아래 묶음(없으면 밀어서 열기) 위 — 넘치면 자리로 맞추고, 그래도 모자라면 위 묶음만 같은 비율로 줄임
+   */
+  const stageBase: CSSProperties = { position: 'absolute', left: 0, right: 0, top: 0, height: PHONE_H, zIndex: 4, pointerEvents: 'none' }
+  /**
+   * 줄일 때 좌우 — 꽉 채우지도, 그대로 줄이지도 않고 그 사이 (무대 폭을 75% 만큼만 넓혀 줄임)
+   * 카톡(664)에서 좌우 여백 약 28 (에디터 22 · 꽉 채우면 17 · 그대로 줄이면 55)
+   */
+  const wide = (sc: number): CSSProperties => {
+    if (sc >= 1) return {}
+    const w = PHONE_W * (1 + (1 / sc - 1) * 0.75)
+    return { left: -(w - PHONE_W) / 2, right: 'auto', width: w }
+  }
+  // 짧은 화면(카톡으로 열 때 등) — 사진은 그대로인데 화면만 짧아 글자가 얼굴을 가리기 쉬움 → 묶음을 살짝 줄임 (664 에서 약 86%)
+  const shrink = shortBy ? 1 - Math.min(0.14, shortBy / 1300) : 1
+  // 아래 묶음(바닥 근처 알림 · 검색창)과 아래 버튼 줄 — 위 묶음과 같은 비율로 줄여 바닥에 붙임 (좌우는 꽉 차게 · 왼쪽 줄이 그대로 맞음)
+  const bottomStage = (z: number): CSSProperties => rootH === PHONE_H ? stageBase
+    : { ...stageBase, transform: `translateY(${rootH - PHONE_H}px)${z < 1 ? ` scale(${z.toFixed(3)})` : ''}`, transformOrigin: `50% ${PHONE_H}px` }
+  /**
+   * 사진형 · 짧은 화면 — 사진을 줄여(양옆을 더 보여 주며) 에디터 세로 범위를 담고, 글자 묶음도 같은 비율로 줄여 같은 자리에
+   * 사진의 에디터 좌표 y → 화면 y' = (y − off) × z  (z: 줄어든 비율, off: 양옆이 모자라 세로가 조금 잘린 만큼)
+   */
+  const isPhotoStyle = style !== 'poster' && !!data.phone.wallpaper
+  const wpNat = useNaturalSize(isPhotoStyle ? data.phone.wallpaper : undefined)
+  const photoFit = shortBy && isPhotoStyle && wpNat ? fitCropForHeight(data.phone.wallpaperCrop, wpNat, rootH) : null
+  const photoMap = photoFit ? { z: rootH / (PHONE_H * photoFit.keep), off: (PHONE_H * (1 - photoFit.keep)) / 2 } : null
+  // 아래(바닥 근처 알림 · 검색창 · 밀어서 열기 줄) — 에디터 비율 그대로 살짝만 줄임: 좌우 여백이 위 묶음과 같은 약 28 이 되는 만큼 (664 에서 약 96%)
+  const zTop = photoMap ? photoMap.z : shrink
+  const zBottom = zTop < 1 ? (PHONE_W / 2 - (22 + (1 - zTop) * 30)) / (PHONE_W / 2 - 22) : 1
+  /** 사진을 따라 줄인 무대 — 위 52 · 아래(밀어서 열기 위) 범위 안으로만 밀어 넣음 */
+  const mappedStage = (top: number, bottom: number, lower: boolean): CSSProperties => {
+    const { z, off } = photoMap!
+    let dy = 0
+    const y0 = (top - off) * z, y1 = (bottom - off) * z
+    if (lower && y1 > rootH - 100) dy = rootH - 100 - y1
+    if (!lower) {
+      // 아래 묶음 위로만 (아래 묶음은 줄이지 않고 바닥에 붙어 있음)
+      const floor = rootH - (PHONE_H - (grp?.bTop != null ? grp.bTop : PHONE_H - 104)) * zBottom - 12
+      if (y1 > floor) dy = floor - y1
+      if (y0 + dy < 52) dy = 52 - y0
+    }
+    return { ...stageBase, ...wide(z), transform: `translateY(${(-off * z + dy).toFixed(1)}px) scale(${z.toFixed(3)})`, transformOrigin: '50% 0' }
+  }
+  const stageStyle = (kind: 'photo' | 'plain' | 'poster'): CSSProperties => {
+    if (kind === 'photo' && photoMap && grp) return mappedStage(grp.top, grp.bottom, false)
+    if (!shortBy && !tallBy) return stageBase
+    let t = 0
+    if (kind === 'poster') t = -shortBy * 0.4
+    else if (shortBy) t = -shortBy / 2
+    else if (grp && kind === 'photo') t = ((grp.top + grp.bottom) / 2) * (rootH / PHONE_H - 1)
+    if (!grp) return { ...stageBase, ...wide(shrink), transform: `translateY(${t}px)${shrink < 1 ? ` scale(${shrink.toFixed(3)})` : ''}`, transformOrigin: '50% 0' }
+    const h = grp.bottom - grp.top
+    const minTop = 52
+    // 아래 묶음 위 끝 (같은 비율로 줄인 뒤 실제 자리) — 없으면 밀어서 열기 위
+    const bTopReal = rootH - (PHONE_H - (grp.bTop != null ? grp.bTop : PHONE_H - 104)) * zBottom
+    const maxBottom = bTopReal - 12
+    let sc = shrink
+    if (grp.top + t < minTop) t = minTop - grp.top
+    if (grp.top + t + h * sc > maxBottom) t = maxBottom - grp.top - h * sc
+    if (grp.top + t < minTop) { t = minTop - grp.top; sc = Math.max(0.6, (maxBottom - minTop) / h) }
+    return { ...stageBase, ...wide(sc), transform: `translateY(${t.toFixed(1)}px)${sc < 1 ? ` scale(${sc.toFixed(3)})` : ''}`, transformOrigin: `50% ${grp.top}px` }
+  }
+  // 알림 · 검색창이 위 묶음인지 (에디터 화면 위쪽 절반에 있으면 시계와 한 묶음)
+  const searchTopY = PHONE_H - (104 + Math.max(0, data.phone.lockSearchY || 0)) - 52
+  const searchUp = searchTopY < PHONE_H / 2
   const cap = (want: number, maxW: number) => clockCap(data, want * sz, Math.min(al === 'center' ? 350 : 334, maxW * Math.max(1, sz)))
   const ny = data.phone.lockNoticeY || 0
   const vv = data.wedding.venue
@@ -2060,7 +2185,7 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
 
   /** 알림 — 디자인 3가지 (알림 카드 · 메시지 · 편지). mode = 바탕이 사진 / 밝은 색 / 어두운 색 */
   const noticeEl = (mode: 'photo' | 'light' | 'dark', pos: CSSProperties) => (
-    <div ref={cardRef} data-ed="notice" style={{ position: 'absolute', left: 0, right: 0, zIndex: 1, ...pos }}>{noticeInner(mode)}</div>
+    <div ref={cardRef} data-ed="notice" style={{ position: 'absolute', left: 0, right: 0, zIndex: 1, pointerEvents: 'auto', ...pos }}>{noticeInner(mode)}</div>
   )
   const noticeInner = (mode: 'photo' | 'light' | 'dark') => {
     const ns = data.phone.lockNoticeStyle || 'card'
@@ -2195,17 +2320,24 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
   // 아래 줄 — 왼쪽 음악 · 가운데 '밀어서 청첩장 열기' · 오른쪽 카메라(하객 사진 공유). 폰 잠금화면처럼 한 줄에 높이를 맞춤
   const circle = (onDark: boolean): CSSProperties => ({ width: 50, height: 50, borderRadius: '50%', border: 0, padding: 0, flexShrink: 0, background: onDark ? 'rgba(0,0,0,0.28)' : 'rgba(0,0,0,0.06)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' })
   const hasSong = music ? !!music.has : !!(data.bgm?.enabled && data.bgm.url)
+  // 묶음을 줄였을 때 검색창만 좌우를 조금 더 비움 — 높이가 줄어든 만큼 너무 길쭉해 보이지 않게 (화면에서 22 → 664 에서 약 35)
+  // 화면 전체가 같이 줄어드는 비율 (사진형은 사진을 줄인 비율, 나머지는 짧은 만큼)
+  const zNow = photoMap ? photoMap.z : shrink
+  const searchInset = 22
+  // 검색창 높이 — 줄일 때 좌우를 덜 줄이므로(무대를 넓힘) 높이도 그만큼 키워 에디터와 같은 비율(가로 : 세로 ≈ 6.6 : 1)로
+  const stageW = (z: number) => (z < 1 ? PHONE_W * (1 + (1 / z - 1) * 0.75) : PHONE_W)
+  const searchH = searchUp ? 52 * (stageW(zTop) - 44) / (PHONE_W - 44) : 52
+  /** 검색창 — 추천 검색어가 번갈아 보이고, 고르면 잠금이 풀리며 그 화면으로 (위치 · 모양은 사용자가) · 글자 묶음 무대 안 */
+  const searchEl = (onDark: boolean) => data.phone.lockSearch ? (
+    <div data-ed="search" style={{ position: 'absolute', left: searchInset, right: searchInset, bottom: 104 + Math.max(0, data.phone.lockSearchY || 0), height: searchH, zIndex: 6, pointerEvents: 'auto' }} onClick={e => e.stopPropagation()}>
+      <SearchWidget data={data} size="W" variant={data.phone.lockSearchStyle ?? (onDark ? 3 : 0)} hint={data.phone.lockSearchHint} items={data.phone.lockSearches} t={t} editing={!onOpenApp} onOpenApp={onOpenApp} barH={searchH} />
+    </div>
+  ) : null
   const bottomBar = (onDark: boolean, bar: string) => {
     const ink = onDark ? '#FFFFFF' : '#2A2A2A'
     return (
-      <>
-      {data.phone.lockSearch && (
-        // 검색창 — 추천 검색어가 번갈아 보이고, 고르면 잠금이 풀리며 그 화면으로 (위치 · 모양은 사용자가)
-        <div data-ed="search" style={{ position: 'absolute', left: 22, right: 22, bottom: 104 + Math.max(0, data.phone.lockSearchY || 0), height: 52, zIndex: 6 }} onClick={e => e.stopPropagation()}>
-          <SearchWidget data={data} size="W" variant={data.phone.lockSearchStyle ?? (onDark ? 3 : 0)} hint={data.phone.lockSearchHint} items={data.phone.lockSearches} t={t} editing={!onOpenApp} onOpenApp={onOpenApp} />
-        </div>
-      )}
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 3 }}>
+      <div style={{ ...bottomStage(zBottom), zIndex: 3 }}>
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 3, pointerEvents: 'auto' }}>
         <style>{'@keyframes pfShine { from { background-position: 100% 0; } to { background-position: -100% 0; } } @media (prefers-reduced-motion: reduce) { .pf-shine { animation: none !important; } }'}</style>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 22px', height: 50 }}>
           {hasSong
@@ -2224,18 +2356,29 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
         </div>
         <div style={{ display: 'flex', justifyContent: 'center', padding: '22px 0 9px' }}>{homeBar(bar)}</div>
       </div>
-      </>
+      </div>
     )
   }
+  // 바탕색형 알림 — 검색창 바로 위 (검색창을 시계 쪽으로 올렸으면 알림도 위 묶음)
+  const plainNoticeUp = !!data.phone.lockSearch && searchUp
+  const plainNotice = data.phone.lockNoticeShow !== false ? noticeEl(dark ? 'dark' : 'light', { bottom: 128 + (data.phone.lockSearch ? 64 + Math.max(0, data.phone.lockSearchY || 0) : 0), transform: ny ? `translateY(${Math.min(ny, 18)}px)` : undefined }) : null
   if (style !== 'poster' && !data.phone.wallpaper) return (
     <div ref={rootRef} data-ed="lockbg" style={{ position: 'absolute', inset: 0, fontFamily: t.body, overflow: 'hidden' }}>
       <div style={{ position: 'absolute', inset: 0, background: bgColor, ...(t.pattern === 'grid' && !dark ? { backgroundImage: 'linear-gradient(rgba(0,0,0,0.075) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.075) 1px, transparent 1px)', backgroundSize: '22px 22px' } : null) }} />
-      <div data-ed="clock" style={block(96)}>
-        <span style={{ fontSize: 20, fontWeight: 500, color: tc || ink.date }}>{caption || dateEn}</span>
-        <span style={{ ...numCss(data, cap(80, 258)), color: cc || ink.clock, marginTop: 10 }}><RollClock to={clock} /></span>
-        {below(dark ? '#FFFFFF' : '#3A3A3A', ink.info, 18)}
+      {/* 글자 묶음 무대 — 에디터(844) 모습 그대로, 화면 높이에 맞춰 자리만 옮김 */}
+      <div ref={stageRef} style={stageStyle('plain')}>
+        <div data-ed="clock" style={block(96)}>
+          <span style={{ fontSize: 20, fontWeight: 500, color: tc || ink.date }}>{caption || dateEn}</span>
+          <span style={{ ...numCss(data, cap(80, 258)), color: cc || ink.clock, marginTop: 10 }}><RollClock to={clock} /></span>
+          {below(dark ? '#FFFFFF' : '#3A3A3A', ink.info, 18)}
+        </div>
+        {plainNoticeUp && plainNotice}
+        {searchUp && searchEl(dark)}
       </div>
-      {data.phone.lockNoticeShow !== false && noticeEl(dark ? 'dark' : 'light', { bottom: 128 + (data.phone.lockSearch ? 64 + Math.max(0, data.phone.lockSearchY || 0) : 0), transform: ny ? `translateY(${Math.min(ny, 18)}px)` : undefined })}
+      <div ref={stageBRef} style={bottomStage(zBottom)}>
+        {!plainNoticeUp && plainNotice}
+        {!searchUp && searchEl(dark)}
+      </div>
       {bottomBar(dark, ink.bar)}
     </div>
   )
@@ -2246,15 +2389,22 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
     return (
       <div ref={rootRef} data-ed="lockbg" style={{ position: 'absolute', inset: 0, color: '#2A2A2A', fontFamily: t.body, overflow: 'hidden' }}>
         {data.phone.lockBg && !dark ? <div style={{ position: 'absolute', inset: 0, background: data.phone.lockBg }} /> : <LightBg t={t} />}
-        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.max(220, (data.phone.posterH ?? POSTER_PHOTO_H) - shortBy * 0.6), WebkitMaskImage: (data.phone.posterFade ?? 38) > 0 ? `linear-gradient(180deg, transparent 0%, #000 ${data.phone.posterFade ?? 38}%)` : undefined, maskImage: (data.phone.posterFade ?? 38) > 0 ? `linear-gradient(180deg, transparent 0%, #000 ${data.phone.posterFade ?? 38}%)` : undefined }}>
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.max(220, (data.phone.posterH ?? POSTER_PHOTO_H) - shortBy * 0.6 + tallBy), WebkitMaskImage: (data.phone.posterFade ?? 38) > 0 ? `linear-gradient(180deg, transparent 0%, #000 ${data.phone.posterFade ?? 38}%)` : undefined, maskImage: (data.phone.posterFade ?? 38) > 0 ? `linear-gradient(180deg, transparent 0%, #000 ${data.phone.posterFade ?? 38}%)` : undefined }}>
           <Photo src={coverOf(data)} crop={data.phone.wallpaper ? data.phone.wallpaperCrop : undefined} mono={!!data.phone.photoMono} />
         </div>
+        {/* 글자 묶음 무대 — 에디터(844) 모습 그대로 */}
+        <div ref={stageRef} style={stageStyle('poster')}>
         <div data-ed="clock" style={block(tall ? 88 : 100)}>
           <span style={{ fontSize: 20, fontWeight: 500, color: tc || '#3A3A3A' }}>{caption || dateEn}</span>
           <span style={{ ...numCss(data, tall ? cap(136, 262) : cap(84, 258)), color: cc || '#A0A0A0', marginTop: tall ? 4 : 10, letterSpacing: tall ? '-0.03em' : nf.letterSpacing }}><RollClock to={clock} /></span>
           {below('#3A3A3A', '#6A6A6A', tall ? 14 : 18)}
         </div>
-        {data.phone.lockNoticeShow === true && noticeEl('photo', { bottom: 128, transform: ny ? `translateY(${Math.min(ny, 18)}px)` : undefined })}
+        {searchUp && searchEl(true)}
+        </div>
+        <div ref={stageBRef} style={bottomStage(zBottom)}>
+          {data.phone.lockNoticeShow === true && noticeEl('photo', { bottom: 128, transform: ny ? `translateY(${Math.min(ny, 18)}px)` : undefined })}
+          {!searchUp && searchEl(true)}
+        </div>
         {bottomBar(true, 'rgba(255,255,255,0.9)')}
       </div>
     )
@@ -2262,17 +2412,29 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
 
   // photo — 배경화면 사진 위 흰 글씨
   const shadow = '0 1px 12px rgba(0,0,0,0.25)'
+  // 사진형 알림 — 에디터 화면 위쪽 절반에 있으면 시계와 한 묶음
+  const photoNoticeTop = Math.max(120, Math.min(318 + ny, noticeMaxTop))
+  const photoNoticeUp = photoNoticeTop < PHONE_H / 2
+  const photoNotice = data.phone.lockNoticeShow !== false ? noticeEl('photo', { top: photoNoticeTop }) : null
   return (
     <div ref={rootRef} data-ed="lockbg" style={{ position: 'absolute', inset: 0, color: '#FFFFFF', fontFamily: t.body }}>
-      <Backdrop data={data} t={t} dim={0.16} />
+      <Backdrop data={data} t={t} dim={0.16} fit={photoFit?.crop} />
       {/* 위쪽 어둡게 — 시계 글자가 사진 위에서 잘 보이게 (에디터에서 조절, 0 이면 없음) */}
       {(data.phone.lockTopShade ?? 28) > 0 && <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 320, background: `linear-gradient(rgba(0,0,0,${(data.phone.lockTopShade ?? 28) / 100}), rgba(0,0,0,0))` }} />}
-      <div data-ed="clock" style={{ ...block(84), textShadow: shadow }}>
-        <span style={{ fontSize: 20, fontWeight: 500, color: tc }}>{caption || dateKo}</span>
-        <span style={{ ...numCss(data, cap(76, 258)), marginTop: 10, color: cc }}><RollClock to={clock} /></span>
-        {below('#FFFFFF', 'rgba(255,255,255,0.92)', 14)}
+      {/* 글자 묶음 무대 — 에디터(844) 모습 그대로, 사진을 따라 자리만 옮김 */}
+      <div ref={stageRef} style={stageStyle('photo')}>
+        <div data-ed="clock" style={{ ...block(84), textShadow: shadow }}>
+          <span style={{ fontSize: 20, fontWeight: 500, color: tc }}>{caption || dateKo}</span>
+          <span style={{ ...numCss(data, cap(76, 258)), marginTop: 10, color: cc }}><RollClock to={clock} /></span>
+          {below('#FFFFFF', 'rgba(255,255,255,0.92)', 14)}
+        </div>
+        {photoNoticeUp && photoNotice}
+        {searchUp && searchEl(true)}
       </div>
-      {data.phone.lockNoticeShow !== false && noticeEl('photo', { top: Math.max(120, Math.min(318 + ny, noticeMaxTop)) })}
+      <div ref={stageBRef} style={bottomStage(zBottom)}>
+        {!photoNoticeUp && photoNotice}
+        {!searchUp && searchEl(true)}
+      </div>
       {bottomBar(true, 'rgba(255,255,255,0.85)')}
     </div>
   )
@@ -2405,6 +2567,10 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
     return () => document.removeEventListener('fullscreenchange', f)
   }, [editing])
   const ch = compact ? GRID.cellH : cellHFor(screenH)
+  // 짧은 화면 — 홈 바탕 사진도 잠금화면처럼 줄여 에디터에서 보이던 세로 범위를 담음 (위젯이 줄어든 만큼 사진 속 인물이 하단 바에 가리지 않게)
+  const homeSrc = data.phone.homeImage || data.phone.wallpaper || undefined
+  const homeNat = useNaturalSize(screenH < PHONE_H ? homeSrc : undefined)
+  const homeFit = homeSrc && homeNat && screenH < PHONE_H ? fitCropForHeight(data.phone.homeImage ? data.phone.homeImageCrop : data.phone.wallpaperCrop, homeNat, screenH) : null
   const onPhoto = t.homeBg === 'photo'
   // 바탕 흐림 — 가장자리가 비지 않게 살짝 키움
   const hb = Math.max(0, Math.min(40, data.phone.homeBlur ?? 0))
@@ -2428,6 +2594,8 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
     }
     const avail = screenH
     const loose = at(0), tight = at(1)
+    // 바탕이 사진이면 — 사진과 위젯이 같은 비율로 줄도록 (에디터에서 사진 위 놓은 자리 그대로), 간격은 에디터와 같게
+    if (homeFit && screenH < PHONE_H) return { ...loose, k: Math.min(1, screenH / (PHONE_H * homeFit.keep)), h: PHONE_H }
     if (loose.need <= avail) return { ...loose, k: 1, h: avail }
     if (tight.need <= avail) return { ...at((loose.need - avail) / (loose.need - tight.need)), k: 1, h: avail }
     return { ...tight, k: avail / tight.need, h: tight.need }
@@ -2448,7 +2616,7 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
       onPointerDown={editing ? (e) => { if (e.target === e.currentTarget) editing.onBackgroundPointerDown() } : undefined}>
       {reveal && <style>{REVEAL_CSS}</style>}
       {onPhoto
-        ? <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}><div style={blurCss}><Backdrop data={data} t={t} home dim={Math.max(0, -(data.phone.homeDim ?? -34) / 100)} /></div>{(data.phone.homeDim ?? 0) > 0 && <div style={{ position: 'absolute', inset: 0, background: `rgba(255,255,255,${data.phone.homeDim! / 100})` }} />}</div>
+        ? <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}><div style={blurCss}><Backdrop data={data} t={t} home fit={homeFit?.crop} dim={Math.max(0, -(data.phone.homeDim ?? -34) / 100)} /></div>{(data.phone.homeDim ?? 0) > 0 && <div style={{ position: 'absolute', inset: 0, background: `rgba(255,255,255,${data.phone.homeDim! / 100})` }} />}</div>
         : data.phone.homeImage
         ? <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: t.bg, overflow: 'hidden' }}><div style={blurCss}><Photo src={data.phone.homeImage} crop={data.phone.homeImageCrop} mono={!!data.phone.photoMono} /></div><div style={{ position: 'absolute', inset: 0, background: (data.phone.homeDim ?? -12) < 0 ? `rgba(0,0,0,${-(data.phone.homeDim ?? -12) / 100})` : `rgba(255,255,255,${(data.phone.homeDim ?? 0) / 100})` }} />{data.phone.homeTint && <div style={{ position: 'absolute', inset: 0, background: data.phone.homeTint, opacity: (data.phone.homeTintAlpha ?? 35) / 100, mixBlendMode: 'normal' }} />}</div>
         : <LightBg t={t} />}

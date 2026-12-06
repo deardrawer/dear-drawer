@@ -3464,6 +3464,7 @@ function ZoomOverlay({ src, onClose, imgs }: { src: string; onClose: () => void;
   useHideChrome()
   const zoomAllow = useContext(ZoomAllowCtx)
   const swipeX = useRef<number | null>(null)
+  const mouseX = useRef<number | null>(null)
   const list = imgs && imgs.includes(src) ? imgs : [src]
   const [i, setI] = useState(Math.max(0, list.indexOf(src)))
   const [zoomed, setZoomed] = useState(false)
@@ -3480,19 +3481,43 @@ function ZoomOverlay({ src, onClose, imgs }: { src: string; onClose: () => void;
   const shown = useProgressiveSrc(list[i], true) || list[i]
   // 다음 · 이전 사진은 미리 받아 둠 — 넘길 때 바로 원본이 보이게
   useEffect(() => { preloadPhoto(list[i + 1]).then(() => preloadPhoto(list[i - 1])).then(() => preloadPhoto(list[i + 2])) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 짧은 화면(카톡 등 — 위아래 막대가 이미 있어 상태바 자리가 필요 없음) — 위 · 아래 고정 여백을 줄여 사진을 크게 (기본 높이는 그대로)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [H, setH] = useState(PHONE_H)
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    const fit = () => { if (el.offsetHeight) setH(el.offsetHeight) }
+    const ro = new ResizeObserver(fit); ro.observe(el); fit()
+    return () => ro.disconnect()
+  }, [])
+  const f = Math.max(0, Math.min(1, (PHONE_H - H) / 180))
+  const mix = (a: number, b: number) => Math.round(a + (b - a) * f)
+  // 아주 짧으면 위 · 아래를 조금만 남겨 사진을 크게 (장 수 · 닫기는 위 여백에, 아래 사진 줄은 아래 여백에)
+  const lay = { closeTop: mix(52, 8), countTop: mix(62, 18), photoTop: mix(110, 52), photoBottom: n > 1 ? mix(130, 70) : mix(60, 16), stripBottom: mix(50, 12), stripH: mix(52, 46) }
+  const overlay = false
   const arrow = (d: 1 | -1) => (
     <button type="button" aria-label={d < 0 ? '이전 사진' : '다음 사진'} onClick={() => go(d)} disabled={d < 0 ? i === 0 : i === n - 1}
-      style={{ position: 'absolute', top: '50%', [d < 0 ? 'left' : 'right']: 8, transform: 'translateY(-50%)', width: 36, height: 36, borderRadius: '50%', border: 0, background: 'rgba(255,255,255,0.14)', display: zoomed ? 'none' : 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', opacity: (d < 0 ? i === 0 : i === n - 1) ? 0.25 : 1 }}>
+      style={{ position: 'absolute', top: '50%', [d < 0 ? 'left' : 'right']: 8, transform: 'translateY(-50%)', width: 36, height: 36, borderRadius: '50%', border: 0, background: 'transparent', filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.55))', display: zoomed ? 'none' : 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', opacity: (d < 0 ? i === 0 : i === n - 1) ? 0.25 : 1 }}>
       <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d={d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} fill="none" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
     </button>
   )
   return (
-    <div style={{ position: 'absolute', inset: 0, zIndex: 40, background: '#000000', color: '#FFFFFF', fontFamily: "var(--pf-body, 'Pretendard Variable'), 'Pretendard', sans-serif" }}>
-      <div style={{ position: 'absolute', top: 62, left: 0, right: 0, textAlign: 'center', fontSize: 15, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{n > 1 ? `${i + 1} / ${n}` : ''}</div>
-      <button type="button" onClick={onClose} aria-label="닫기" style={{ position: 'absolute', top: 52, right: 14, width: 40, height: 40, borderRadius: '50%', border: 0, background: 'rgba(255,255,255,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 2 }}>
+    <div ref={rootRef} style={{ position: 'absolute', inset: 0, zIndex: 40, background: '#000000', color: '#FFFFFF', fontFamily: "var(--pf-body, 'Pretendard Variable'), 'Pretendard', sans-serif" }}>
+      {overlay && <>
+        <div aria-hidden style={{ position: 'absolute', zIndex: 1, left: 0, right: 0, top: 0, height: 84, background: 'linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0))', pointerEvents: 'none' }} />
+        {n > 1 && <div aria-hidden style={{ position: 'absolute', zIndex: 1, left: 0, right: 0, bottom: 0, height: 96, background: 'linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0.55))', pointerEvents: 'none' }} />}
+      </>}
+      <div style={{ position: 'absolute', zIndex: 2, top: lay.countTop, left: 0, right: 0, textAlign: 'center', fontSize: 15, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{n > 1 ? `${i + 1} / ${n}` : ''}</div>
+      <button type="button" onClick={onClose} aria-label="닫기" style={{ position: 'absolute', zIndex: 3, top: lay.closeTop, right: 14, width: 40, height: 40, borderRadius: '50%', border: 0, background: 'rgba(255,255,255,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
         <PhoneIcon name="close" color="#FFFFFF" size={18} stroke={2.2} />
       </button>
-      <div style={{ position: 'absolute', top: 110, left: 0, right: 0, bottom: n > 1 ? 130 : 60 }}>
+      {/* 마우스로 끌어 넘기기 (PC) — 손가락은 아래 사진이 직접 받음. 확대 중엔 끌기가 사진 옮기기라 넘기지 않음 */}
+      <div style={{ position: 'absolute', top: lay.photoTop, left: 0, right: 0, bottom: lay.photoBottom, cursor: n > 1 && !zoomed ? 'grab' : undefined }}
+        onPointerDown={e => { if (e.pointerType === 'mouse' && n > 1 && !zoomed) mouseX.current = e.clientX }}
+        onPointerUp={e => { const x0 = mouseX.current; mouseX.current = null; if (x0 == null || e.pointerType !== 'mouse') return; const dx = e.clientX - x0; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1) }}
+        onPointerLeave={() => { mouseX.current = null }}
+        onDragStart={e => e.preventDefault()}>
         {zoomAllow
           ? <ZoomableImage src={shown} className="w-full h-full" onZoomChange={setZoomed} resetKey={i} onSwipe={n > 1 ? go : undefined} />
           // 확대 끔 — 사진만 꽉 맞춰 보여 주고, 좌우로 밀어 넘기기만
@@ -3505,9 +3530,9 @@ function ZoomOverlay({ src, onClose, imgs }: { src: string; onClose: () => void;
         {n > 1 && <>{arrow(-1)}{arrow(1)}</>}
       </div>
       {n > 1 && (
-        <div ref={stripRef} style={{ position: 'absolute', left: 0, right: 0, bottom: 50, display: 'flex', alignItems: 'center', gap: 3, overflowX: 'auto', padding: '0 12px', justifyContent: n < 8 ? 'center' : undefined, scrollbarWidth: 'none' }}>
+        <div ref={stripRef} style={{ position: 'absolute', zIndex: 2, left: 0, right: 0, bottom: lay.stripBottom, display: 'flex', alignItems: 'center', gap: 3, overflowX: 'auto', padding: '0 12px', justifyContent: n < 8 ? 'center' : undefined, scrollbarWidth: 'none' }}>
           {list.map((p, k) => (
-            <button key={k} type="button" onClick={() => setI(k)} aria-label={`사진 ${k + 1}`} style={{ width: k === i ? 44 : 32, height: 52, flexShrink: 0, border: 0, padding: 0, borderRadius: 3, overflow: 'hidden', opacity: k === i ? 1 : 0.55, cursor: 'pointer', transition: 'width 0.2s' }}><Photo src={p} small /></button>
+            <button key={k} type="button" onClick={() => setI(k)} aria-label={`사진 ${k + 1}`} style={{ width: k === i ? Math.round(lay.stripH * 0.85) : Math.round(lay.stripH * 0.62), height: lay.stripH, flexShrink: 0, border: 0, padding: 0, borderRadius: 3, overflow: 'hidden', opacity: k === i ? 1 : 0.55, cursor: 'pointer', transition: 'width 0.2s' }}><Photo src={p} small /></button>
           ))}
         </div>
       )}

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import RsvpShareThumb from './RsvpShareThumb'
+import RsvpPagePhotoField, { type RsvpPhotoCrop } from './RsvpPagePhotoField'
 import RsvpSharePreview from './RsvpSharePreview'
 import { shareRsvpToKakao } from '@/lib/kakaoRsvpShare'
 
@@ -20,6 +21,7 @@ export default function SharedRsvpLinkField({
   shareDesc,
   shareImage,
   pagePhoto,
+  pagePhotoCrop,
   onShareChange,
 }: {
   enabled: boolean
@@ -35,10 +37,13 @@ export default function SharedRsvpLinkField({
   shareImage?: string
   /** RSVP 링크 페이지 상단 사진 URL (커스텀) */
   pagePhoto?: string
-  /** 공유 제목/설명/썸네일/상단사진 변경 콜백 (없으면 입력칸 미노출) */
-  onShareChange?: (patch: { shareTitle?: string; shareDesc?: string; shareImage?: string; pagePhoto?: string }) => void
+  /** RSVP 링크 페이지 상단 사진 위치 (자르기) */
+  pagePhotoCrop?: RsvpPhotoCrop
+  /** 공유 제목/설명/썸네일/상단사진 변경 콜백 (없으면 입력칸 미노출) — 한 번에 한 항목씩 */
+  onShareChange?: (patch: { shareTitle?: string; shareDesc?: string; shareImage?: string; pagePhoto?: string; pagePhotoCrop?: RsvpPhotoCrop }) => void
 }) {
   const [copied, setCopied] = useState(false)
+  const [previewMsg, setPreviewMsg] = useState('')
   const [urlSlug, setUrlSlug] = useState('')
   const [urlId, setUrlId] = useState('')
 
@@ -82,17 +87,24 @@ export default function SharedRsvpLinkField({
         >
           {copied ? '복사됨' : '복사'}
         </button>
+        <button
+          type="button"
+          onClick={() => openRsvpPreview(`/i/${slug}/rsvp`, setPreviewMsg)}
+          className="shrink-0 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-[11px] text-gray-700"
+        >
+          미리보기
+        </button>
       </div>
 
+      {previewMsg && <p className="text-[11px] text-amber-600">{previewMsg}</p>}
       {onShareChange && (
         <div className="space-y-1.5 rounded-md border border-gray-200 bg-gray-50/60 p-2.5">
-          <RsvpShareThumb
+          <RsvpPagePhotoField
             invitationId={invitationId || urlId || slug}
             value={pagePhoto}
+            crop={pagePhotoCrop}
             onChange={(url) => onShareChange({ pagePhoto: url })}
-            label="RSVP 링크 상단 사진 (선택)"
-            hint=""
-            circle
+            onCropChange={(c) => onShareChange({ pagePhotoCrop: c })}
           />
         </div>
       )}
@@ -134,4 +146,20 @@ export default function SharedRsvpLinkField({
       )}
     </div>
   )
+}
+
+/**
+ * RSVP 링크 미리보기 — 저장된 청첩장만 열림. 아직 저장 전이거나 '별도 RSVP 링크'를 켠 뒤 저장하지 않았으면 안내
+ * (새 창은 누르자마자 열어 두고 확인 뒤 주소를 넣음 — 팝업 차단 피함)
+ */
+export async function openRsvpPreview(path: string, onMsg: (m: string) => void) {
+  onMsg('')
+  const w = window.open('about:blank', '_blank')
+  try {
+    const r = await fetch(path, { method: 'GET', cache: 'no-store' })
+    if (r.ok) { if (w) w.location.href = path; else window.open(path, '_blank') }
+    else { w?.close(); onMsg('저장한 뒤에 미리 볼 수 있어요. (별도 RSVP 링크를 켠 상태로 저장)') }
+  } catch {
+    w?.close(); onMsg('미리보기를 열지 못했어요. 잠시 뒤 다시 눌러 주세요.')
+  }
 }

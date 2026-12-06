@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import type { Invitation } from '@/types/invitation'
 import RsvpForm from '@/components/invitation/RsvpForm'
 import { normalizeRsvpSettings } from '@/lib/rsvpSettings'
@@ -21,6 +21,7 @@ interface InvitationClientPhoneProps {
 }
 
 const MAX_W = 430
+const noSubscribe = () => () => {}
 // 첫 그림 전에 화면 폭에 맞는 배율을 넣어 둔다 (깜빡임 방지) — 바로 바깥 상자에 --pf
 // 늘 폭에 꽉 맞춤 — 위아래가 짧은 화면은 잠금 · 홈 화면이 스스로 배치를 맞춤 (PhoneScreens 의 shortBy · gridScale)
 const FIT_SCRIPT = `(function(){try{var r=document.currentScript&&document.currentScript.parentElement;if(!r)return;var w=Math.min(document.documentElement.clientWidth||window.innerWidth||${PHONE_W},${MAX_W});r.style.setProperty('--pf',String(w/${PHONE_W}));var hs=[window.innerHeight,document.documentElement.clientHeight,window.visualViewport&&window.visualViewport.height].filter(function(v){return v>0});if(hs.length)document.documentElement.style.setProperty('--pf-vh',Math.min.apply(null,hs)+'px')}catch(e){}})()`
@@ -47,6 +48,9 @@ export default function InvitationClientPhone({ invitation, content, isPaid, isP
   const banner = !isPaid && !isPreview && !isSample
   const rsvp = useMemo(() => normalizeRsvpSettings(invitation.template_id, content), [invitation.template_id, content])
   const boxRef = useRef<HTMLDivElement>(null)
+  // [시험] ?bars=1 — 페이지를 화면보다 조금 길게 두어, 하객이 밀면 페이지가 살짝 스크롤되며 브라우저(카톡 · 사파리)가 주소창 · 아래 막대를 숨기게.
+  // 청첩장 화면은 위에 붙어 있고(sticky), 막대가 숨어 화면이 길어지면 늘어난 높이에 맞춰 다시 배치됨
+  const bars = useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).get('bars') === '1', () => false)
 
   // 아이폰이 가로 화면 등에서 글자를 스스로 키우지 않게 (에디터와 같은 줄바꿈)
   useEffect(() => {
@@ -63,14 +67,20 @@ export default function InvitationClientPhone({ invitation, content, isPaid, isP
       // 화면 높이 — 실제로 보이는 높이로 (삼성 인터넷 등은 100dvh 가 아래 도구 막대 뒤까지 잡혀 아래 버튼 줄이 가려짐)
       // 브라우저마다 알려 주는 값이 달라 가장 작은 값을 씀 (보이는 곳보다 크게 잡히면 아래가 잘림)
       const hs = [window.innerHeight, document.documentElement.clientHeight, window.visualViewport?.height].filter((v): v is number => !!v && v > 0)
-      if (hs.length) document.documentElement.style.setProperty('--pf-vh', `${Math.min(...hs)}px`)
+      // [시험 bars] 막대가 숨으면 늘어나는 값(지금 보이는 높이)만 — 고정된 높이(clientHeight)는 빼고
+      const live = [window.visualViewport?.height, window.innerHeight].filter((v): v is number => !!v && v > 0)
+      const barsOn = document.documentElement.dataset.pfBars === '1'
+      if (barsOn && live.length) document.documentElement.style.setProperty('--pf-vh', `${Math.min(...live)}px`)
+      else if (hs.length) document.documentElement.style.setProperty('--pf-vh', `${Math.min(...hs)}px`)
     }
     fit()
     window.addEventListener('resize', fit)
     document.addEventListener('fullscreenchange', fit)
     window.visualViewport?.addEventListener('resize', fit)
-    return () => { window.removeEventListener('resize', fit); document.removeEventListener('fullscreenchange', fit); window.visualViewport?.removeEventListener('resize', fit) }
-  }, [])
+    // [시험 bars] 스크롤하면 막대가 숨으며 보이는 높이가 바뀜 — 스크롤 때도 다시 맞춤
+    if (bars) { document.documentElement.dataset.pfBars = '1'; window.addEventListener('scroll', fit, { passive: true }); fit() }
+    return () => { window.removeEventListener('resize', fit); document.removeEventListener('fullscreenchange', fit); window.visualViewport?.removeEventListener('resize', fit); window.removeEventListener('scroll', fit); delete document.documentElement.dataset.pfBars }
+  }, [bars])
 
   // 전체 화면에서 위쪽 카메라 구멍 자리까지 그림 (안 그러면 그 띠가 흰색으로 남음) — 내용은 그 아래부터 (env(safe-area-inset-top))
   useEffect(() => {
@@ -103,8 +113,8 @@ export default function InvitationClientPhone({ invitation, content, isPaid, isP
     : undefined
 
   return (
-    <div className={PHONE_FONT_VARS} style={{ minHeight: 'var(--pf-vh, 100dvh)', background: '#1A1816', display: 'flex', justifyContent: 'center', WebkitTextSizeAdjust: '100%', textSizeAdjust: '100%' }}>
-      <div ref={boxRef} style={{ position: 'relative', width: `min(100vw, ${MAX_W}px)`, height: 'var(--pf-vh, 100dvh)', overflow: 'hidden', background: 'var(--pf-top, transparent)', ['--pf' as string]: 1 }} suppressHydrationWarning>
+    <div className={PHONE_FONT_VARS} style={{ minHeight: bars ? 'calc(var(--pf-vh, 100dvh) + 160px)' : 'var(--pf-vh, 100dvh)', background: '#1A1816', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', WebkitTextSizeAdjust: '100%', textSizeAdjust: '100%' }}>
+      <div ref={boxRef} style={{ position: bars ? 'sticky' : 'relative', top: 0, width: `min(100vw, ${MAX_W}px)`, height: 'var(--pf-vh, 100dvh)', overflow: 'hidden', background: 'var(--pf-top, transparent)', ['--pf' as string]: 1 }} suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: FIT_SCRIPT }} />
         {/* 결제 전 — 다른 템플릿과 같은 워터마크 띠 (누르는 건 막지 않음) */}
         {banner && (

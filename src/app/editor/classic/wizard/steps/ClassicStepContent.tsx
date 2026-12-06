@@ -259,11 +259,13 @@ export default function ClassicStepContent({ data, updateNestedData, invitationI
             shareDesc={data.content.sharedRsvpShareDesc}
             shareImage={data.content.sharedRsvpShareImage}
             pagePhoto={data.content.sharedRsvpPhoto}
+            pagePhotoCrop={data.content.sharedRsvpPhotoCrop}
             onShareChange={(p) => {
               if ('shareTitle' in p) updateNestedData('content.sharedRsvpShareTitle', p.shareTitle ?? '')
               else if ('shareDesc' in p) updateNestedData('content.sharedRsvpShareDesc', p.shareDesc ?? '')
               else if ('shareImage' in p) updateNestedData('content.sharedRsvpShareImage', p.shareImage ?? '')
               else if ('pagePhoto' in p) updateNestedData('content.sharedRsvpPhoto', p.pagePhoto ?? '')
+              else if ('pagePhotoCrop' in p) updateNestedData('content.sharedRsvpPhotoCrop', p.pagePhotoCrop)
             }}
           />
           {data.content.classicRsvpSideDetail && (

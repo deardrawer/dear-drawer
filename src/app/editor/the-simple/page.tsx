@@ -220,6 +220,7 @@ export interface SectionContents {
     sharedRsvpShareDesc?: string
     sharedRsvpShareImage?: string
     sharedRsvpPhoto?: string
+    sharedRsvpPhotoCrop?: { scale?: number; positionX?: number; positionY?: number; cropX?: number; cropY?: number; cropWidth?: number; cropHeight?: number; for?: string }
     showSideOption?: boolean
     showPhoneOption?: boolean
     showSideDetail?: boolean

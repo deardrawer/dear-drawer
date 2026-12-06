@@ -11,7 +11,8 @@ type Attendance = 'attending' | 'not_attending' | 'pending'
 interface RsvpFormProps {
   invitationId: string
   primaryColor: string
-  onSuccess?: () => void
+  /** 보낸 뒤 — 고른 참석 여부를 함께 넘김 */
+  onSuccess?: (attendance: Attendance, guestName: string) => void
   allowGuestCount?: boolean
   showMealOption?: boolean
   showShuttleOption?: boolean
@@ -34,6 +35,8 @@ interface RsvpFormProps {
   initialAttendance?: Attendance
   /** 샘플 청첩장 — 눌러 볼 수 있지만 실제로 보내지 않음 (완료 화면만) */
   demo?: boolean
+  /** 'page' — 별도 RSVP 링크 페이지 전용 모양 (모양은 그 페이지의 .rsvp-page 스타일이 정함 · 청첩장 본문은 그대로) */
+  variant?: 'default' | 'page'
 }
 
 export default function RsvpForm({
@@ -52,7 +55,9 @@ export default function RsvpForm({
   messagePlaceholder,
   initialAttendance,
   demo = false,
+  variant = 'default',
 }: RsvpFormProps) {
+  const isPage = variant === 'page'
   const [guestName, setGuestName] = useState('')
   const [guestPhone, setGuestPhone] = useState('')
   const [side, setSide] = useState<'groom' | 'bride' | null>(null)
@@ -93,7 +98,7 @@ export default function RsvpForm({
       return
     }
 
-    if (demo) { setIsSubmitted(true); onSuccess?.(); return }
+    if (demo) { setIsSubmitted(true); onSuccess?.(attendance, guestName.trim()); return }
 
     setIsSubmitting(true)
 
@@ -122,12 +127,22 @@ export default function RsvpForm({
       }
 
       setIsSubmitted(true)
-      onSuccess?.()
+      onSuccess?.(attendance, guestName.trim())
     } catch (err) {
       setError(err instanceof Error ? err.message : '제출에 실패했습니다.')
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  if (isSubmitted && isPage) {
+    return (
+      <div className="rsvp-page-done">
+        <p className="rp-done-k">{attendance === 'attending' ? 'See you there' : attendance === 'not_attending' ? 'Thank you' : 'Thank you'}</p>
+        <h3>{attendance === 'attending' ? '결혼식에서 뵐게요' : attendance === 'not_attending' ? '마음으로 함께해 주세요' : '정해지시면 다시 알려 주세요'}</h3>
+        <p>{guestName.trim()}님의 답이 두 사람에게 전해졌어요.</p>
+      </div>
+    )
   }
 
   if (isSubmitted) {
@@ -176,7 +191,7 @@ export default function RsvpForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className={isPage ? 'rsvp-page space-y-6' : 'space-y-6'} noValidate={isPage}>
       {/* 안내 문구 */}
       {notice && (
         <p className="text-xs text-gray-500 text-center whitespace-pre-line leading-relaxed">
@@ -223,11 +238,13 @@ export default function RsvpForm({
 
       {/* 소속 (신랑측/신부측) */}
       <div className="space-y-2">
-        <Label>소속</Label>
+        <Label>{isPage ? '하객 구분' : '소속'}</Label>
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => { setSide(side === 'groom' ? null : 'groom'); setSideDetail('') }}
+            data-choice
+            data-sel={side === 'groom'}
             className={`py-3 px-4 rounded-lg border-2 text-sm font-medium transition-all ${
               side === 'groom'
                 ? 'bg-blue-500 text-white border-blue-500'
@@ -239,6 +256,8 @@ export default function RsvpForm({
           <button
             type="button"
             onClick={() => { setSide(side === 'bride' ? null : 'bride'); setSideDetail('') }}
+            data-choice
+            data-sel={side === 'bride'}
             className={`py-3 px-4 rounded-lg border-2 text-sm font-medium transition-all ${
               side === 'bride'
                 ? 'bg-pink-500 text-white border-pink-500'
@@ -260,6 +279,8 @@ export default function RsvpForm({
               <button
                 type="button"
                 onClick={() => setSideDetail('self')}
+                data-choice
+                data-sel={sideDetail === 'self'}
                 className={`flex-1 min-w-0 py-2 px-1 rounded-lg border-2 text-sm font-medium transition-all text-center ${
                   sideDetail === 'self'
                     ? 'text-white'
@@ -275,6 +296,8 @@ export default function RsvpForm({
               <button
                 type="button"
                 onClick={() => setSideDetail('father')}
+                data-choice
+                data-sel={sideDetail === 'father'}
                 className={`flex-1 min-w-0 py-2 px-1 rounded-lg border-2 text-sm font-medium transition-all text-center ${
                   sideDetail === 'father'
                     ? 'text-white'
@@ -290,6 +313,8 @@ export default function RsvpForm({
               <button
                 type="button"
                 onClick={() => setSideDetail('mother')}
+                data-choice
+                data-sel={sideDetail === 'mother'}
                 className={`flex-1 min-w-0 py-2 px-1 rounded-lg border-2 text-sm font-medium transition-all text-center ${
                   sideDetail === 'mother'
                     ? 'text-white'
@@ -313,6 +338,8 @@ export default function RsvpForm({
           <button
             type="button"
             onClick={() => setAttendance('attending')}
+            data-choice
+            data-sel={attendance === 'attending'}
             className={`py-3 px-4 rounded-lg border-2 text-sm font-medium transition-all ${
               attendance === 'attending'
                 ? 'text-white'
@@ -329,6 +356,8 @@ export default function RsvpForm({
           <button
             type="button"
             onClick={() => setAttendance('not_attending')}
+            data-choice
+            data-sel={attendance === 'not_attending'}
             className={`py-3 px-4 rounded-lg border-2 text-sm font-medium transition-all ${
               attendance === 'not_attending'
                 ? 'bg-gray-700 text-white border-gray-700'
@@ -340,6 +369,8 @@ export default function RsvpForm({
           <button
             type="button"
             onClick={() => setAttendance('pending')}
+            data-choice
+            data-sel={attendance === 'pending'}
             className={`py-3 px-4 rounded-lg border-2 text-sm font-medium transition-all ${
               attendance === 'pending'
                 ? 'bg-gray-500 text-white border-gray-500'
@@ -354,10 +385,11 @@ export default function RsvpForm({
       {/* 동반 인원 (참석 시만, allowGuestCount가 true일 때만) */}
       {allowGuestCount && attendance === 'attending' && (
         <div className="space-y-2">
-          <Label htmlFor="guestCount">동반 인원 (본인 포함)</Label>
-          <div className="flex items-center gap-3">
+          <Label htmlFor="guestCount">{isPage ? '참석 인원 (본인 포함)' : '동반 인원 (본인 포함)'}</Label>
+          <div className="flex items-center gap-3" data-stepper>
             <button
               type="button"
+              aria-label="한 명 빼기"
               onClick={() => setGuestCount(Math.max(1, guestCount - 1))}
               className="w-10 h-10 rounded-full border-2 border-gray-200 flex items-center justify-center text-gray-600 hover:border-gray-300"
             >
@@ -366,6 +398,7 @@ export default function RsvpForm({
             <span className="text-xl font-medium w-8 text-center">{guestCount}</span>
             <button
               type="button"
+              aria-label="한 명 더하기"
               onClick={() => setGuestCount(Math.min(10, guestCount + 1))}
               className="w-10 h-10 rounded-full border-2 border-gray-200 flex items-center justify-center text-gray-600 hover:border-gray-300"
             >
@@ -384,6 +417,8 @@ export default function RsvpForm({
             <button
               type="button"
               onClick={() => setMealAttendance('yes')}
+              data-choice
+              data-sel={mealAttendance === 'yes'}
               className={`py-3 px-4 rounded-lg border-2 text-sm font-medium transition-all ${
                 mealAttendance === 'yes'
                   ? 'text-white'
@@ -400,6 +435,8 @@ export default function RsvpForm({
             <button
               type="button"
               onClick={() => setMealAttendance('no')}
+              data-choice
+              data-sel={mealAttendance === 'no'}
               className={`py-3 px-4 rounded-lg border-2 text-sm font-medium transition-all ${
                 mealAttendance === 'no'
                   ? 'bg-gray-700 text-white border-gray-700'
@@ -420,6 +457,8 @@ export default function RsvpForm({
             <button
               type="button"
               onClick={() => setShuttleBus('yes')}
+              data-choice
+              data-sel={shuttleBus === 'yes'}
               className={`py-3 px-4 rounded-lg border-2 text-sm font-medium transition-all ${
                 shuttleBus === 'yes'
                   ? 'text-white'
@@ -436,6 +475,8 @@ export default function RsvpForm({
             <button
               type="button"
               onClick={() => setShuttleBus('no')}
+              data-choice
+              data-sel={shuttleBus === 'no'}
               className={`py-3 px-4 rounded-lg border-2 text-sm font-medium transition-all ${
                 shuttleBus === 'no'
                   ? 'bg-gray-700 text-white border-gray-700'
@@ -456,6 +497,8 @@ export default function RsvpForm({
             <button
               type="button"
               onClick={() => setAfterParty('yes')}
+              data-choice
+              data-sel={afterParty === 'yes'}
               className={`py-3 px-4 rounded-lg border-2 text-sm font-medium transition-all ${
                 afterParty === 'yes'
                   ? 'text-white'
@@ -472,6 +515,8 @@ export default function RsvpForm({
             <button
               type="button"
               onClick={() => setAfterParty('no')}
+              data-choice
+              data-sel={afterParty === 'no'}
               className={`py-3 px-4 rounded-lg border-2 text-sm font-medium transition-all ${
                 afterParty === 'no'
                   ? 'bg-gray-700 text-white border-gray-700'
@@ -502,7 +547,8 @@ export default function RsvpForm({
       <Button
         type="submit"
         className="w-full py-6 text-base"
-        disabled={isSubmitting || !guestName.trim() || !attendance || (showPhoneOption && guestPhone.length > 0 && guestPhone.length < 4) || (showSideDetail && !!side && !sideDetail)}
+        disabled={isSubmitting || (!isPage && (!guestName.trim() || !attendance || (showPhoneOption && guestPhone.length > 0 && guestPhone.length < 4) || (showSideDetail && !!side && !sideDetail)))}
+        data-submit
         style={{ backgroundColor: primaryColor }}
       >
         {isSubmitting ? (
@@ -511,7 +557,7 @@ export default function RsvpForm({
             전송 중...
           </span>
         ) : (
-          '참석 여부 전송하기'
+          isPage ? '참석 여부 보내기' : '참석 여부 전송하기'
         )}
       </Button>
     </form>

@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import type { SectionContents } from '../page'
 import RsvpShareThumb from '@/components/editor/RsvpShareThumb'
+import RsvpPagePhotoField from '@/components/editor/RsvpPagePhotoField'
+import { openRsvpPreview } from '@/components/editor/SharedRsvpLinkField'
 import RsvpSharePreview from '@/components/editor/RsvpSharePreview'
 import { shareRsvpToKakao } from '@/lib/kakaoRsvpShare'
 
@@ -18,6 +20,7 @@ interface RsvpEditorProps {
 
 export default function RsvpEditor({ value, variant = 1, shareSlug, invitationId, onChange }: RsvpEditorProps) {
   const [copied, setCopied] = useState(false)
+  const [previewMsg, setPreviewMsg] = useState('')
   const rsvpUrl = shareSlug ? `https://invite.deardrawer.com/i/${shareSlug}/rsvp` : ''
   return (
     <div className="space-y-3">
@@ -281,20 +284,27 @@ export default function RsvpEditor({ value, variant = 1, shareSlug, invitationId
               >
                 {copied ? '복사됨' : '복사'}
               </button>
+              <button
+                type="button"
+                onClick={() => openRsvpPreview(`/i/${shareSlug}/rsvp`, setPreviewMsg)}
+                className="shrink-0 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-[11px] text-stone-700"
+              >
+                미리보기
+              </button>
             </div>
           ) : (
             <p className="mt-2 text-[11px] text-stone-500">저장(발행) 후 링크가 생성됩니다.</p>
           )
         )}
+        {previewMsg && <p className="mt-1.5 text-[11px] text-amber-600">{previewMsg}</p>}
         {value.sharedRsvpEnabled && rsvpUrl && (
           <div className="mt-2 space-y-1.5 rounded-md border border-stone-200 bg-stone-50/60 p-2.5">
-            <RsvpShareThumb
+            <RsvpPagePhotoField
               invitationId={invitationId || shareSlug}
               value={value.sharedRsvpPhoto}
+              crop={value.sharedRsvpPhotoCrop}
               onChange={(url) => onChange({ ...value, sharedRsvpPhoto: url })}
-              label="RSVP 링크 상단 사진 (선택)"
-              hint="RSVP 페이지 맨 위에 원형으로 표시됩니다."
-              circle
+              onCropChange={(c) => onChange({ ...value, sharedRsvpPhotoCrop: c })}
             />
           </div>
         )}

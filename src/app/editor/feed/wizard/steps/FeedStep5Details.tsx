@@ -277,11 +277,13 @@ export default function FeedStep5Details({
           shareDesc={data.sharedRsvpShareDesc}
           shareImage={data.sharedRsvpShareImage}
           pagePhoto={data.sharedRsvpPhoto}
+          pagePhotoCrop={data.sharedRsvpPhotoCrop}
           onShareChange={(p) => updateData(
             'shareTitle' in p ? { sharedRsvpShareTitle: p.shareTitle }
               : 'shareDesc' in p ? { sharedRsvpShareDesc: p.shareDesc }
               : 'shareImage' in p ? { sharedRsvpShareImage: p.shareImage }
-              : { sharedRsvpPhoto: p.pagePhoto }
+              : 'pagePhoto' in p ? { sharedRsvpPhoto: p.pagePhoto }
+            : { sharedRsvpPhotoCrop: p.pagePhotoCrop }
           )}
         />
 

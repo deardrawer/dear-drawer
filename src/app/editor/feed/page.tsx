@@ -160,6 +160,8 @@ export interface FeedInvitationData {
   sharedRsvpShareDesc?: string
   sharedRsvpShareImage?: string
   sharedRsvpPhoto?: string
+  /** 별도 RSVP 링크 상단 사진 위치 조정 */
+  sharedRsvpPhotoCrop?: { scale?: number; positionX?: number; positionY?: number; cropX?: number; cropY?: number; cropWidth?: number; cropHeight?: number; for?: string }
   rsvpPhoneOption?: boolean
   rsvpSideDetail?: boolean
   rsvpSideDetailOptions?: { groomSelf?: boolean; groomFather?: boolean; groomMother?: boolean; brideSelf?: boolean; brideFather?: boolean; brideMother?: boolean }

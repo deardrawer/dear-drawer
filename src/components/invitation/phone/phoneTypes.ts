@@ -347,6 +347,8 @@ export interface PhoneData {
   sharedRsvpShareDesc?: string
   sharedRsvpShareImage?: string
   sharedRsvpPhoto?: string
+  /** 별도 RSVP 링크 상단 사진 위치 조정 */
+  sharedRsvpPhotoCrop?: { scale?: number; positionX?: number; positionY?: number; cropX?: number; cropY?: number; cropWidth?: number; cropHeight?: number; for?: string }
   // 배경음악 — 다른 청첩장과 같은 content.bgm
   bgm?: { enabled: boolean; url: string; autoplay: boolean; showNotification?: boolean; notificationText?: string }
   // 공유 — 다른 청첩장과 같은 이름 (카카오톡 썸네일 · 비율, 문자 · SNS 용 OG 이미지)
@@ -661,7 +663,7 @@ export function isWeddingDay(data: PhoneData, now = new Date()): boolean {
 }
 
 export const ALBUM_MAX = 33
-export const ALBUM_FOLDERS_MAX = 3
+export const ALBUM_FOLDERS_MAX = 4
 /** 사진첩 폴더 — 폴더를 안 만들었으면 갤러리 전체가 한 폴더 */
 export const foldersOf = (data: PhoneData): { name: string; images: string[] }[] => {
   const f = (data.phone.albumFolders || []).filter(x => x.images.length || x.name)

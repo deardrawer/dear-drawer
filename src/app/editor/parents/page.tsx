@@ -296,6 +296,8 @@ export interface ParentsInvitationData {
   sharedRsvpShareDesc?: string
   sharedRsvpShareImage?: string
   sharedRsvpPhoto?: string
+  /** 별도 RSVP 링크 상단 사진 위치 조정 */
+  sharedRsvpPhotoCrop?: { scale?: number; positionX?: number; positionY?: number; cropX?: number; cropY?: number; cropWidth?: number; cropHeight?: number; for?: string }
   rsvpSideOption?: boolean
   rsvpPhoneOption?: boolean
   rsvpSideDetail?: boolean

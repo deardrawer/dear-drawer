@@ -40,6 +40,8 @@ export interface NormalizedRsvpSettings {
   shareImage?: string
   /** 별도 RSVP 링크 페이지 상단 사진 URL (커스텀, 미설정 시 미표시) */
   pagePhoto?: string
+  /** 상단 사진 위치 조정 (for: 어느 사진에 맞춘 값인지) */
+  pagePhotoCrop?: { scale?: number; positionX?: number; positionY?: number; cropX?: number; cropY?: number; cropWidth?: number; cropHeight?: number; for?: string }
 }
 
 const DEFAULT_PRIMARY = '#b0895f'
@@ -74,6 +76,7 @@ export function normalizeRsvpSettings(
       shareDescription: (typeof r.sharedRsvpShareDesc === 'string' && r.sharedRsvpShareDesc) || undefined,
       shareImage: (typeof r.sharedRsvpShareImage === 'string' && r.sharedRsvpShareImage) || undefined,
       pagePhoto: (typeof r.sharedRsvpPhoto === 'string' && r.sharedRsvpPhoto) || undefined,
+      pagePhotoCrop: (r.sharedRsvpPhotoCrop && typeof r.sharedRsvpPhotoCrop === 'object' ? r.sharedRsvpPhotoCrop : undefined),
     }
   }
 
@@ -99,6 +102,7 @@ export function normalizeRsvpSettings(
       shareDescription: (typeof cc.sharedRsvpShareDesc === 'string' && cc.sharedRsvpShareDesc) || undefined,
       shareImage: (typeof cc.sharedRsvpShareImage === 'string' && cc.sharedRsvpShareImage) || undefined,
       pagePhoto: (typeof cc.sharedRsvpPhoto === 'string' && cc.sharedRsvpPhoto) || undefined,
+      pagePhotoCrop: (cc.sharedRsvpPhotoCrop && typeof cc.sharedRsvpPhotoCrop === 'object' ? cc.sharedRsvpPhotoCrop : undefined),
     }
   }
 
@@ -123,5 +127,6 @@ export function normalizeRsvpSettings(
     shareDescription: (typeof c.sharedRsvpShareDesc === 'string' && c.sharedRsvpShareDesc) || undefined,
     shareImage: (typeof c.sharedRsvpShareImage === 'string' && c.sharedRsvpShareImage) || undefined,
     pagePhoto: (typeof c.sharedRsvpPhoto === 'string' && c.sharedRsvpPhoto) || undefined,
+      pagePhotoCrop: (c.sharedRsvpPhotoCrop && typeof c.sharedRsvpPhotoCrop === 'object' ? c.sharedRsvpPhotoCrop : undefined),
   }
 }

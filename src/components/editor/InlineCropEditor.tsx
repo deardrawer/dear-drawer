@@ -14,6 +14,8 @@ interface InlineCropEditorProps {
   colorClass?: string
   disableResize?: boolean // 리사이즈 핸들 비활성화 (이동만 허용)
   freeResize?: boolean // 비율 고정 없이 가로/세로 독립 리사이즈
+  /** 손잡이를 틀 안쪽에 (틀이 사진 끝에 닿아도 잘리지 않게) · 바깥을 더 어둡게 — 기본은 예전 그대로 */
+  clearEdges?: boolean
 }
 
 export default function InlineCropEditor({
@@ -25,7 +27,10 @@ export default function InlineCropEditor({
   colorClass = 'rose',
   disableResize = false,
   freeResize = false,
+  clearEdges = false,
 }: InlineCropEditorProps) {
+  const dimBg = clearEdges ? 'rgba(0,0,0,0.78)' : 'rgba(0,0,0,0.6)'
+  const hOff = clearEdges ? '2px' : '-6px'
   const containerRef = useRef<HTMLDivElement>(null)
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 })
   const [containerSize, setContainerSize] = useState({ width: containerWidth, height: containerWidth })
@@ -347,10 +352,10 @@ export default function InlineCropEditor({
           style={{
             background: `
               linear-gradient(to right,
-                rgba(0,0,0,0.6) ${cropX * 100}%,
+                ${dimBg} ${cropX * 100}%,
                 transparent ${cropX * 100}%,
                 transparent ${(cropX + cropWidth) * 100}%,
-                rgba(0,0,0,0.6) ${(cropX + cropWidth) * 100}%
+                ${dimBg} ${(cropX + cropWidth) * 100}%
               )
             `,
           }}
@@ -362,7 +367,7 @@ export default function InlineCropEditor({
             width: cropStyle.width,
             top: 0,
             height: cropStyle.top,
-            backgroundColor: 'rgba(0,0,0,0.6)',
+            backgroundColor: dimBg,
           }}
         />
         <div
@@ -372,7 +377,7 @@ export default function InlineCropEditor({
             width: cropStyle.width,
             top: `${(cropY + cropHeight) * 100}%`,
             bottom: 0,
-            backgroundColor: 'rgba(0,0,0,0.6)',
+            backgroundColor: dimBg,
           }}
         />
 
@@ -395,25 +400,25 @@ export default function InlineCropEditor({
             <>
               <div
                 className="absolute w-3 h-3 bg-white rounded-full shadow-md cursor-nwse-resize z-10 border border-gray-300"
-                style={{ top: '-6px', left: '-6px' }}
+                style={{ top: hOff, left: hOff }}
                 onMouseDown={(e) => handleDragStart(e, 'nw')}
                 onTouchStart={(e) => handleDragStart(e, 'nw')}
               />
               <div
                 className="absolute w-3 h-3 bg-white rounded-full shadow-md cursor-nesw-resize z-10 border border-gray-300"
-                style={{ top: '-6px', right: '-6px' }}
+                style={{ top: hOff, right: hOff }}
                 onMouseDown={(e) => handleDragStart(e, 'ne')}
                 onTouchStart={(e) => handleDragStart(e, 'ne')}
               />
               <div
                 className="absolute w-3 h-3 bg-white rounded-full shadow-md cursor-nesw-resize z-10 border border-gray-300"
-                style={{ bottom: '-6px', left: '-6px' }}
+                style={{ bottom: hOff, left: hOff }}
                 onMouseDown={(e) => handleDragStart(e, 'sw')}
                 onTouchStart={(e) => handleDragStart(e, 'sw')}
               />
               <div
                 className="absolute w-3 h-3 bg-white rounded-full shadow-md cursor-nwse-resize z-10 border border-gray-300"
-                style={{ bottom: '-6px', right: '-6px' }}
+                style={{ bottom: hOff, right: hOff }}
                 onMouseDown={(e) => handleDragStart(e, 'se')}
                 onTouchStart={(e) => handleDragStart(e, 'se')}
               />

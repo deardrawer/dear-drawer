@@ -1,7 +1,7 @@
 import { getInvitationBySlug, getInvitationById, getInvitationByAlias } from '@/lib/db'
 import { notFound, redirect } from 'next/navigation'
 import type { Viewport } from 'next'
-import RsvpForm from '@/components/invitation/RsvpForm'
+import RsvpLanding from './RsvpLanding'
 import { normalizeRsvpSettings } from '@/lib/rsvpSettings'
 import { resolveKoreanFontFamily } from '@/app/editor/the-simple/fontOptions'
 
@@ -112,15 +112,6 @@ export default async function SharedRsvpPage({ params }: PageProps) {
   const brideName = invitation.bride_name || '신부'
 
   // 예식 정보 (top-level 컬럼 — 템플릿 무관)
-  const WD = ['일', '월', '화', '수', '목', '금', '토']
-  let weddingDateText = ''
-  if (invitation.wedding_date) {
-    const d = new Date(invitation.wedding_date + 'T00:00:00')
-    if (!isNaN(d.getTime())) {
-      weddingDateText = `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()} (${WD[d.getDay()]})`
-      if (invitation.wedding_time) weddingDateText += ` ${invitation.wedding_time}`
-    }
-  }
   const venueName = invitation.venue_name || ''
   // 예식홀: content(wedding.venue.hall)에 저장됨 (top-level 컬럼 미매핑) → 기본 표시
   const venueDetail =
@@ -148,8 +139,10 @@ export default async function SharedRsvpPage({ params }: PageProps) {
   // 옵션 사진: 에디터에서 RSVP 링크 전용 상단 사진을 올린 경우에만 표시
   const topPhoto = rsvp.pagePhoto || ''
 
-  // 구글 캘린더 추가 링크
+  // 예식 시각 (24시간)
   const weddingTime24 = (content as { wedding?: { time?: string } } | null)?.wedding?.time || ''
+
+  // 캘린더 — 구글 캘린더 일정 추가 (예식 2시간)
   let gcalUrl = ''
   if (weddingDateOnly) {
     const dateCompact = weddingDateOnly.replace(/-/g, '')
@@ -165,7 +158,7 @@ export default async function SharedRsvpPage({ params }: PageProps) {
       (loc ? `&location=${encodeURIComponent(loc)}` : '')
   }
 
-  // 오시는 길(지도) 링크
+  // 오시는 길 — 네이버 지도 검색 (주소, 없으면 예식장 이름)
   const mapAddress = invitation.venue_address || venueName
   const naverMapUrl = mapAddress ? `https://map.naver.com/p/search/${encodeURIComponent(mapAddress)}` : ''
 
@@ -176,124 +169,121 @@ export default async function SharedRsvpPage({ params }: PageProps) {
       : (content as { fontStyle?: string } | null)?.fontStyle
   const rsvpFontFamily = resolveKoreanFontFamily(fontId)
 
+  // 예식 정보 — 날짜 · 시간 / 장소 (청첩장처럼 두 줄)
+  const WD_SHORT = ['일', '월', '화', '수', '목', '금', '토']
+  let dateText = ''
+  let timeText = ''
+  if (weddingDateOnly) {
+    const [y, m, d] = weddingDateOnly.split('-').map(Number)
+    const day = new Date(Date.UTC(y, (m || 1) - 1, d || 1)).getUTCDay()
+    dateText = `${y}년 ${m}월 ${d}일 ${WD_SHORT[day]}요일`
+    const t = /^(\d{1,2}):(\d{2})/.exec(weddingTime24 || invitation.wedding_time || '')
+    if (t) {
+      const hh = Number(t[1]), mm = Number(t[2])
+      timeText = `${hh < 12 ? '오전' : '오후'} ${hh % 12 || 12}시${mm ? ` ${mm}분` : ''}`
+    } else if (invitation.wedding_time) timeText = invitation.wedding_time
+  }
+  const venueText = [venueName, venueDetail].filter(Boolean).join(' ')
+
+  // 첫 화면 사진 — RSVP 전용 사진, 없으면 청첩장 대표 사진 (배경화면 · 커버 · 첫 갤러리 사진)
+  const imgUrl = (img: unknown): string =>
+    typeof img === 'string' ? img : img && typeof img === 'object' && 'url' in img ? String((img as { url?: string }).url || '') : ''
+  const cc = (content || {}) as Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
+  let simpleFirst = ''
+  if (cc.galleries && typeof cc.galleries === 'object') {
+    for (const imgs of Object.values(cc.galleries) as { webUrl?: string; url?: string }[][]) {
+      if (Array.isArray(imgs) && imgs[0]) { simpleFirst = imgs[0].webUrl || imgs[0].url || ''; if (simpleFirst) break }
+    }
+  }
+  const photo =
+    topPhoto ||
+    imgUrl(cc.phone?.wallpaper) ||
+    imgUrl(cc.media?.coverImage) ||
+    imgUrl(cc.heroImage) ||
+    imgUrl(cc.mainImage) ||
+    imgUrl(cc.sections?.intro?.photo) ||
+    imgUrl(cc.gallery?.images?.[0]) ||
+    simpleFirst ||
+    ''
+
   return (
-    <main
-      className="min-h-[100dvh] w-full flex items-start justify-center bg-stone-50 px-4 py-10"
-      style={{ WebkitTextSizeAdjust: '100%' }}
-    >
-      <div className="w-full max-w-[420px]" style={{ fontFamily: rsvpFontFamily }}>
-        <header className="text-center mb-5">
-          {topPhoto && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={topPhoto}
-              alt=""
-              className="w-24 h-24 rounded-full object-cover mx-auto mb-4 shadow-sm ring-1 ring-stone-200"
-            />
-          )}
-          <p className="text-[11px] tracking-[0.2em] text-stone-400 uppercase">R.S.V.P</p>
-          <h1 className="mt-2 text-lg text-stone-800">
-            {groomName} <span className="text-stone-300">&amp;</span> {brideName}
-          </h1>
-
-          <div className="mt-4 flex items-center justify-center gap-3" aria-hidden>
-            <span className="h-px w-10 bg-stone-200" />
-            <span className="h-1 w-1 rotate-45" style={{ backgroundColor: rsvp.primaryColor, opacity: 0.55 }} />
-            <span className="h-px w-10 bg-stone-200" />
-          </div>
-
-          {!isPast && (
-            <p className="mt-4 text-[13px] text-stone-500 leading-relaxed break-keep">
-              참석 여부를 알려주시면 정성껏 준비하겠습니다.
-            </p>
-          )}
-        </header>
-
-        <div className="rounded-2xl bg-white border border-stone-200 shadow-sm p-5">
-          {(dDayText || weddingDateText || venueName) && (
-            <div className="text-center pb-4 mb-4 border-b border-stone-100">
-              {dDayText && (
-                <p
-                  className="text-[11px] font-medium tracking-wider"
-                  style={{ color: rsvp.primaryColor, opacity: 0.75 }}
-                >
-                  {dDayText === 'D-DAY' ? 'D-DAY' : `D − ${dDayText.slice(2)}`}
-                </p>
-              )}
-              {weddingDateText && <p className="mt-0.5 text-sm text-stone-700">{weddingDateText}</p>}
-              {venueName && (
-                <p className="mt-0.5 text-[13px] text-stone-400">
-                  {venueName}
-                  {venueDetail ? ` · ${venueDetail}` : ''}
-                </p>
-              )}
-              {(gcalUrl || naverMapUrl) && (
-                <div className="mt-3.5 flex justify-center gap-2">
-                  {gcalUrl && (
-                    <a
-                      href={gcalUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex-1 max-w-[8.5rem] inline-flex items-center justify-center gap-1.5 rounded-full border border-stone-300 bg-white px-3 py-2 text-[11px] text-stone-600 transition-colors hover:bg-stone-100"
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5 text-stone-400">
-                        <rect x="3" y="4.5" width="18" height="17" rx="2" />
-                        <path d="M16 2.5v4M8 2.5v4M3 9.5h18" />
-                      </svg>
-                      캘린더에 추가
-                    </a>
-                  )}
-                  {naverMapUrl && (
-                    <a
-                      href={naverMapUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex-1 max-w-[8.5rem] inline-flex items-center justify-center gap-1.5 rounded-full border border-stone-300 bg-white px-3 py-2 text-[11px] text-stone-600 transition-colors hover:bg-stone-100"
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5 text-stone-400">
-                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                        <circle cx="12" cy="10" r="3" />
-                      </svg>
-                      오시는 길
-                    </a>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-          {isPast ? (
-            <div className="text-center py-4">
-              <p className="text-[15px] text-stone-700">참석 여부 접수가 마감되었습니다.</p>
-              <p className="mt-1.5 text-[13px] text-stone-400">함께해 주셔서 감사합니다.</p>
-            </div>
-          ) : (
-            <RsvpForm
-              invitationId={invitation.id}
-              primaryColor={rsvp.primaryColor}
-              allowGuestCount={rsvp.allowGuestCount}
-              showMealOption={rsvp.showMealOption}
-              showShuttleOption={rsvp.showShuttleOption}
-              showAfterPartyOption={rsvp.showAfterPartyOption}
-              showPhoneOption={rsvp.showPhoneOption}
-              showSideDetail={rsvp.showSideDetail}
-              sideDetailOptions={rsvp.sideDetailOptions}
-              notice={rsvp.notice}
-              messagePlaceholder={rsvp.messagePlaceholder}
-              inviteUrl={inviteUrl}
-            />
-          )}
-        </div>
-
-        <a
-          href={inviteUrl}
-          className="mt-4 flex items-center justify-center gap-1.5 rounded-2xl border border-stone-300 bg-white py-3.5 text-[13px] text-stone-700 shadow-sm transition-colors hover:bg-stone-100"
-        >
-          청첩장 보러가기
-          <span aria-hidden className="text-stone-400">→</span>
-        </a>
-
-        <p className="text-center text-[11px] text-stone-300 mt-6">dear drawer</p>
-      </div>
-    </main>
+    <>
+      <style>{RSVP_PAGE_CSS}</style>
+      <RsvpLanding
+        photo={photo}
+        // 위치 조정은 RSVP 전용 사진에 맞춘 값일 때만 (대표 사진으로 대신 쓸 땐 없음)
+        photoCrop={topPhoto && rsvp.pagePhotoCrop?.for === topPhoto ? rsvp.pagePhotoCrop : undefined}
+        groomName={groomName}
+        brideName={brideName}
+        dateText={dateText}
+        timeText={timeText}
+        venueText={venueText}
+        dDayText={dDayText}
+        isPast={isPast}
+        fontFamily={rsvpFontFamily}
+        primaryColor={rsvp.primaryColor}
+        gcalUrl={gcalUrl}
+        mapUrl={naverMapUrl}
+        inviteUrl={inviteUrl}
+        form={{
+          invitationId: invitation.id,
+          primaryColor: rsvp.primaryColor,
+          allowGuestCount: rsvp.allowGuestCount,
+          showMealOption: rsvp.showMealOption,
+          showShuttleOption: rsvp.showShuttleOption,
+          showAfterPartyOption: rsvp.showAfterPartyOption,
+          showPhoneOption: rsvp.showPhoneOption,
+          showSideDetail: rsvp.showSideDetail,
+          sideDetailOptions: rsvp.sideDetailOptions,
+          notice: rsvp.notice,
+          messagePlaceholder: rsvp.messagePlaceholder,
+          inviteUrl,
+        }}
+      />
+    </>
   )
 }
+
+/** 별도 RSVP 링크 페이지 전용 입력 양식 모양 — RsvpForm variant="page" (청첩장 본문 RSVP 는 그대로) */
+const RSVP_PAGE_CSS = `
+/* SUIT — 굵기별 파일 (이 페이지에서만 · 굵은 글씨를 흉내 내지 않고 또렷하게) */
+@font-face{font-family:'SUIT RSVP';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'SUIT RSVP';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Medium.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'SUIT RSVP';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-SemiBold.woff2') format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'SUIT RSVP';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+.rsvp-page{--line:#EBEBEA;--soft:#F7F7F6}
+.rsvp-page label{font-size:13.5px;font-weight:600;color:#3A3530}
+.rsvp-page label .text-red-500{color:var(--rp)}
+.rsvp-page input,.rsvp-page textarea{height:50px;border:0;border-radius:var(--rr,6px);background:var(--soft);font-size:15px;padding:0 15px;box-shadow:none}
+.rsvp-page textarea{height:auto;min-height:96px;padding:13px 15px;line-height:1.55}
+.rsvp-page input::placeholder,.rsvp-page textarea::placeholder{color:#B9B2AA}
+.rsvp-page input:focus-visible,.rsvp-page textarea:focus-visible{background:#fff;box-shadow:inset 0 0 0 1.5px var(--rp);outline:none;--tw-ring-shadow:0 0 #0000}
+.rsvp-page [data-choice]{border-width:0!important;background:var(--soft)!important;color:#5A544E!important;border-radius:var(--rr,6px)!important;height:48px;padding-top:0!important;padding-bottom:0!important;font-weight:500!important}
+.rsvp-page [data-choice][data-sel="true"]{background:var(--rp)!important;color:#fff!important;font-weight:600!important}
+.rsvp-page [data-stepper]{gap:0;height:50px;border:0;border-radius:var(--rr,6px);background:var(--soft);overflow:hidden}
+.rsvp-page [data-stepper] > button{order:0;width:52px;height:100%;border:0;border-radius:0;background:transparent;font-size:19px;font-weight:300;color:#6F6861}
+.rsvp-page [data-stepper] > button:last-of-type{order:3}
+.rsvp-page [data-stepper] > button:active{background:rgba(0,0,0,0.04)}
+.rsvp-page [data-stepper] > span.text-xl{order:1;flex:1;width:auto;text-align:right;font-size:16px;font-weight:600;color:#2B2724}
+.rsvp-page [data-stepper] > span.text-sm{order:2;flex:1;padding-left:3px;font-size:15px;color:#2B2724}
+.rsvp-page .text-gray-500{color:#8A837B}
+.rsvp-page .bg-red-50{background:transparent;color:#C2413A;padding:0;font-size:13.5px;text-align:center}
+.rsvp-page > p.text-xs{font-size:13px;color:#8A837B}
+.rsvp-page [data-submit],.rsvp-page [data-choice]{box-shadow:none!important}
+.rsvp-page [data-submit]{height:54px;border-radius:var(--rr,6px);font-size:16px;font-weight:600;padding:0;margin-top:8px}
+.rsvp-paper{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.28  0 0 0 0 0.2  0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:220px 220px;opacity:var(--grain,0.3);mix-blend-mode:multiply}
+.rsvp-in{opacity:0;animation:rsvp-up .9s cubic-bezier(.2,.7,.2,1) var(--d,0s) forwards}
+@keyframes rsvp-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.rsvp-photo-in{animation:rsvp-photo 1.6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rsvp-photo{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}
+.rsvp-fade{animation:rsvp-fade .25s ease both}
+@keyframes rsvp-fade{from{opacity:0}to{opacity:1}}
+.rsvp-pop{animation:rsvp-pop .45s cubic-bezier(.2,.8,.2,1.15) both}
+@keyframes rsvp-pop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+.rsvp-spin{animation:rsvp-spin 12s linear infinite;transform-origin:50% 50%}
+@keyframes rsvp-spin{to{transform:rotate(360deg)}}
+.rsvp-page-done{padding:10px 0 4px;text-align:center}
+.rsvp-page-done .rp-done-k{font-family:var(--font-instrument-serif),'Instrument Serif',serif;font-style:italic;font-size:32px;line-height:1;color:var(--rp)}
+.rsvp-page-done h3{margin-top:8px;font-size:20px;font-weight:500}
+.rsvp-page-done p:last-child{margin-top:8px;font-size:14px;color:#8A837B;line-height:1.6}
+`

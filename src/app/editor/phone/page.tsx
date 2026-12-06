@@ -2133,12 +2133,13 @@ function PhoneEditorContent() {
           })()}
             {tog('sharedRsvpEnabled', '별도 RSVP 링크 (회신 양식만 공유)', !!data.sharedRsvpEnabled)}
             <SharedRsvpLinkField enabled={!!data.sharedRsvpEnabled} invitationId={invitationId || undefined}
-              shareTitle={data.sharedRsvpShareTitle} shareDesc={data.sharedRsvpShareDesc} shareImage={data.sharedRsvpShareImage} pagePhoto={data.sharedRsvpPhoto}
+              shareTitle={data.sharedRsvpShareTitle} shareDesc={data.sharedRsvpShareDesc} shareImage={data.sharedRsvpShareImage} pagePhoto={data.sharedRsvpPhoto} pagePhotoCrop={data.sharedRsvpPhotoCrop}
               onShareChange={p => update(d => ({ ...d,
                 ...('shareTitle' in p ? { sharedRsvpShareTitle: p.shareTitle ?? '' } : {}),
                 ...('shareDesc' in p ? { sharedRsvpShareDesc: p.shareDesc ?? '' } : {}),
                 ...('shareImage' in p ? { sharedRsvpShareImage: p.shareImage ?? '' } : {}),
                 ...('pagePhoto' in p ? { sharedRsvpPhoto: p.pagePhoto ?? '' } : {}),
+                ...('pagePhotoCrop' in p ? { sharedRsvpPhotoCrop: p.pagePhotoCrop } : {}),
               }))} />
             <div className="space-y-2 pt-1">
               <span className="text-xs block" style={{ color: 'var(--ed-text-muted)' }}>받을 항목</span>

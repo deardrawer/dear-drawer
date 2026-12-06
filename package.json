@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "build:charm": "esbuild src/components/geunnal/charm/bottleEngine.ts --bundle --format=esm --minify --target=es2020 --legal-comments=none --outfile=public/charm/bottle-engine.js",
     "build:cloudflare": "npx @opennextjs/cloudflare build && cp .open-next/worker.js .open-next/_worker.js && cp -r .open-next/assets/* .open-next/ && cp cloudflare/_routes.json .open-next/_routes.json",
     "preview": "npm run build:cloudflare && wrangler dev",
     "deploy": "npm run build:cloudflare && wrangler pages deploy",

@@ -4947,8 +4947,8 @@ function CallKeypad({ data, onBack }: AppProps) {
       <div style={{ position: 'absolute', bottom: 54, left: 0, right: 0, display: 'grid', gridTemplateColumns: `repeat(3, ${K}px)`, justifyContent: 'center', columnGap: Math.round(26 * kz + 26 * (1 - kz) * 1.6), alignItems: 'center' }}>
         {p.phone ? <a href={`sms:${p.phone}`} style={{ fontSize: 15, color: IOS.blue, textDecoration: 'none', textAlign: 'center' }}>문자</a> : <span />}
         {p.phone
-          ? <a href={`tel:${p.phone}`} aria-label="전화 걸기" style={{ width: K, height: K, borderRadius: '50%', background: '#34C759', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><PhoneIcon name="call" color="#FFFFFF" size={32} stroke={2} /></a>
-          : <span style={{ width: K, height: K, borderRadius: '50%', background: '#C7C7CC', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><PhoneIcon name="call" color="#FFFFFF" size={32} stroke={2} /></span>}
+          ? <a href={`tel:${p.phone}`} aria-label="전화 걸기" style={{ width: K, height: K, borderRadius: '50%', background: '#34C759', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><PhoneIcon name="call" color="#FFFFFF" size={Math.round(30 * kz)} stroke={1.7} /></a>
+          : <span style={{ width: K, height: K, borderRadius: '50%', background: '#C7C7CC', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><PhoneIcon name="call" color="#FFFFFF" size={Math.round(30 * kz)} stroke={1.7} /></span>}
         <span />
       </div>
     </div>

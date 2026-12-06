@@ -33,6 +33,9 @@ import CroppedImageDiv from '@/components/ui/CroppedImageDiv'
 import type { PhoneImageSettings } from '@/components/invitation/phone/phoneTypes'
 
 /** 사진을 올리면 뜨는 크롭 창 — 왼쪽에서 맞추고 오른쪽 폰 화면에서 바로 확인 */
+/** 휴대폰 꾸미기 — 폰 칸 아래 버튼 줄(폰 높이 · 확대 · 안내) 자리 */
+const DECO_BOTTOM = 72
+
 function CropModal({ title, src, crop, aspect, onChange, onClose, preview }: {
   title: string; src: string; crop?: PhoneImageSettings; aspect: number
   onChange: (c: PhoneImageSettings) => void; onClose: () => void; preview: ReactNode
@@ -650,7 +653,8 @@ function PhoneEditorContent() {
     const el = decoAreaRef.current
     if (!el || !mob || mobMode === 'full') return
     // 폰 높이(카톡 · 기본 · 전체) 버튼 자리(약 40)까지 빼고 맞춤 — 전체(900)는 더 긴 폰으로
-    const fit = () => { if (sheetOpenRef.current) return; const r = el.getBoundingClientRect(); if (r.height > 0) { baseScale.current = Math.max(0.2, Math.min(1, (r.width - 32) / PHONE_W, (r.height - 46 - 40) / Math.max(PHONE_H, deviceH))); setScale(baseScale.current * zoomRef.current) } }
+    // 아래 버튼 줄(폰 높이 · 확대 · 안내 — 약 64)은 칸 아래쪽에 비워 둔 자리(paddingBottom)에 — 폰은 그 위 남은 칸의 가운데
+    const fit = () => { if (sheetOpenRef.current) return; const r = el.getBoundingClientRect(); if (r.height > 0) { baseScale.current = Math.max(0.2, Math.min(1, (r.width - 32) / PHONE_W, (r.height - DECO_BOTTOM - 16) / Math.max(PHONE_H, deviceH))); setScale(baseScale.current * zoomRef.current) } }
     fit()
     const ro = new ResizeObserver(fit); ro.observe(el)
     return () => ro.disconnect()
@@ -3090,13 +3094,13 @@ function PhoneEditorContent() {
       )}
       <div className="flex-1 min-h-0 relative overflow-hidden">
       {/* 폰 — 늘 화면 가득 그대로. 설정은 오른쪽에서 폰 위로 꺼내 쓰는 서랍 */}
-      <div ref={decoAreaRef} className={`absolute inset-0 ${zoom > 1 ? 'block overflow-auto' : 'flex justify-center items-center overflow-hidden'}`} style={{ touchAction: zoom > 1 ? 'pan-x pan-y' : undefined }}
+      <div ref={decoAreaRef} className={`absolute inset-0 ${zoom > 1 ? 'block overflow-auto' : 'flex justify-center items-center overflow-hidden'}`} style={{ touchAction: zoom > 1 ? 'pan-x pan-y' : undefined, paddingBottom: zoom > 1 ? undefined : DECO_BOTTOM, boxSizing: 'border-box' }}
         onTouchStart={e => { if (e.touches.length === 2) pinch.current = { d: touchDist(e.touches), z: zoomRef.current } }}
         onTouchMove={e => { const pc = pinch.current; if (!pc || e.touches.length !== 2) return; setZoom(Math.round(Math.max(1, Math.min(2.5, pc.z * touchDist(e.touches) / pc.d)) * 100) / 100) }}
         onTouchEnd={e => { if (e.touches.length < 2) pinch.current = null }}>
         <div onClickCapture={onDecoClick} onPointerDownCapture={e => { const r = phoneRef.current?.getBoundingClientRect(); decoTapY.current = r ? e.clientY - r.top : null; decoTapX.current = r ? e.clientX - r.left : null; decoDownOnWidget.current = !!(e.target as HTMLElement).closest('[data-widget-id]'); if (decoOn && screen === 'lock') e.stopPropagation() }}
           // 서랍이 나와 있으면 폰을 왼쪽 끝으로 붙여 보이는 부분을 넓게
-          style={zoom > 1 ? { width: 'max-content', margin: '12px auto 40px', padding: '0 16px' } : { transform: `translate(${sheetOpen && sheetFrac >= 0.08 ? -Math.max(0, (window.innerWidth - PHONE_W * scale) / 2 - 10) : 0}px, -6px)`, transition: 'transform 0.25s ease' }}>{canvas}</div>
+          style={zoom > 1 ? { width: 'max-content', margin: '12px auto 40px', padding: '0 16px' } : { transform: `translate(${sheetOpen && sheetFrac >= 0.08 ? -Math.max(0, (window.innerWidth - PHONE_W * scale) / 2 - 10) : 0}px, 0px)`, transition: 'transform 0.25s ease' }}>{canvas}</div>
         {canvasOverlays}
       </div>
       {/* 확대 · 안내 · 첫 안내 — 폰 칸 위에 고정 (확대해서 넘겨도 제자리) */}

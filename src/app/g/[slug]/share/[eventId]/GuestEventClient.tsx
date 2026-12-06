@@ -3,7 +3,10 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { Camera, ImagePlus, X, ChevronLeft, MapPin, CalendarDays, Users, Download, ExternalLink } from 'lucide-react'
 import GeunnalCard from '@/components/geunnal/Card'
-import BlobAvatar, { avatarPresets, GROOM_AVATAR_START, BRIDE_AVATAR_START, AVATARS_PER_SIDE } from '@/components/geunnal/BlobAvatar'
+import SubmissionAvatar from '@/components/geunnal/charm/SubmissionAvatar'
+import CharmIcon from '@/components/geunnal/charm/CharmIcon'
+import CharmBottle from '@/components/geunnal/charm/CharmBottle'
+import { CHARM_INFO, CHARM_TYPES, charmId, charmOf } from '@/components/geunnal/charm/charms'
 import type { GeunnalSubmission, EventSide } from '@/types/geunnal'
 import { loadKakaoMapSDK } from '@/lib/geunnalKakaoMap'
 
@@ -91,7 +94,9 @@ export default function GuestEventClient({
 }: GuestEventClientProps) {
   const [step, setStep] = useState<Step>('album')
   const [guestName, setGuestName] = useState('')
-  const [selectedAvatar, setSelectedAvatar] = useState<number>(eventSide === 'bride' ? BRIDE_AVATAR_START : GROOM_AVATAR_START)
+  // 고른 참 — avatar_id 에 100 + 번호로 저장 (예전 하객의 얼굴 캐릭터 0~23 과 겹치지 않게)
+  const [selectedAvatar, setSelectedAvatar] = useState<number>(charmId('heart'))
+  const [newId, setNewId] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const [photo, setPhoto] = useState<{ file: File; preview: string; cropped?: string } | null>(null)
   const [showCropModal, setShowCropModal] = useState(false)
@@ -184,6 +189,7 @@ export default function GuestEventClient({
       if (res.ok) {
         const data = (await res.json()) as { submission: GeunnalSubmission }
         setSubmissions(prev => [data.submission, ...prev])
+        setNewId(data.submission.id)
         setStep('done')
       }
     } catch {
@@ -195,7 +201,8 @@ export default function GuestEventClient({
 
   const resetForm = useCallback(() => {
     setGuestName('')
-    setSelectedAvatar(Math.floor(Math.random() * avatarPresets.length))
+    setSelectedAvatar(charmId('heart'))
+    setNewId(null)
     setMessage('')
     removePhoto()
     setStep('album')
@@ -246,7 +253,7 @@ export default function GuestEventClient({
           />
         )}
         {step === 'done' && (
-          <StepDone selectedAvatar={selectedAvatar} onViewAlbum={resetForm} />
+          <StepDone submissions={submissions.filter(x => !isHostSubmission(x.guest_name, groomName, brideName))} newId={newId} onViewAlbum={resetForm} />
         )}
       </div>
 
@@ -494,7 +501,7 @@ function StepAlbum({
                             </svg>
                           </div>
                         ) : (
-                          <BlobAvatar id={s.avatar_id ?? 0} size={28} />
+                          <SubmissionAvatar id={s.avatar_id} size={28} />
                         )}
                         <span className={`text-[12px] font-medium text-[#2A2240] truncate ${isHost ? 'font-semibold' : ''}`}>
                           {s.is_anonymous ? '익명' : s.guest_name}
@@ -599,7 +606,7 @@ function KakaoMapEmbed({ lat, lng, name, address }: { lat?: number; lng?: number
 /* ── Step 2: Name + Avatar ── */
 function StepName({
   guestName, setGuestName,
-  selectedAvatar, setSelectedAvatar, eventSide, onBack, onNext,
+  selectedAvatar, setSelectedAvatar, onBack, onNext,
 }: {
   guestName: string; setGuestName: (v: string) => void
   selectedAvatar: number; setSelectedAvatar: (v: number) => void
@@ -618,10 +625,10 @@ function StepName({
       </div>
 
       <div className="flex-1 px-5 pt-6 overflow-y-auto">
-        <h2 className="text-xl font-medium text-[#2A2240] mb-1">나를 소개해주세요</h2>
-        <p className="text-[13px] text-[#9B8CC4] mb-6">캐릭터와 이름이 메시지에 함께 표시돼요</p>
+        <h2 className="text-xl font-medium text-[#2A2240] mb-1" style={{ fontFamily: 'Isamanru, sans-serif' }}>마음 보내기</h2>
+        <p className="text-[13px] text-[#9B8CC4] mb-6">고른 마음은 신랑신부의 축하 한 병에 담겨요</p>
 
-        <AvatarPicker selectedAvatar={selectedAvatar} setSelectedAvatar={setSelectedAvatar} eventSide={eventSide} />
+        <CharmPicker selectedAvatar={selectedAvatar} setSelectedAvatar={setSelectedAvatar} />
 
         <input
           placeholder="이름을 입력하세요"
@@ -681,7 +688,7 @@ function StepUpload({
 
       <div className="flex-1 px-5 pt-6 overflow-y-auto">
         <div className="flex items-center gap-3 mb-6">
-          <BlobAvatar id={selectedAvatar} size={44} />
+          <SubmissionAvatar id={selectedAvatar} size={44} />
           <div>
             <h2 className="text-xl font-medium text-[#2A2240]">{displayName}</h2>
             <p className="text-[13px] text-[#9B8CC4]">사진과 메시지를 남겨주세요</p>
@@ -763,88 +770,59 @@ function StepUpload({
   )
 }
 
-/* ── Done Screen ── */
-function StepDone({ selectedAvatar, onViewAlbum }: { selectedAvatar: number; onViewAlbum: () => void }) {
+/* ── Done Screen — 축하 한 병에 내 참이 담기는 모습 ── */
+function StepDone({ submissions, newId, onViewAlbum }: { submissions: GeunnalSubmission[]; newId: string | null; onViewAlbum: () => void }) {
+  // 병은 열릴 때 한 번만 만듦 — 처음 담겨 있는 참 · 방금 담는 참
+  const [{ charms, drop }] = useState(() => {
+    const all = submissions.map(x => ({ id: x.id, type: charmOf(x.avatar_id) }))
+    return { charms: all.filter(x => x.id !== newId).reverse(), drop: all.find(x => x.id === newId) ?? null }
+  })
   return (
-    <div className="flex flex-col items-center justify-center min-h-dvh px-5 text-center">
-      <div className="mb-6">
-        <BlobAvatar id={selectedAvatar} size={80} />
+    <div className="flex flex-col min-h-dvh">
+      <div className="px-5 pt-10 text-center">
+        <h2 className="text-xl font-medium text-[#2A2240] mb-1.5" style={{ fontFamily: 'Isamanru, sans-serif' }}>마음이 담겼어요</h2>
+        <p className="text-[14px] text-[#9B8CC4]">소중한 축하를 남겨주셔서 감사합니다</p>
       </div>
-      <h2 className="text-xl font-medium text-[#2A2240] mb-2">메시지가 전달됐어요</h2>
-      <p className="text-[15px] text-[#9B8CC4] mb-8">소중한 축하를 남겨주셔서 감사합니다</p>
-      <button
-        onClick={onViewAlbum}
-        className="px-6 py-3 rounded-xl text-[14px] font-medium border border-[#8B75D0] text-[#8B75D0] hover:bg-[#EDE9FA]/50 transition-colors"
-      >
-        앨범 보러가기
-      </button>
+      <CharmBottle charms={charms} drop={drop} bg="#FFFFFF" padTop={20} padBottom={56} className="flex-1 min-h-[380px]" />
+      <div className="px-5 pt-2 pb-6 flex flex-col items-center gap-3" style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}>
+        <button
+          onClick={onViewAlbum}
+          className="w-full py-3.5 rounded-xl text-[15px] font-medium border border-[#8B75D0] text-[#8B75D0] hover:bg-[#EDE9FA]/50 transition-colors"
+        >
+          앨범 보러가기
+        </button>
+      </div>
     </div>
   )
 }
 
-/* ── Avatar Picker ── */
-function AvatarPicker({ selectedAvatar, setSelectedAvatar, eventSide }: {
-  selectedAvatar: number; setSelectedAvatar: (v: number) => void; eventSide: EventSide
-}) {
-  const showBothSides = eventSide === 'both'
-  const isGroomSide = selectedAvatar < BRIDE_AVATAR_START
-  const defaultSide = eventSide === 'bride' ? 'bride' : 'groom'
-  const [side, setSide] = useState<'groom' | 'bride'>(showBothSides ? (isGroomSide ? 'groom' : 'bride') : defaultSide)
-
-  const start = side === 'groom' ? GROOM_AVATAR_START : BRIDE_AVATAR_START
-  const indices = Array.from({ length: AVATARS_PER_SIDE }, (_, i) => start + i)
-
-  const handleSideChange = (newSide: 'groom' | 'bride') => {
-    setSide(newSide)
-    const offset = selectedAvatar < BRIDE_AVATAR_START ? selectedAvatar : selectedAvatar - BRIDE_AVATAR_START
-    const newStart = newSide === 'groom' ? GROOM_AVATAR_START : BRIDE_AVATAR_START
-    setSelectedAvatar(newStart + (offset % AVATARS_PER_SIDE))
-  }
-
+/* ── Charm Picker — 별 · 하트 · 클로버 · 꽃 · 리본 ── */
+function CharmPicker({ selectedAvatar, setSelectedAvatar }: { selectedAvatar: number; setSelectedAvatar: (v: number) => void }) {
   return (
     <div className="mb-6">
-      <p className="text-[13px] font-medium text-[#2A2240] mb-3">캐릭터 선택</p>
-
-      {showBothSides && (
-        <div className="flex gap-2 mb-4">
-          <button
-            onClick={() => handleSideChange('groom')}
-            className={`flex-1 py-2.5 rounded-xl text-[13px] font-medium transition-all ${
-              side === 'groom'
-                ? 'bg-[#90CAF9]/20 text-[#5B9BD5] ring-1 ring-[#90CAF9]'
-                : 'bg-[#F9F7FD] text-[#9B8CC4] hover:bg-[#90CAF9]/10'
-            }`}
-          >
-            신랑측 하객
-          </button>
-          <button
-            onClick={() => handleSideChange('bride')}
-            className={`flex-1 py-2.5 rounded-xl text-[13px] font-medium transition-all ${
-              side === 'bride'
-                ? 'bg-[#F48FB1]/20 text-[#E06088] ring-1 ring-[#F48FB1]'
-                : 'bg-[#F9F7FD] text-[#9B8CC4] hover:bg-[#F48FB1]/10'
-            }`}
-          >
-            신부측 하객
-          </button>
-        </div>
-      )}
-
-      <div className="grid grid-cols-6 gap-2">
-        {indices.map(i => (
-          <button
-            key={i}
-            onClick={() => setSelectedAvatar(i)}
-            className={`p-1 rounded-xl transition-all ${
-              selectedAvatar === i
-                ? `scale-110 ${side === 'groom' ? 'bg-[#90CAF9]/20 ring-2 ring-[#90CAF9]' : 'bg-[#F48FB1]/20 ring-2 ring-[#F48FB1]'}`
-                : 'hover:bg-[#F9F7FD]'
-            }`}
-          >
-            <BlobAvatar id={i} size={44} />
-          </button>
-        ))}
+      <p className="text-[13px] font-medium text-[#2A2240] mb-3">마음 선택하기</p>
+      <div className="grid grid-cols-5 gap-2">
+        {CHARM_TYPES.map(t => {
+          const on = selectedAvatar === charmId(t)
+          return (
+            <button key={t} type="button" onClick={() => setSelectedAvatar(charmId(t))} aria-pressed={on}
+              className={`flex flex-col items-center gap-1.5 py-3 rounded-2xl transition-all ${on ? 'bg-[#EDE9FA] ring-2 ring-[#8B75D0]' : 'bg-[#F9F7FD] hover:bg-[#EDE9FA]/60'}`}>
+              <span className={`transition-transform ${on ? 'scale-110' : ''}`}><CharmIcon type={t} size={36} /></span>
+              <span className={`text-[12px] ${on ? 'text-[#8B75D0] font-semibold' : 'text-[#5A5270]'}`}>{CHARM_INFO[t].label}</span>
+            </button>
+          )
+        })}
       </div>
+      {/* 고른 마음의 뜻 */}
+      {CHARM_TYPES.some(t => selectedAvatar === charmId(t)) && (() => {
+        const t = CHARM_TYPES.find(x => selectedAvatar === charmId(x))!
+        return (
+          <div className="mt-3 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#F9F7FD]">
+            <CharmIcon type={t} size={18} />
+            <p className="text-[13px] text-[#5A5270]"><span className="font-semibold text-[#2A2240]">{CHARM_INFO[t].label}</span> · {CHARM_INFO[t].meaning}</p>
+          </div>
+        )
+      })()}
     </div>
   )
 }

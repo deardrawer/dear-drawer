@@ -122,7 +122,7 @@ export default function AdminLoginPage() {
         href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
       />
       <div
-        className="min-h-screen flex flex-col items-center justify-center px-6"
+        className="min-h-screen flex flex-col items-center justify-center px-6 py-10"
         style={{
           backgroundColor: '#FAFAF8',
           fontFamily: "'SUIT Admin', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
@@ -220,9 +220,9 @@ export default function AdminLoginPage() {
           </div>
         )}
 
-        {/* 하단 안내 */}
+        {/* 하단 안내 — 키패드 아래에 이어서 (화면 바닥에 고정하면 짧은 폰에서 키패드와 겹침) */}
         <div
-          className="absolute bottom-8 text-center text-xs font-medium"
+          className="mt-6 text-center text-xs font-medium"
           style={{ color: '#999' }}
         >
           <p>하객 관리 및 개인화 링크 생성</p>

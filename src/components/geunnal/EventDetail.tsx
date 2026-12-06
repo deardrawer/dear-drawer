@@ -25,7 +25,7 @@ import {
 import { GeunnalEvent, EventGuest, EventReservation, GeunnalSubmission, GeunnalVenue } from '@/types/geunnal'
 import GeunnalCard from './Card'
 import GeunnalBadge from './Badge'
-import { BlobAvatarById } from './BlobAvatar'
+import SubmissionAvatar from './charm/SubmissionAvatar'
 import AddEventModal from './AddEventModal'
 import { geunnalFetch, SessionExpiredError } from '@/lib/geunnalFetch'
 
@@ -740,7 +740,7 @@ export default function EventDetail({
                           </svg>
                         </div>
                       ) : (
-                        <BlobAvatarById id={msg.avatar_id ?? 0} size={36} showBorder={false} />
+                        <SubmissionAvatar id={msg.avatar_id} size={36} />
                       )}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">

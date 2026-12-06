@@ -4,7 +4,11 @@ import { Image, MessageCircle, Users, CalendarDays, MapPin, ChevronRight, X, Dow
 import { GeunnalEvent, GeunnalSubmission } from '@/types/geunnal'
 import GeunnalBadge from './Badge'
 import GeunnalCard from './Card'
-import BlobAvatar from './BlobAvatar'
+import SubmissionAvatar from './charm/SubmissionAvatar'
+import CharmIcon from './charm/CharmIcon'
+import CharmBottle from './charm/CharmBottle'
+import HeartsBottle, { type HeartItem } from './charm/HeartsBottle'
+import { CHARM_INFO, CHARM_TYPES, charmOf } from './charm/charms'
 import { geunnalFetch, SessionExpiredError } from '@/lib/geunnalFetch'
 
 interface RSVPResponseData {
@@ -46,7 +50,7 @@ interface DashboardProps {
   onSessionExpired?: () => void
 }
 
-type Tab = 'events' | 'photos' | 'messages' | 'guests'
+type Tab = 'bottle' | 'events' | 'photos' | 'messages' | 'guests'
 type SideFilter = 'all' | 'groom' | 'bride' | 'both'
 
 const SIDE_TABS: { value: SideFilter; label: string }[] = [
@@ -81,7 +85,7 @@ const formatRelativeTime = (dateStr: string) => {
 }
 
 export default function Dashboard({ pageId, token, invitationId, onEventClick, onSessionExpired }: DashboardProps) {
-  const [activeTab, setActiveTab] = useState<Tab>('events')
+  const [activeTab, setActiveTab] = useState<Tab>('bottle')
   const [sideFilter, setSideFilter] = useState<SideFilter>('all')
   const [events, setEvents] = useState<GeunnalEvent[]>([])
   const [submissions, setSubmissions] = useState<GeunnalSubmission[]>([])
@@ -171,6 +175,7 @@ export default function Dashboard({ pageId, token, invitationId, onEventClick, o
   ]
 
   const tabs: { key: Tab; label: string }[] = [
+    { key: 'bottle', label: '축하 한 병' },
     { key: 'events', label: '모임별 보기' },
     { key: 'photos', label: '모든 사진' },
     { key: 'messages', label: '모든 메시지' },
@@ -250,6 +255,9 @@ export default function Dashboard({ pageId, token, invitationId, onEventClick, o
       </div>
 
       {/* Tab Content */}
+      {activeTab === 'bottle' && (
+        <BottleTab submissions={submissions.filter(s => { const e = events.find(x => x.id === s.event_id); return !!e && (sideFilter === 'all' || e.side === sideFilter) })} />
+      )}
       {activeTab === 'events' && <EventsTab events={filteredEvents} submissions={filteredSubmissions} onEventClick={onEventClick} />}
       {activeTab === 'photos' && <PhotosTab events={filteredEvents} submissions={filteredSubmissions} />}
       {activeTab === 'messages' && <MessagesTab events={filteredEvents} submissions={filteredSubmissions} />}
@@ -910,7 +918,7 @@ function MessagesTab({ events, submissions }: { events: GeunnalEvent[]; submissi
             <div className="flex flex-col gap-2 ml-1 pl-3 border-l border-[#E8E4F0]">
               {messages.map(msg => (
                 <GeunnalCard key={msg.id} className="flex gap-3">
-                  <BlobAvatar id={msg.avatar_id ?? 0} size={36} showBorder={false} />
+                  <SubmissionAvatar id={msg.avatar_id} size={36} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-baseline justify-between gap-2">
                       <p className="text-[13px] font-medium text-[#2A2240] truncate">
@@ -935,6 +943,52 @@ function MessagesTab({ events, submissions }: { events: GeunnalEvent[]; submissi
       {filtered.length === 0 && (
         <p className="text-center text-[14px] text-[#9B8CC4] py-12">메시지가 없습니다</p>
       )}
+    </div>
+  )
+}
+
+/* ── 축하 한 병 — 하객들이 고른 참이 모두 담긴 병 · [메시지 확인하기]로 전체 화면(쏟기 → 줄 세우기 → 카드) ── */
+function BottleTab({ submissions }: { submissions: GeunnalSubmission[] }) {
+  const [open, setOpen] = useState(false)
+  // 받은 순서대로
+  const sorted = useMemo(() => submissions.slice().sort((a, b) => a.created_at.localeCompare(b.created_at)), [submissions])
+  const charms = useMemo(() => sorted.map(s => ({ id: s.id, type: charmOf(s.avatar_id) })), [sorted])
+  const counts = useMemo(() => CHARM_TYPES.map(t => ({ t, n: charms.filter(c => c.type === t).length })), [charms])
+  const items: HeartItem[] = useMemo(() => sorted.map(s => ({
+    id: s.id,
+    type: charmOf(s.avatar_id),
+    name: s.is_anonymous ? '익명' : s.guest_name,
+    message: s.message,
+    photoUrl: s.photo_url,
+  })), [sorted])
+
+  if (!submissions.length) {
+    return (
+      <div className="py-16 text-center">
+        <p className="text-[15px] text-[#5A5270] mb-1">아직 담긴 마음이 없어요</p>
+        <p className="text-[13px] text-[#9B8CC4]">모임 링크로 하객들이 축하를 남기면 마음이 하나씩 담겨요</p>
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <p className="text-[14px] text-[#2A2240]"><span className="font-semibold text-[#8B75D0]">{charms.length}</span>개의 마음이 담겼어요</p>
+        <div className="flex items-center gap-2">
+          {counts.filter(c => c.n).map(c => (
+            <span key={c.t} className="flex items-center gap-0.5 text-[12px] text-[#5A5270]" title={CHARM_INFO[c.t].label}><CharmIcon type={c.t} size={16} />{c.n}</span>
+          ))}
+        </div>
+      </div>
+      <div className="relative rounded-2xl overflow-hidden border border-[#E8E4F0]">
+        <CharmBottle key={charms.map(c => c.id).join(',')} charms={charms} bg="#F9F7FD" padTop={24} padBottom={20} showTilt={false} style={{ height: 380 }} />
+      </div>
+      <button type="button" onClick={() => setOpen(true)}
+        className="w-full py-3.5 rounded-xl text-[15px] font-medium text-white"
+        style={{ background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)' }}>
+        메시지 확인하기
+      </button>
+      {open && <HeartsBottle items={items} onClose={() => setOpen(false)} />}
     </div>
   )
 }

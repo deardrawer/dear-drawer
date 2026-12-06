@@ -2556,7 +2556,8 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
   }, [])
   // 하객 화면 — 위젯 모양은 그대로 두고, 화면이 짧으면 빈 곳(위 여백 · 칸 사이 · 하단 바 아래)부터 줄임
   // 그래도 모자랄 때만 위젯 · 하단 바를 통째로 조금 줄임 (바탕 · 펼친 폴더는 꽉 채움)
-  const compact = !editing
+  // 에디터도 폰 높이를 바꿔 보면(카톡 · 전체) 하객과 같은 배치로 — 보이는 그대로 고치게
+  const compact = !editing || screenH !== PHONE_H
   // 전체 화면(하객) — 화면 끝까지 꽉 차서 둥근 모서리 · 제스처 막대에 붙어 보이지 않게 위아래 여백을 더 줌 (바탕은 끝까지)
   const [fsOn, setFsOn] = useState(false)
   useEffect(() => {
@@ -2566,9 +2567,9 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
     document.addEventListener('fullscreenchange', f)
     return () => document.removeEventListener('fullscreenchange', f)
   }, [editing])
-  const ch = compact ? GRID.cellH : cellHFor(screenH)
-  // 짧은 화면 — 홈 바탕 사진도 잠금화면처럼 줄여 에디터에서 보이던 세로 범위를 담음 (위젯이 줄어든 만큼 사진 속 인물이 하단 바에 가리지 않게)
-  const homeSrc = data.phone.homeImage || data.phone.wallpaper || undefined
+  // 짧은 화면 — 홈 바탕 사진은 줄여 에디터에서 보이던 세로 범위를 담음 (위젯은 간격 · 칸 높이로 맞춰 가로는 꽉 차게 · 사진 속 인물이 하단 바에 덜 가리게)
+  // (바탕이 사진일 때만 — 바탕색 · 모눈 바탕은 칸 간격 · 높이로 맞춤)
+  const homeSrc = t.homeBg === 'photo' ? data.phone.homeImage || data.phone.wallpaper || undefined : undefined
   const homeNat = useNaturalSize(screenH < PHONE_H ? homeSrc : undefined)
   const homeFit = homeSrc && homeNat && screenH < PHONE_H ? fitCropForHeight(data.phone.homeImage ? data.phone.homeImageCrop : data.phone.wallpaperCrop, homeNat, screenH) : null
   const onPhoto = t.homeBg === 'photo'
@@ -2585,21 +2586,25 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
     const rows = Math.max(1, ...shown.map(w => w.row + SIZE_SPAN[w.size].h))
     const dockH = dock.length > 0 ? 98 : 0
     // f 0 → 1 : 넉넉한 간격 → 가장 좁은 간격
-    const at = (f: number) => {
+    const at = (f: number, ch = GRID.cellH) => {
       // 넉넉할 때 에디터와 같게 (위 60 · 하단 바 위 36 · 아래 24), 짧은 화면은 위 24 · 12 까지 줄임
       const fs = fsOn ? 26 : 0, db = 24 - 12 * f + fs, top = 60 - 36 * f + fs, gap = GRID.gapY - 6 * f
       // 하단 바 위 — 검색 버튼(30)이 있으면 그 자리만큼 남김
       const below = homeSearch ? 44 - 6 * f : (multi ? 40 : 36) - 28 * f
-      return { top, gap, db, below, need: top + rows * ch + (rows - 1) * gap + below + dockH + db }
+      return { top, gap, db, below, ch, need: top + rows * ch + (rows - 1) * gap + below + dockH + db }
     }
     const avail = screenH
     const loose = at(0), tight = at(1)
-    // 바탕이 사진이면 — 사진과 위젯이 같은 비율로 줄도록 (에디터에서 사진 위 놓은 자리 그대로), 간격은 에디터와 같게
-    if (homeFit && screenH < PHONE_H) return { ...loose, k: Math.min(1, screenH / (PHONE_H * homeFit.keep)), h: PHONE_H }
     if (loose.need <= avail) return { ...loose, k: 1, h: avail }
     if (tight.need <= avail) return { ...at((loose.need - avail) / (loose.need - tight.need)), k: 1, h: avail }
-    return { ...tight, k: avail / tight.need, h: tight.need }
+    // 간격을 다 줄여도 모자라면 — 칸 높이를 줄임 (에디터와 같게, 최소 56 · 가로는 그대로라 좌우 여백이 생기지 않음)
+    const fitCh = GRID.cellH - (tight.need - avail) / rows
+    if (fitCh >= 56) return { ...at(1, fitCh), k: 1, h: avail }
+    // 그래도 모자랄 때만 통째로 줄임
+    const small = at(1, 56)
+    return { ...small, k: avail / small.need, h: small.need }
   })()
+  const ch = lay ? lay.ch : cellHFor(screenH)
   const rowY = (row: number) => lay ? lay.top + row * (ch + lay.gap) : cellY(row, ch)
   const boxH = (size: WidgetSize) => lay ? SIZE_SPAN[size].h * ch + (SIZE_SPAN[size].h - 1) * lay.gap : spanH(size, ch)
   const pagerRef = useRef<HTMLDivElement>(null)
@@ -2621,19 +2626,19 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
         ? <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: t.bg, overflow: 'hidden' }}><div style={blurCss}><Photo src={data.phone.homeImage} crop={data.phone.homeImageCrop} mono={!!data.phone.photoMono} /></div><div style={{ position: 'absolute', inset: 0, background: (data.phone.homeDim ?? -12) < 0 ? `rgba(0,0,0,${-(data.phone.homeDim ?? -12) / 100})` : `rgba(255,255,255,${(data.phone.homeDim ?? 0) / 100})` }} />{data.phone.homeTint && <div style={{ position: 'absolute', inset: 0, background: data.phone.homeTint, opacity: (data.phone.homeTintAlpha ?? 35) / 100, mixBlendMode: 'normal' }} />}</div>
         : <LightBg t={t} />}
 
+      <div data-home-k={lay ? lay.k : 1} data-home-top={lay ? lay.top : GRID.top} data-home-step={ch + (lay ? lay.gap : GRID.gapY)} data-home-left={lay ? (PHONE_W * (1 - lay.k)) / 2 : 0} style={lay ? { position: 'absolute', top: 0, left: (PHONE_W * (1 - lay.k)) / 2, width: PHONE_W, height: lay.h, ...(lay.k < 1 ? { transform: `scale(${lay.k})`, transformOrigin: '0 0' } : null) } : { display: 'contents' }}>
       {editing && (!editing.clean || !!editing.ghost || !!editing.draggingId) && (
         <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
           {Array.from({ length: GRID.rows * GRID.cols }, (_, i) => (
-            <div key={i} style={{ position: 'absolute', left: cellX(i % GRID.cols), top: cellY(Math.floor(i / GRID.cols), ch), width: GRID.cellW, height: ch, borderRadius: 14, border: `1px dashed ${onPhoto ? 'rgba(255,255,255,0.28)' : 'rgba(43,42,40,0.12)'}` }} />
+            <div key={i} style={{ position: 'absolute', left: cellX(i % GRID.cols), top: rowY(Math.floor(i / GRID.cols)), width: GRID.cellW, height: ch, borderRadius: 14, border: `1px dashed ${onPhoto ? 'rgba(255,255,255,0.28)' : 'rgba(43,42,40,0.12)'}` }} />
           ))}
         </div>
       )}
 
       {editing?.ghost && (
-        <div style={{ position: 'absolute', left: cellX(editing.ghost.col), top: cellY(editing.ghost.row, ch), width: spanW(editing.ghost.size), height: spanH(editing.ghost.size, ch), borderRadius: 22, background: editing.ghost.ok ? `${accent}33` : 'rgba(200,60,60,0.18)', border: `2px solid ${editing.ghost.ok ? accent : '#C83C3C'}`, pointerEvents: 'none' }} />
+        <div style={{ position: 'absolute', left: cellX(editing.ghost.col), top: rowY(editing.ghost.row), width: spanW(editing.ghost.size), height: boxH(editing.ghost.size), borderRadius: 22, background: editing.ghost.ok ? `${accent}33` : 'rgba(200,60,60,0.18)', border: `2px solid ${editing.ghost.ok ? accent : '#C83C3C'}`, pointerEvents: 'none' }} />
       )}
 
-      <div style={lay ? { position: 'absolute', top: 0, left: (PHONE_W * (1 - lay.k)) / 2, width: PHONE_W, height: lay.h, ...(lay.k < 1 ? { transform: `scale(${lay.k})`, transformOrigin: '0 0' } : null) } : { display: 'contents' }}>
       <HomeRevealCtx.Provider value={!!reveal}>
       {/* 홈 화면 장 — 에디터는 고치는 장 하나, 하객은 옆으로 넘김 */}
       <div ref={pagerRef} onScroll={multi ? (e => { const el = e.currentTarget; setPg(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))) }) : undefined}

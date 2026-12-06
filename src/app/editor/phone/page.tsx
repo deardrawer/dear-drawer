@@ -717,19 +717,26 @@ function PhoneEditorContent() {
   }
   // 위젯을 끌어 옮긴 직후 따라오는 click 은 '누르기'로 치지 않음 (휴대폰 꾸미기에서 서랍이 열리지 않게)
   const widgetDragged = useRef(false)
+  /** 홈 칸 배치 — 폰 높이를 바꿔 보면(카톡 · 전체) 하객 화면처럼 간격 · 칸 높이 · 크기가 달라지므로 화면에서 읽음 */
+  const homeGeo = () => {
+    const el = phoneRef.current?.querySelector('[data-home-k]') as HTMLElement | null
+    const n = (k: string, d: number) => { const v = Number(el?.dataset[k]); return Number.isFinite(v) && v > 0 ? v : d }
+    return { k: n('homeK', 1), top: n('homeTop', GRID.top), step: n('homeStep', GRID.cellH + GRID.gapY), left: el ? Number(el.dataset.homeLeft) || 0 : 0 }
+  }
   const onWidgetPointerDown = (e: ReactPointerEvent, w: PhoneWidget) => {
     e.preventDefault(); e.stopPropagation()
     // 휴대폰 꾸미기 — 누르면 설정, 끌면 옮기기 (누르는 순간 설정 서랍이 나와 폰을 덮지 않게 손을 뗄 때 정함)
     const tapToSelect = mob && mobMode === 'deco' && !preview
     if (!tapToSelect) { setSelectedId(w.id); setPanel('home'); setMobileTab('settings'); setDraft(null) }
     const sx = e.clientX, sy = e.clientY
-    const ox = cellX(w.col), oy = cellY(w.row)
+    const geo = homeGeo()
+    const ox = cellX(w.col), oy = geo.top + w.row * geo.step
     const span = SIZE_SPAN[w.size]
     let moved = false
     let last: { col: number; row: number; ok: boolean } | null = null
     let inTrash = false
     const move = (ev: PointerEvent) => {
-      const dx = (ev.clientX - sx) / scale, dy = (ev.clientY - sy) / scale
+      const dx = (ev.clientX - sx) / scale / geo.k, dy = (ev.clientY - sy) / scale / geo.k
       if (!moved && Math.hypot(dx, dy) < 4) return
       moved = true
       const r = trashRef.current?.getBoundingClientRect()
@@ -737,7 +744,7 @@ function PhoneEditorContent() {
       setOverTrash(inTrash)
       if (inTrash) { setDrag({ id: w.id, ghost: null }); return }
       const col = Math.max(0, Math.min(GRID.cols - span.w, Math.round((ox + dx - GRID.left) / (GRID.cellW + GRID.gapX))))
-      const row = Math.max(0, Math.min(GRID.rows - span.h, Math.round((oy + dy - GRID.top) / (GRID.cellH + GRID.gapY))))
+      const row = Math.max(0, Math.min(GRID.rows - span.h, Math.round((oy + dy - geo.top) / geo.step)))
       last = { col, row, ok: !!placeWithReflow(pageWs, w, col, row) }
       setDrag({ id: w.id, ghost: { col, row, size: w.size, ok: last.ok } })
     }
@@ -778,10 +785,11 @@ function PhoneEditorContent() {
       const r = phoneRef.current?.getBoundingClientRect()
       if (!r || ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) { last = null; setDrag(null); return }
       // 손가락이 위젯 가운데쯤에 오도록
-      const px = (ev.clientX - r.left) / scale - spanW(spec.size) / 2
-      const py = (ev.clientY - r.top) / scale - spanH(spec.size) / 2
+      const geo = homeGeo()
+      const px = ((ev.clientX - r.left) / scale - geo.left) / geo.k - spanW(spec.size) / 2
+      const py = (ev.clientY - r.top) / scale / geo.k - (span.h * geo.step - (geo.step - GRID.cellH)) / 2
       const col = Math.max(0, Math.min(GRID.cols - span.w, Math.round((px - GRID.left) / (GRID.cellW + GRID.gapX))))
-      const row = Math.max(0, Math.min(GRID.rows - span.h, Math.round((py - GRID.top) / (GRID.cellH + GRID.gapY))))
+      const row = Math.max(0, Math.min(GRID.rows - span.h, Math.round((py - geo.top) / geo.step)))
       last = { col, row, ok: !!placeWithReflow(pageWs, { id: '__new', type: spec.type, col: -1, row: -1, size: spec.size, variant: 0, props: {} }, col, row) }
       setDrag({ id: 'new', ghost: { col, row, size: spec.size, ok: last.ok } })
     }
@@ -812,9 +820,10 @@ function PhoneEditorContent() {
     const sx = e.clientX, sy = e.clientY
     const base = SIZE_SPAN[w.size]
     let target = w.size
+    const geo = homeGeo()
     const move = (ev: PointerEvent) => {
-      const wantW = base.w + (ev.clientX - sx) / scale / (GRID.cellW + GRID.gapX)
-      const wantH = base.h + (ev.clientY - sy) / scale / (GRID.cellH + GRID.gapY)
+      const wantW = base.w + (ev.clientX - sx) / scale / geo.k / (GRID.cellW + GRID.gapX)
+      const wantH = base.h + (ev.clientY - sy) / scale / geo.k / geo.step
       target = sizes.reduce((best, sz) => {
         const a = SIZE_SPAN[sz], b = SIZE_SPAN[best]
         return (a.w - wantW) ** 2 + (a.h - wantH) ** 2 < (b.w - wantW) ** 2 + (b.h - wantH) ** 2 ? sz : best

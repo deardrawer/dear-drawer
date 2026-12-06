@@ -329,7 +329,8 @@ export interface PhoneData {
     /** 잠금화면 날짜 옆 한마디 (예: our wedding day) */
     lockCaption?: string
   }
-  gallery: { images: string[] }
+  /** zoomEnabled — 사진 크게 볼 때 손가락으로 확대(핀치 · 두 번 누르기) 허용 (비우면 허용) */
+  gallery: { images: string[]; zoomEnabled?: boolean }
   // 참석 회신 — 표준 템플릿과 같은 content.rsvp* 이름 (lib/rsvpSettings 공용 처리)
   rsvpEnabled?: boolean
   rsvpAllowGuestCount?: boolean
@@ -939,7 +940,7 @@ export function normalizePhoneData(raw: any): PhoneData {
       story: Array.isArray(c.phone?.story) ? c.phone.story : base.phone.story,
       memo: Array.isArray(c.phone?.memo) ? c.phone.memo : base.phone.memo,
     },
-    gallery: { images: Array.isArray(c.gallery?.images) ? c.gallery.images : [] },
+    gallery: { images: Array.isArray(c.gallery?.images) ? c.gallery.images : [], ...(c.gallery?.zoomEnabled === false ? { zoomEnabled: false } : {}) },
     meta: { ...base.meta, ...(c.meta || {}) },
   }
 }

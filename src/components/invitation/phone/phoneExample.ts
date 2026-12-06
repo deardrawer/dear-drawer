@@ -70,7 +70,7 @@ export function fillPhoneExample(d: PhoneData, ex: PhoneData): PhoneData {
     groom: fillPerson(d.groom, ex.groom),
     bride: fillPerson(d.bride, ex.bride),
     wedding: { ...d.wedding, date: pick(d.wedding.date, ex.wedding.date), venue: hasVenue ? v : ev },
-    gallery: { images: pick(d.gallery.images, ex.gallery.images) },
+    gallery: { ...d.gallery, images: pick(d.gallery.images, ex.gallery.images) },
     phone: {
       ...d.phone,
       wallpaper: d.phone.wallpaper || ex.phone.wallpaper,

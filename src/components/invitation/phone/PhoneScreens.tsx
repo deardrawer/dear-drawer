@@ -257,10 +257,13 @@ function titleCss(data: PhoneData, size: number): CSSProperties {
   return { fontFamily: f.family, fontWeight: f.weight, letterSpacing: f.letterSpacing, fontSize: Math.round(size * f.scale), lineHeight: 1.05 }
 }
 /** 고른 한글 본문 글꼴을 화면 전체에 — 폰 앱 모양 화면(시스템 글꼴 자리)까지 --pf-body 로 넘김 */
+/** 사진 크게 볼 때 손가락 확대 허용 (갤러리 설정 — 비우면 허용) */
+const ZoomAllowCtx = createContext(true)
 function BodyFont({ data, children }: { data: PhoneData; children: ReactNode }) {
   const kr = krPhoneFamily(data.phone.fonts?.body)
-  if (!kr) return <>{children}</>
-  return <div style={{ display: 'contents', ['--pf-body' as string]: kr } as CSSProperties}>{children}</div>
+  const inner = <ZoomAllowCtx.Provider value={data.gallery.zoomEnabled !== false}>{children}</ZoomAllowCtx.Provider>
+  if (!kr) return inner
+  return <div style={{ display: 'contents', ['--pf-body' as string]: kr } as CSSProperties}>{inner}</div>
 }
 /** 글자 폭 대략값(em) — 긴 이름은 한 줄에 들어가게 줄인다 */
 const TITLE_W: Record<PhoneTitleFont, number> = { instrument: 0.4, cormorant: 0.43, playfair: 0.5, bodoni: 0.52, script: 0.42, gothic: 0.92 }
@@ -1367,7 +1370,7 @@ function GuestbookTicker({ list, size, memo, memoColor, labelColor, textColor, t
       <span style={{ fontSize: size === 'L' ? 17 : small ? 14 : 14.5, lineHeight: 1.45, fontWeight: 600, color: ink, display: '-webkit-box', WebkitLineClamp: lines, WebkitBoxOrient: 'vertical', overflow: 'hidden', wordBreak: 'keep-all' }}>{m.message}</span>
       <span style={{ fontSize: 12, color: sub }}>— {m.name}</span>
     </span>
-  ) : <span style={{ fontSize: 13.5, color: sub }}>첫 축하를 남겨 주세요</span>
+  ) : <span style={{ fontSize: 13.5, lineHeight: 1.4, color: sub }}>첫 축하를 남겨 주세요</span>
   // 메모지 색 — 고른 색, 'cycle' 이면 글이 바뀔 때마다 다음 색
   const paper = memoColor === 'cycle' ? MEMO_COLORS[i % MEMO_COLORS.length] : memoColor || '#FFF1A8'
   const paperInk = isDark(paper) ? '#FFFFFF' : '#3A3320'
@@ -1375,7 +1378,8 @@ function GuestbookTicker({ list, size, memo, memoColor, labelColor, textColor, t
     ? { ...card, borderRadius: 4, border: 0, overflow: 'visible', position: 'relative', background: paper, transition: 'background-color 0.6s ease', color: paperInk, boxShadow: '0 1px 1px rgba(0,0,0,0.06), 0 8px 16px rgba(120,100,20,0.16)' }
     : card
   return (
-    <button type="button" onClick={onOpen} style={{ ...style, padding: small ? 14 : '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 6, textAlign: 'left', cursor: editing ? 'inherit' : 'pointer', font: 'inherit' }}>
+    // 4×1 — 머리말과 글을 한 묶음으로 세로 가운데 (칸 높이가 줄어도 위아래 여백이 같게)
+    <button type="button" onClick={onOpen} style={{ ...style, padding: small ? 14 : '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: size === 'W' ? 'center' : 'space-between', gap: size === 'W' ? 8 : 6, textAlign: 'left', cursor: editing ? 'inherit' : 'pointer', font: 'inherit' }}>
       <style>{'@keyframes pfGbIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }'}</style>
       {memo && <>
         <span aria-hidden style={{ position: 'absolute', right: 0, bottom: 0, width: 18, height: 18, background: 'linear-gradient(135deg, rgba(0,0,0,0) 50%, rgba(0,0,0,0.12) 50%, rgba(255,255,255,0.55) 70%)' }} />
@@ -2671,6 +2675,13 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
         const hasSong = !!(data.bgm?.enabled && data.bgm.url) || !!w.props.audio
         const playable = !editing && w.type === 'music' && hasSong && !!music
         const span = SIZE_SPAN[w.size]
+        // 칸이 낮아지면(짧은 화면) — 위젯을 에디터 기준 크기(칸 74 · 간격 18)로 그려 칸에 맞게 통째로 줄임
+        // 줄인 만큼 가로를 넓혀 그려서 칸은 꽉 차고, 글자 · 사진 · 간격만 같은 비율로 작아짐 (어떤 위젯도 잘리거나 겹치지 않게)
+        const fitS = ch < GRID.cellH ? boxH(w.size) / spanH(w.size) : 1
+        const innerStyle: CSSProperties = fitS < 1
+          ? { position: 'absolute', left: 0, top: 0, width: spanW(w.size) / fitS, height: spanH(w.size), transform: `scale(${fitS})`, transformOrigin: '0 0' }
+          : { position: 'absolute', inset: 0 }
+        const wch = fitS < 1 ? GRID.cellH : ch
         return (
           <div key={w.id} data-widget-id={w.id}
             onPointerDown={editing ? (e) => editing.onWidgetPointerDown(e, w) : undefined}
@@ -2683,18 +2694,20 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
             }}>
             {/* 작은 위젯(긴 변 200px 이하 — 1×1 · 2×1 · 1×2 · 2×2) 안 사진은 작은 판 (600px, 3배 화면에서도 선명) */}
             <SmallPhotoCtx.Provider value={Math.max(spanW(w.size), boxH(w.size)) <= 200}>
-            <div style={{ position: 'absolute', inset: 0 }}>
+            <GapCtx.Provider value={fitS < 1 ? GRID.gapY : lay ? lay.gap : GRID.gapY}>
+            <div style={innerStyle}>
             {w.props.bgImg && !w.props.clear && w.type !== 'photo' && w.type !== 'music' && !(w.type === 'app' && w.size === 'S') && (
               <div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: span.w === 1 ? 16 : 22, overflow: 'hidden', background: '#3A3A3A' }}><Photo src={w.props.bgImg} crop={w.props.bgImgCrop} mono={w.props.mono ?? false} /></div>
             )}
             {w.props.bgImg && !w.props.clear && w.type !== 'photo' && w.type !== 'music'
-              ? <div style={{ position: 'relative', width: '100%', height: '100%' }}><WidgetView w={w} data={data} t={t} onOpenApp={open} editing={!!editing} ch={ch} /></div>
-              : <WidgetView w={w} data={data} t={t} onOpenApp={open} editing={!!editing} ch={ch} />}
+              ? <div style={{ position: 'relative', width: '100%', height: '100%' }}><WidgetView w={w} data={data} t={t} onOpenApp={open} editing={!!editing} ch={wch} /></div>
+              : <WidgetView w={w} data={data} t={t} onOpenApp={open} editing={!!editing} ch={wch} />}
             {/* 누르면 고른 화면으로 (사진 → 사진첩 · 달력 → 예식 안내 등) */}
             {!editing && (() => { const to = widgetLink(w); return to && !isAppOff(data, to) ? (
               <button type="button" aria-label={`${APP_META[to].label} 열기`} onClick={() => open(to)} style={{ position: 'absolute', inset: 0, border: 0, padding: 0, background: 'transparent', cursor: 'pointer', zIndex: 2 }} />
             ) : null })()}
             </div>
+            </GapCtx.Provider>
             </SmallPhotoCtx.Provider>
             {editing?.onRemove && editing.draggingId !== w.id && (!editing.clean || sel) && (
               <button type="button" aria-label="위젯 빼기" onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); editing.onRemove!(w) }}
@@ -3449,6 +3462,8 @@ function useCopy() {
 /** 사진 보기 — 누르면 크게 · 좌우로 넘기기 · 두 손가락(두 번 탭)으로 확대 (다른 템플릿 라이트박스와 같은 확대) */
 function ZoomOverlay({ src, onClose, imgs }: { src: string; onClose: () => void; imgs?: string[] }) {
   useHideChrome()
+  const zoomAllow = useContext(ZoomAllowCtx)
+  const swipeX = useRef<number | null>(null)
   const list = imgs && imgs.includes(src) ? imgs : [src]
   const [i, setI] = useState(Math.max(0, list.indexOf(src)))
   const [zoomed, setZoomed] = useState(false)
@@ -3478,7 +3493,15 @@ function ZoomOverlay({ src, onClose, imgs }: { src: string; onClose: () => void;
         <PhoneIcon name="close" color="#FFFFFF" size={18} stroke={2.2} />
       </button>
       <div style={{ position: 'absolute', top: 110, left: 0, right: 0, bottom: n > 1 ? 130 : 60 }}>
-        <ZoomableImage src={shown} className="w-full h-full" onZoomChange={setZoomed} resetKey={i} onSwipe={n > 1 ? go : undefined} />
+        {zoomAllow
+          ? <ZoomableImage src={shown} className="w-full h-full" onZoomChange={setZoomed} resetKey={i} onSwipe={n > 1 ? go : undefined} />
+          // 확대 끔 — 사진만 꽉 맞춰 보여 주고, 좌우로 밀어 넘기기만
+          : <div className="w-full h-full" style={{ touchAction: 'pan-y' }}
+              onTouchStart={e => { swipeX.current = e.touches.length === 1 ? e.touches[0].clientX : null }}
+              onTouchEnd={e => { const x0 = swipeX.current; swipeX.current = null; if (x0 == null || n < 2) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1) }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={shown} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', userSelect: 'none', pointerEvents: 'none' }} />
+            </div>}
         {n > 1 && <>{arrow(-1)}{arrow(1)}</>}
       </div>
       {n > 1 && (
@@ -4732,8 +4755,8 @@ function CameraApp({ data, onBack }: AppProps) {
         <span style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '0.24em', color: '#FFD60A' }}>PHOTO BOX</span>
       </div>
       <BackCircle onClick={onBack} dark bg="rgba(255,255,255,0.14)" />
-      {/* 뷰파인더 — 대표 사진 위에 격자 */}
-      <div style={{ position: 'absolute', top: 108, left: 0, right: 0, height: 470, overflow: 'hidden', background: '#1C1C1E' }}>
+      {/* 뷰파인더 — 대표 사진 위에 격자 (아래 셔터 줄 자리를 빼고 화면 높이에 맞춤 · 짧은 화면에서 겹치지 않게) */}
+      <div style={{ position: 'absolute', top: 108, left: 0, right: 0, bottom: 266, overflow: 'hidden', background: '#1C1C1E' }}>
         {cover && <Photo src={cover} />}
         <span aria-hidden style={{ position: 'absolute', inset: 0, background: grid, pointerEvents: 'none' }} />
         <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '40px 20px 18px', background: 'linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,0.55))', textAlign: 'center' }}>
@@ -4742,7 +4765,7 @@ function CameraApp({ data, onBack }: AppProps) {
         </span>
       </div>
       {/* 아래 — 모드 글자 · 셔터 */}
-      <div style={{ position: 'absolute', top: 596, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 22, fontSize: 13, fontWeight: 600, letterSpacing: '0.04em' }}>
+      <div style={{ position: 'absolute', bottom: 230, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 22, fontSize: 13, fontWeight: 600, letterSpacing: '0.04em' }}>
         <span style={{ opacity: 0.5 }}>영상</span><span style={{ color: '#FFD60A' }}>사진</span><span style={{ opacity: 0.5 }}>보내기</span>
       </div>
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 64, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -4878,8 +4901,26 @@ function CallKeypad({ data, onBack }: AppProps) {
   const list = contactsOf(data, who).filter(c => !c.deceased)
   const p = list[Math.min(pick, list.length - 1)]
   const keys: [string, string][] = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ'], ['*', ''], ['0', '+'], ['#', '']]
+  // 화면 높이 — 짧으면(카톡 안 브라우저 등) 키 크기를 줄여 통화 줄과 겹치지 않게 (키패드 바로 아래에 통화 줄)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [H, setH] = useState(PHONE_H)
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    const fit = () => { if (el.offsetHeight) setH(el.offsetHeight) }
+    const ro = new ResizeObserver(fit); ro.observe(el); fit()
+    return () => ro.disconnect()
+  }, [])
+  const padTop = list.length > 1 ? 262 : 240
+  const rowGap0 = list.length > 1 ? 12 : 16
+  // 통화 줄은 예전처럼 바닥(54)에 — 키패드 4줄이 통화 줄 위 16 까지만 오도록 키 크기를 맞춤 (기본 높이에선 그대로 78)
+  // 아주 짧으면(워터마크 띠 + 카톡 등) 줄 사이도 8 까지 좁힘
+  const fitK = (g: number) => (H - 54 - padTop - 3 * g - 16) / 5
+  const rowGap = fitK(rowGap0) >= 62 ? rowGap0 : 8
+  const K = Math.max(44, Math.min(78, fitK(rowGap)))
+  const kz = K / 78
   return (
-    <div style={{ position: 'absolute', inset: 0, fontFamily: SYS, color: '#111111', backgroundColor: '#FFFFFF', backgroundImage: TINT, overflow: 'hidden' }}>
+    <div ref={rootRef} style={{ position: 'absolute', inset: 0, fontFamily: SYS, color: '#111111', backgroundColor: '#FFFFFF', backgroundImage: TINT, overflow: 'hidden' }}>
       {backBtn(onBack, IOS.blue)}
       <div style={{ position: 'absolute', top: 58, left: 0, right: 0, display: 'flex', justifyContent: 'center' }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, padding: 2, borderRadius: 9, background: '#E3E3E8', width: 180 }}>
@@ -4895,19 +4936,19 @@ function CallKeypad({ data, onBack }: AppProps) {
           </div>
         )}
       </div>
-      <div style={{ position: 'absolute', top: list.length > 1 ? 262 : 240, left: 0, right: 0, display: 'grid', gridTemplateColumns: 'repeat(3, 78px)', justifyContent: 'center', gap: list.length > 1 ? '12px 26px' : '16px 26px' }}>
+      <div style={{ position: 'absolute', top: padTop, left: 0, right: 0, display: 'grid', gridTemplateColumns: `repeat(3, ${K}px)`, justifyContent: 'center', gap: `${rowGap}px ${Math.round(26 * kz + 26 * (1 - kz) * 1.6)}px` }}>
         {keys.map(([n, l]) => (
-          <span key={n} style={{ width: 78, height: 78, borderRadius: '50%', background: '#E5E5EA', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-            <span style={{ fontSize: 34, fontWeight: 400, lineHeight: 1 }}>{n}</span>
-            {l && <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.14em', marginTop: 2 }}>{l}</span>}
+          <span key={n} style={{ width: K, height: K, borderRadius: '50%', background: '#E5E5EA', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ fontSize: Math.round(34 * kz), fontWeight: 400, lineHeight: 1 }}>{n}</span>
+            {l && <span style={{ fontSize: Math.max(8, Math.round(10 * kz)), fontWeight: 700, letterSpacing: '0.14em', marginTop: 2 }}>{l}</span>}
           </span>
         ))}
       </div>
-      <div style={{ position: 'absolute', bottom: 54, left: 0, right: 0, display: 'grid', gridTemplateColumns: 'repeat(3, 78px)', justifyContent: 'center', gap: 26, alignItems: 'center' }}>
+      <div style={{ position: 'absolute', bottom: 54, left: 0, right: 0, display: 'grid', gridTemplateColumns: `repeat(3, ${K}px)`, justifyContent: 'center', columnGap: Math.round(26 * kz + 26 * (1 - kz) * 1.6), alignItems: 'center' }}>
         {p.phone ? <a href={`sms:${p.phone}`} style={{ fontSize: 15, color: IOS.blue, textDecoration: 'none', textAlign: 'center' }}>문자</a> : <span />}
         {p.phone
-          ? <a href={`tel:${p.phone}`} aria-label="전화 걸기" style={{ width: 78, height: 78, borderRadius: '50%', background: '#34C759', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><PhoneIcon name="call" color="#FFFFFF" size={32} stroke={2} /></a>
-          : <span style={{ width: 78, height: 78, borderRadius: '50%', background: '#C7C7CC', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><PhoneIcon name="call" color="#FFFFFF" size={32} stroke={2} /></span>}
+          ? <a href={`tel:${p.phone}`} aria-label="전화 걸기" style={{ width: K, height: K, borderRadius: '50%', background: '#34C759', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><PhoneIcon name="call" color="#FFFFFF" size={32} stroke={2} /></a>
+          : <span style={{ width: K, height: K, borderRadius: '50%', background: '#C7C7CC', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><PhoneIcon name="call" color="#FFFFFF" size={32} stroke={2} /></span>}
         <span />
       </div>
     </div>

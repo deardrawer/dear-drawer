@@ -1762,6 +1762,11 @@ function PhoneEditorContent() {
       <Section title="사진첩">
         {appToggle('album')}
         {designPick('albumStyle', 'album', [['photos', '보관함', '사진 바둑판'], ['memories', '추억', '추억 앨범처럼'], ['invite', '흐린 배경', '흐린 사진 위 바둑판']])}
+        {/* 사진 확대(줌) 허용 — 사진을 크게 볼 때 손가락으로 벌리기 · 두 번 누르기 (다른 템플릿 갤러리와 같은 설정) */}
+        <label className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-md border bg-white text-sm" style={{ borderColor: 'var(--ed-border)' }}>
+          <span>사진 확대(줌) 허용</span>
+          <input type="checkbox" checked={data.gallery.zoomEnabled !== false} onChange={e => update(d => ({ ...d, gallery: { ...d.gallery, zoomEnabled: e.target.checked ? undefined : false } }))} />
+        </label>
         {screenTextFields('album')}
         {(() => {
           // 폴더 — 처음엔 갤러리 사진 전체가 한 폴더

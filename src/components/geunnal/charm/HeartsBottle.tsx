@@ -13,8 +13,8 @@ export interface HeartItem {
   photoUrl?: string | null
 }
 
-// 오로라빛 파스텔 바탕 — 가운데는 맑게, 가장자리에 분홍 · 라벤더 · 하늘 · 살구
-const AURORA = [
+// 오로라빛 파스텔 바탕 — 가운데는 맑게, 가장자리에 분홍 · 라벤더 · 하늘 · 살구 (하객 '마음이 담겼어요' 화면도 같이 씀)
+export const AURORA = [
   'radial-gradient(55% 40% at 12% 18%, rgba(255,205,230,0.95) 0%, rgba(255,205,230,0) 70%)',
   'radial-gradient(50% 38% at 92% 12%, rgba(205,222,255,0.95) 0%, rgba(205,222,255,0) 70%)',
   'radial-gradient(60% 42% at 88% 88%, rgba(255,222,205,0.9) 0%, rgba(255,222,205,0) 70%)',

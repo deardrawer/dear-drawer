@@ -6,6 +6,7 @@ import GeunnalCard from '@/components/geunnal/Card'
 import SubmissionAvatar from '@/components/geunnal/charm/SubmissionAvatar'
 import CharmIcon from '@/components/geunnal/charm/CharmIcon'
 import CharmBottle from '@/components/geunnal/charm/CharmBottle'
+import { AURORA } from '@/components/geunnal/charm/HeartsBottle'
 import { CHARM_INFO, CHARM_TYPES, charmId, charmOf } from '@/components/geunnal/charm/charms'
 import type { GeunnalSubmission, EventSide } from '@/types/geunnal'
 import { loadKakaoMapSDK } from '@/lib/geunnalKakaoMap'
@@ -778,16 +779,16 @@ function StepDone({ submissions, newId, onViewAlbum }: { submissions: GeunnalSub
     return { charms: all.filter(x => x.id !== newId).reverse(), drop: all.find(x => x.id === newId) ?? null }
   })
   return (
-    <div className="flex flex-col min-h-dvh">
+    <div className="flex flex-col min-h-dvh" style={{ background: AURORA }}>
       <div className="px-5 pt-10 text-center">
         <h2 className="text-xl font-medium text-[#2A2240] mb-1.5" style={{ fontFamily: 'Isamanru, sans-serif' }}>마음이 담겼어요</h2>
         <p className="text-[14px] text-[#9B8CC4]">소중한 축하를 남겨주셔서 감사합니다</p>
       </div>
-      <CharmBottle charms={charms} drop={drop} bg="#FFFFFF" padTop={20} padBottom={56} className="flex-1 min-h-[380px]" />
+      <CharmBottle charms={charms} drop={drop} bg="transparent" padTop={20} padBottom={56} className="flex-1 min-h-[380px]" />
       <div className="px-5 pt-2 pb-6 flex flex-col items-center gap-3" style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}>
         <button
           onClick={onViewAlbum}
-          className="w-full py-3.5 rounded-xl text-[15px] font-medium border border-[#8B75D0] text-[#8B75D0] hover:bg-[#EDE9FA]/50 transition-colors"
+          className="w-full py-3.5 rounded-xl text-[15px] font-medium border border-[#8B75D0] text-[#8B75D0] bg-white/70 hover:bg-white transition-colors"
         >
           앨범 보러가기
         </button>

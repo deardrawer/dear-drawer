@@ -980,9 +980,8 @@ function BottleTab({ submissions }: { submissions: GeunnalSubmission[] }) {
           ))}
         </div>
       </div>
-      <div className="relative rounded-2xl overflow-hidden border border-[#E8E4F0]">
-        <CharmBottle key={charms.map(c => c.id).join(',')} charms={charms} bg="#F9F7FD" padTop={24} padBottom={20} showTilt={false} style={{ height: 380 }} />
-      </div>
+      {/* 박스 없이 병만 — 병 그림자로 바닥이 생기고, 하객 '마음이 담겼어요' 화면과 같은 느낌 */}
+      <CharmBottle key={charms.map(c => c.id).join(',')} charms={charms} bg="transparent" padTop={8} padBottom={12} showTilt={false} style={{ height: 380 }} />
       <button type="button" onClick={() => setOpen(true)}
         className="w-full py-3.5 rounded-xl text-[15px] font-medium text-white"
         style={{ background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)' }}>

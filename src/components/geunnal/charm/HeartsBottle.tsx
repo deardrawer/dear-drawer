@@ -83,7 +83,7 @@ export default function HeartsBottle({ items, onClose }: { items: HeartItem[]; o
             <button type="button" onClick={() => setPour(true)}
               className="w-full h-14 rounded-2xl text-[16px] font-semibold text-white"
               style={{ background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)', boxShadow: '0 10px 24px rgba(139,117,208,0.25)' }}>
-              마음 쏟아 보기
+              마음 펼쳐보기
             </button>
           ) : ready ? (
             <button type="button" onClick={() => { setOpenAt(null); setReady(false); setPour(false); setRound(r => r + 1) }}

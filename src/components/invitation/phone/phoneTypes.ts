@@ -302,7 +302,7 @@ export interface PhoneData {
     /** 잠금화면 시계 묶음(날짜·시계·정보) 위치 — y: 위아래 이동(px), align: 정렬, size: 크기 배율 */
     lockClock?: { y?: number; align?: 'left' | 'center' | 'right'; size?: number }
     /** 알림 디자인 — 알림 카드 / 메시지 말풍선 / 편지 */
-    lockNoticeStyle?: 'card' | 'message' | 'letter' | 'live' | 'calendar' | 'memory'
+    lockNoticeStyle?: 'card' | 'message' | 'letter' | 'live' | 'calendar' | 'memory' | 'dm'
     /** 홈 화면 (커스텀) — 바탕색 · 위젯 색 · 하단 바 색 · 모눈 무늬 · 바탕 사진 */
     homeBgColor?: string
     cardColor?: string
@@ -324,6 +324,26 @@ export interface PhoneData {
     lockNoticeY?: number
     /** 알림 카드에 예식장 정보 + '바로 보기' 버튼 */
     lockVenue?: boolean
+    /** 예식장 정보의 '바로 보기' 버튼 — false 면 정보만 (FEED 잠금화면 인트로) */
+    lockVenueButton?: boolean
+    /** 버튼 글 (비우면 '예식장 정보 바로 보기') */
+    lockVenueButtonText?: string
+    /** 예식장 정보 맨 위에 날짜 · 시간 한 줄 */
+    lockVenueDate?: boolean
+    /** 주소 줄 — false 면 숨김 */
+    lockVenueAddress?: boolean
+    /** 버튼 대신 카카오맵 · 네이버 지도 두 버튼 (바로 지도 열기) · FEED 잠금화면 인트로 */
+    lockVenueMaps?: boolean
+    /** 메시지 알림 말풍선을 늘 꽉 차게 (비우면 글 길이만큼) */
+    lockNoticeFull?: boolean
+    /** DM 알림 — 보낸 사람 아이디 (비우면 두 사람 이름) · FEED 잠금화면 인트로 */
+    lockNoticeHandle?: string
+    /** 이름 아래 날짜 · 시간 · 예식장 줄 — true 면 숨김 / 글을 쓰면 그 글로 (비우면 자동) */
+    lockInfoHide?: boolean
+    lockInfoText?: string
+    /** 시계 위 문구 · 이름 아래 줄 글자 크기 (비우면 20 · 13) — FEED 잠금화면 인트로는 위아래 균형을 맞춰 17 · 14 */
+    lockCaptionSize?: number
+    lockInfoSize?: number
     /** 사진이 없을 때 잠금화면 바탕색 (비우면 테마 바탕) */
     lockBg?: string
     /** 잠금화면 날짜 옆 한마디 (예: our wedding day) */

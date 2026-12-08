@@ -7,7 +7,7 @@ import type { BottleApi, BottleCharm } from './bottleEngine'
  * 앱 코드에서 직접 import 하면 서버 묶음(Cloudflare Worker 25MB 한도)에 함께 들어가 배포가 막힘.
  * bottleEngine.ts 를 고치면 `npm run build:charm` 으로 다시 묶고, 아래 버전을 올릴 것 (캐시 갱신).
  */
-const ENGINE_URL = '/charm/bottle-engine.js?v=1'
+const ENGINE_URL = '/charm/bottle-engine.js?v=6'
 type EngineModule = typeof import('./bottleEngine')
 const loadEngine = () => import(/* webpackIgnore: true */ /* turbopackIgnore: true */ ENGINE_URL) as Promise<EngineModule>
 

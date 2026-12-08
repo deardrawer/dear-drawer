@@ -25,16 +25,6 @@ export function useScrollAnimation(options: ScrollAnimationOptions = {}) {
     const container = containerRef.current
     if (!container) return
 
-    // 모션 감소 설정 체크
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (prefersReducedMotion) {
-      // 모션 감소 시 즉시 모든 요소 표시
-      container.querySelectorAll('.anim-section').forEach(el => el.classList.add('visible'))
-      container.querySelectorAll('.anim-title, .anim-line, .anim-paragraph, .anim-card, .anim-image, .anim-fade, .anim-stagger, .anim-underline')
-        .forEach(el => el.classList.add('revealed'))
-      return
-    }
-
     // 섹션 Observer
     const sectionObserver = new IntersectionObserver(
       (entries) => {
@@ -107,13 +97,6 @@ export function useElementAnimation<T extends HTMLElement = HTMLDivElement>(
   useEffect(() => {
     const element = elementRef.current
     if (!element) return
-
-    // 모션 감소 설정 체크
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (prefersReducedMotion) {
-      element.classList.add('revealed')
-      return
-    }
 
     const observer = new IntersectionObserver(
       (entries) => {

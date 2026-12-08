@@ -17,7 +17,7 @@ function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (v: b
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className={`relative w-10 h-5 rounded-full transition-colors shrink-0 ${checked ? 'bg-black' : 'bg-gray-300'}`}
+      className={`relative w-10 h-5 rounded-full transition-colors shrink-0 ${checked ? 'bg-[var(--ed-accent,#7A5A44)]' : 'bg-gray-300'}`}
       aria-pressed={checked}
     >
       <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${checked ? 'translate-x-5' : ''}`} />
@@ -148,7 +148,7 @@ export default function FeedStep3Rooms({
             value={room.title}
             onChange={(e) => updateRoom(index, 'title', e.target.value)}
             placeholder="룸 제목 (예: Studio)"
-            className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm mb-2 focus:outline-none focus:ring-1 focus:ring-black"
+            className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm mb-2 focus:outline-none focus:ring-1 focus:ring-[var(--ed-accent,#7A5A44)]"
           />
 
           <div className="mb-4" />
@@ -167,7 +167,7 @@ export default function FeedStep3Rooms({
                   }}
                   className={`flex-1 py-1.5 rounded-md border text-center transition-all text-[11px] font-medium ${
                     (room.galleryPreviewCount || 3) === count
-                      ? 'border-black bg-black text-white'
+                      ? 'border-[var(--ed-accent,#7A5A44)] bg-[var(--ed-accent,#7A5A44)] text-white'
                       : 'border-gray-200 bg-white text-gray-500 hover:border-gray-400'
                   }`}
                 >

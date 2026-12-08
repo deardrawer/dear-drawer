@@ -2698,10 +2698,6 @@ const globalStyles = `
     78%  { transform: translateY(0.5px) scale(0.999); }
     100% { transform: translateY(0) scale(1); }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .record-ticket-impact { animation: none !important; }
-    .record-journey-card { transform: none !important; opacity: 1 !important; }
-  }
   @keyframes rec-photoScale {
     from { opacity: 0; transform: scale(0.7) translateY(30px); }
     to { opacity: 1; transform: scale(1) translateY(0); }

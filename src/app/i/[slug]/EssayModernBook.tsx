@@ -92,7 +92,6 @@ const mbCSS = `
 @keyframes mbInBack { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; transform: none; } }
 @keyframes mbFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes bkFadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .mb-anim { animation: none !important; } }
 `
 
 // ===== 유틸 =====

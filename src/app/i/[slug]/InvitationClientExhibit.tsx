@@ -2,6 +2,8 @@
 
 import { preloadOpeningImage } from '@/lib/imageLoading'
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import dynamic from 'next/dynamic'
+import type { PhoneIntroSettings } from '@/components/invitation/phone/PhoneLockIntro'
 import { WatermarkOverlay } from '@/components/ui/WatermarkOverlay'
 import CroppedImageDiv from '@/components/ui/CroppedImageDiv'
 import DdayPopupOverlay from '@/components/dday/DdayPopupOverlay'
@@ -50,6 +52,8 @@ interface InvitationClientProps {
   skipIntro?: boolean
   guestInfo?: GuestInfo | null
   isSample?: boolean
+  /** 하객 사진 공유 주소 — 잠금화면 인트로의 카메라 버튼 */
+  photoShareHref?: string | null
 }
 
 // ============================================================
@@ -3234,6 +3238,9 @@ const FONT_MAP: Record<string, string> = {
   dandi: "'BusanDandiMyeongjo', serif",
 }
 
+// THE PHONE 잠금화면 인트로 (선택) — 켠 청첩장에서만 불러옴 (THE PHONE 화면 코드가 커서)
+const PhoneLockIntro = dynamic(() => import('@/components/invitation/phone/PhoneLockIntro'), { ssr: false })
+
 // ============================================================
 // Main Component
 // ============================================================
@@ -3245,6 +3252,7 @@ function InvitationClientExhibitContent({
   guestInfo,
   isSample,
   overrideFontStyle,
+  photoShareHref,
 }: InvitationClientProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
@@ -3355,9 +3363,37 @@ function InvitationClientExhibitContent({
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  // Auto-play BGM
+  // THE PHONE 잠금화면 인트로 — 잠금(lock) → 열림(open, 위로 밀려 사라지는 중) → 끝(done). 에디터 미리보기에서는 건너뜀(따로 '미리보기' 버튼)
+  const phoneIntro = content?.phoneIntro as PhoneIntroSettings | undefined
+  const [introStage, setIntroStage] = useState<'lock' | 'open' | 'done'>(phoneIntro?.enabled && !isPreview ? 'lock' : 'done')
   const bgmEnabled = !!(content?.bgm?.enabled && content?.bgm?.url)
+  // 잠금을 푸는 손가락 동작에 맞춰 배경음악 시작 (자동재생 막힘 없음)
+  const handleIntroUnlock = useCallback(() => {
+    setIntroStage('open')
+    if (!bgmEnabled) return
+    try { if (localStorage.getItem('musicEnabled') === 'false') return } catch { /* 저장소를 못 쓰면 그냥 켬 */ }
+    audioRef.current?.play().catch(() => {})
+  }, [bgmEnabled])
+
+  // 잠금화면 왼쪽 아래 음악 버튼 — 배경음악이 있을 때만 (켜고 끄기 · 하객 설정 기억)
+  const [introMusicOn, setIntroMusicOn] = useState(false)
   useEffect(() => {
+    const a = audioRef.current
+    if (!a || introStage === 'done') return
+    const on = () => setIntroMusicOn(true), off = () => setIntroMusicOn(false)
+    a.addEventListener('play', on); a.addEventListener('pause', off)
+    return () => { a.removeEventListener('play', on); a.removeEventListener('pause', off) }
+  }, [introStage])
+  const toggleIntroMusic = useCallback(() => {
+    const a = audioRef.current
+    if (!a) return
+    if (a.paused) { a.play().then(() => { try { localStorage.setItem('musicEnabled', 'true') } catch { /* 무시 */ } }).catch(() => {}) }
+    else { a.pause(); try { localStorage.setItem('musicEnabled', 'false') } catch { /* 무시 */ } }
+  }, [])
+
+  // Auto-play BGM (잠금화면 인트로가 있으면 잠금을 푼 뒤부터)
+  useEffect(() => {
+    if (introStage === 'lock') return
     if (!bgmEnabled || !audioRef.current) return
     const savedPref = localStorage.getItem('musicEnabled')
     if (savedPref === 'false') return
@@ -3374,7 +3410,7 @@ function InvitationClientExhibitContent({
       })
     }
     setTimeout(tryPlay, 500)
-  }, [bgmEnabled])
+  }, [bgmEnabled, introStage])
 
   // Rooms data
   const rooms: Room[] = useMemo(() => {
@@ -3395,12 +3431,12 @@ function InvitationClientExhibitContent({
   const ddayPopup = normalizeDdayPopup(content?.ddayPopup)
   const [showDdayPopup, setShowDdayPopup] = useState(false)
   useEffect(() => {
-    if (isPreview) return
+    if (isPreview || introStage !== 'done') return
     if (ddayPopup?.enabled) {
       const t = setTimeout(() => setShowDdayPopup(true), 800)
       return () => clearTimeout(t)
     }
-  }, [ddayPopup?.enabled, isPreview])
+  }, [ddayPopup?.enabled, isPreview, introStage])
 
   // Lightbox state — 탭한 섹션(room)의 이미지만 보여준다(B안)
   const [lightboxOpen, setLightboxOpen] = useState(false)
@@ -3546,8 +3582,18 @@ function InvitationClientExhibitContent({
               {/* Instagram Header */}
               <InstagramHeader showHeader={showHeader} />
 
-              {/* 1. Cover (Story style) */}
-              <CoverSection content={content} invitation={invitation} displayId={displayId} audioRef={audioRef} bgmEnabled={bgmEnabled} fontFamily={fontFamily} onComplete={handleCoverComplete} />
+              {/* 1. Cover (Story style) — 잠금화면 인트로가 있으면 연출까지 끝난 뒤 처음부터 (5초 넘김이 미리 흘러가지 않게) */}
+              {introStage === 'done' ? (
+                <CoverSection content={content} invitation={invitation} displayId={displayId} audioRef={audioRef} bgmEnabled={bgmEnabled} fontFamily={fontFamily} onComplete={handleCoverComplete} />
+              ) : (
+                // 잠금을 푸는 동안(하트 · '스토리로 이동 중') — 커버 첫 사진만 멈춰 두고, 연출이 끝나면 스토리를 처음부터
+                <div style={{ height: '100dvh', background: '#000' }}>
+                  {introStage === 'open' && extractImageUrl(content?.media?.coverImages?.[0] || content?.media?.coverImage || '') && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={extractImageUrl(content?.media?.coverImages?.[0] || content?.media?.coverImage || '')} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                  )}
+                </div>
+              )}
 
               {/* 2. Profile Section */}
               <ProfileSection
@@ -3715,6 +3761,30 @@ function InvitationClientExhibitContent({
           isPreview={isPreview}
         />
       </div>
+      {introStage !== 'done' && phoneIntro?.enabled && (
+        <>
+          {/* 잠금화면을 불러오는 동안 — 피드가 먼저 비치지 않게 검정으로 덮어 둠 */}
+          {introStage === 'lock' && <div aria-hidden style={{ position: 'fixed', inset: 0, background: '#000', zIndex: 8999 }} />}
+          <PhoneLockIntro
+            settings={phoneIntro}
+            names={{ groom: content?.groom?.name || invitation?.groom_name || '', bride: content?.bride?.name || invitation?.bride_name || '' }}
+            wedding={{
+              date: content?.wedding?.date || String(invitation?.wedding_date || '').slice(0, 10),
+              time: content?.wedding?.time,
+              timeDisplay: content?.wedding?.timeDisplay || invitation?.wedding_time,
+              venue: { name: content?.wedding?.venue?.name || invitation?.venue_name || '', hall: content?.wedding?.venue?.hall || '', address: content?.wedding?.venue?.address || invitation?.venue_address || '' },
+            }}
+            coverImage={extractImageUrl(content?.media?.coverImages?.[0] || content?.media?.coverImage || '')}
+            cameraHref={photoShareHref ?? null}
+            bodyFont={overrideFontStyle || content?.fontStyle || 'modern'}
+            avatar={{ src: extractImageUrl(content?.media?.profileAvatar) || undefined, crop: content?.media?.profileAvatarSettings || null }}
+            handle={content?.displayId}
+            music={bgmEnabled ? { playing: introMusicOn, toggle: toggleIntroMusic } : null}
+            onUnlock={handleIntroUnlock}
+            onDone={() => setIntroStage('done')}
+          />
+        </>
+      )}
       {showDdayPopup && ddayPopup?.enabled && content?.wedding?.showDate !== false && (
         <DdayPopupOverlay
           data={ddayPopup}

@@ -24,6 +24,8 @@ interface FeedWizardEditorProps {
   onSlugChange?: (newSlug: string) => void
   initialStep?: FeedWizardStep
   onDdayPreview?: () => void
+  onPhoneIntroPreview?: () => void
+  onShareStatus?: (s: { enabled?: boolean; slug?: string | null } | null) => void
 }
 
 export default function FeedWizardEditor({
@@ -37,6 +39,8 @@ export default function FeedWizardEditor({
   onSlugChange,
   initialStep = 1,
   onDdayPreview,
+  onPhoneIntroPreview,
+  onShareStatus,
 }: FeedWizardEditorProps) {
   const [currentStep, setCurrentStep] = useState<FeedWizardStep>(initialStep)
   const [completedSteps, setCompletedSteps] = useState<FeedWizardStep[]>([])
@@ -111,6 +115,7 @@ export default function FeedWizardEditor({
       updateNestedData,
       invitationId,
       onDdayPreview,
+      onPhoneIntroPreview,
     }
 
     switch (currentStep) {
@@ -127,6 +132,7 @@ export default function FeedWizardEditor({
       case 6:
         return (
           <FeedStep6Publish
+            onShareStatus={onShareStatus}
             {...commonProps}
             slug={slug}
             onSave={onSave}

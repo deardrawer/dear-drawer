@@ -170,7 +170,8 @@ export async function createBottle(stage: HTMLElement, initial: BottleCharm[], o
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 })
   world.timestep = 1 / 60
   const bottleBody = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, PIVOT, 0))
-  const WALL_T = 0.14
+  // 벽은 바깥쪽으로만 두껍게 (안쪽 면은 그대로) — 쏟으며 병이 빠르게 돌 때 참이 유리를 뚫고 나가지 않게
+  const WALL_T = 0.34
   ;[1, -1].forEach(sg => world.createCollider(RAPIER.ColliderDesc.cuboid(BODY_W + 0.2, NECK_TOP / 2 + 0.3, WALL_T / 2).setTranslation(0, NECK_TOP / 2 - PIVOT, sg * (ZI + WALL_T / 2)).setFriction(0.3).setRestitution(0.1), bottleBody))
   const edgeWalls = (pts: [number, number][]) => {
     for (let i = 0; i < pts.length - 1; i++) {
@@ -230,7 +231,7 @@ export async function createBottle(stage: HTMLElement, initial: BottleCharm[], o
     if (!matCache[color]) { const c = new THREE.Color(color); matCache[color] = new THREE.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: 0.12, roughness: 0.38, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.22, sheen: 0.25, sheenRoughness: 0.5, sheenColor: c.clone().lerp(new THREE.Color('#ffffff'), 0.5), envMapIntensity: 0.55 }) }
     return matCache[color]
   }
-  type Live = { id: string; mesh: THREE.Mesh; body: RAPIER.RigidBody }
+  type Live = { id: string; mesh: THREE.Mesh; body: RAPIER.RigidBody; col: RAPIER.Collider }
   const charms: Live[] = []
   const rand = (a: number, b: number) => a + Math.random() * (b - a)
   const qFrom = (x: number, y: number, z: number) => { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z)); return { x: q.x, y: q.y, z: q.z, w: q.w } }
@@ -241,8 +242,8 @@ export async function createBottle(stage: HTMLElement, initial: BottleCharm[], o
     mesh.renderOrder = 2
     scene.add(mesh)
     const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(pos.x, pos.y, pos.z).setRotation(qFrom(rand(-0.15, 0.15), rand(-0.2, 0.2), rand(0, Math.PI * 2))).setCcdEnabled(true).setLinearDamping(0.15).setAngularDamping(0.4))
-    world.createCollider((RAPIER.ColliderDesc.convexHull(hull) || RAPIER.ColliderDesc.ball(SIZE)).setDensity(1.2).setFriction(0.55).setRestitution(0.18), body)
-    charms.push({ id: c.id, mesh, body })
+    const col = world.createCollider((RAPIER.ColliderDesc.convexHull(hull) || RAPIER.ColliderDesc.ball(SIZE)).setDensity(1.2).setFriction(0.55).setRestitution(0.18), body)
+    charms.push({ id: c.id, mesh, body, col })
     return body
   }
   // 처음 — 이미 담긴 참을 두 줄씩 부어 넣고 미리 굴려 둠 (쌓인 더미 바로 위에서 떨어뜨려 서로 겹치지 않게)
@@ -374,21 +375,43 @@ export async function createBottle(stage: HTMLElement, initial: BottleCharm[], o
   let pourT = -1, poured = false, leaving = 0, corkFly = -1
   let pourDone: (() => void) | null = null
   const pourFrom = { x: 0, y: PIVOT, a: 0 }
-  const POUR_POS = { x: 0.55, y: 2.75 }, POUR_A = 2.62
+  // 쏟는 동안 병 자세 — 한 번(1/60초)에 크게 움직이면 참이 벽을 지나쳐 버려서, 직전 자세에서 4번에 나눠 옮김
+  const POUR_SUB = 4
+  let kinFrom: { x: number; y: number; a: number } | null = null, kinTo: { x: number; y: number; a: number } | null = null
+  const POUR_POS = { x: 0.55, y: 2.75 }, POUR_A = 2.9   // 거의 거꾸로 — 어깨 · 바닥 모서리에 참이 걸려 남지 않게
   const exited = new Set<string>()
+  // 충돌 묶음 — 쏟다가 입구에서 막히면 병 안에 남은 참끼리는 서로 지나가게 (병 · 바닥 · 나온 참과는 그대로 부딪힘)
+  const G_INSIDE = (0x0002 << 16) | (0xffff ^ 0x0002), G_OUT = (0x0004 << 16) | 0xffff
+  const FLOW_AT = 1.5
+  let flowing = false
   const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)
   const pour = () => new Promise<void>(resolve => {
     if (pourT >= 0 || poured) { resolve(); return }
     pourDone = resolve
     pourT = 0
     pourFrom.a = tiltAngle
+    kinFrom = { x: pourFrom.x, y: pourFrom.y, a: tiltAngle }
     tiltTarget = 0; dragging = false
     gravTarget.x = 0; gravTarget.y = -15
     if (sensorOn) { sensorOn = false; window.removeEventListener('devicemotion', onMotion) }
     world.removeCollider(capCollider, true)
     corkT = -1; corkFly = 0
     // 바닥에서는 앞을 보고 서 있게 — 화면 안에서만 돎
-    for (const c of charms) { c.body.setEnabledRotations(false, false, true, true); c.body.wakeUp() }
+    // 비스듬히 누운 채로 굳으면 앞뒤 유리 사이에 끼어 안 나오므로, 화면 안 각도만 남기고 바로 세움
+    const e = new THREE.Euler()
+    for (const c of charms) {
+      const r = c.body.rotation()
+      e.setFromQuaternion(new THREE.Quaternion(r.x, r.y, r.z, r.w), 'ZYX')
+      c.body.setRotation(qFrom(0, 0, e.z), true)
+      c.body.setAngvel({ x: 0, y: 0, z: c.body.angvel().z }, true)
+      c.body.setEnabledRotations(false, false, true, true)
+      // 앞뒤 유리 한가운데에서만 움직이게 — 유리에 눌려 그 마찰로 병 바닥에 붙어 버티지 않게
+      const t = c.body.translation()
+      c.body.setTranslation({ x: t.x, y: t.y, z: 0 }, true)
+      c.body.setLinvel({ ...c.body.linvel(), z: 0 }, true)
+      c.body.setEnabledTranslations(true, true, false, true)
+      c.body.wakeUp()
+    }
     aim(FRAME_POUR)
   })
   /* ───────── 줄 세우기 — 카메라가 위로 올라가 내려다보고, 참이 하나씩 누워 받은 순서대로 자리 잡음 ───────── */
@@ -455,7 +478,7 @@ export async function createBottle(stage: HTMLElement, initial: BottleCharm[], o
         // 0~1.1초 들어 올려 기울임 → 흔들며 쏟음 (다 나올 때까지, 최대 5초) → 위로 사라짐
         pourT += world.timestep
         const lift = ease(Math.min(1, pourT / 0.8))
-        const shake = pourT > 0.8 && !leaving ? Math.sin((pourT - 0.8) * 12) * 0.16 : 0
+        const shake = pourT > 0.8 && !leaving ? Math.sin((pourT - 0.8) * 13) * 0.2 : 0
         let bx = pourFrom.x + (POUR_POS.x - pourFrom.x) * lift, by = pourFrom.y + (POUR_POS.y - pourFrom.y) * lift
         const a = pourFrom.a + (POUR_A - pourFrom.a) * lift + shake
         // 입구를 빠져나온 참은 옆으로 흩어지게 한 번 밀어 줌
@@ -464,14 +487,16 @@ export async function createBottle(stage: HTMLElement, initial: BottleCharm[], o
           const p = c.body.translation()
           if (pourT > 0.4 && !inBottle(p, bx, by, a)) {
             exited.add(c.id)
+            c.col.setCollisionGroups(G_OUT)
             const v = c.body.linvel()
             c.body.setLinvel({ x: v.x + rand(-2.1, 1.6), y: Math.min(v.y, 0.4), z: 0 }, true)
           }
         }
+        if (!flowing && pourT > FLOW_AT) { flowing = true; for (const c of charms) c.col.setCollisionGroups(exited.has(c.id) ? G_OUT : G_INSIDE) }
         const allOut = exited.size >= charms.length
-        if (pourT > 1.2 && (allOut || pourT > 3.2) && !leaving) {
+        if (pourT > 1.2 && (allOut || pourT > 4.2) && !leaving) {
           // 남은 참이 있으면 입구 아래로 옮겨 마저 떨어뜨림
-          for (const c of charms) if (!exited.has(c.id)) { exited.add(c.id); c.body.setTranslation({ x: rand(-0.6, 0.3), y: 1.2, z: 0 }, true); c.body.setLinvel({ x: rand(-1.5, 1.5), y: 0, z: 0 }, true) }
+          for (const c of charms) if (!exited.has(c.id)) { exited.add(c.id); c.col.setCollisionGroups(G_OUT); c.body.setTranslation({ x: rand(-0.6, 0.3), y: 1.2, z: 0 }, true); c.body.setLinvel({ x: rand(-1.5, 1.5), y: 0, z: 0 }, true) }
           leaving = pourT
           aim(FRAME_FLOOR)
         }
@@ -481,8 +506,7 @@ export async function createBottle(stage: HTMLElement, initial: BottleCharm[], o
           bx += ease(k2) * 0.4
           if (k2 >= 1) bottle.visible = false
         }
-        bottleBody.setNextKinematicTranslation({ x: bx, y: by, z: 0 })
-        bottleBody.setNextKinematicRotation({ x: 0, y: 0, z: Math.sin(a / 2), w: Math.cos(a / 2) })
+        kinTo = { x: bx, y: by, a }
         bottle.position.set(bx, by, 0); tiltAngle = a
         ;(shadow.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - lift * 1.4)
         // 다 내려앉으면 끝
@@ -500,9 +524,24 @@ export async function createBottle(stage: HTMLElement, initial: BottleCharm[], o
       }
       const dgx = (gravTarget.x - grav.x) * 0.12, dgy = (gravTarget.y - grav.y) * 0.12
       if (Math.abs(dgx) + Math.abs(dgy) > 0.002) { grav.x += dgx; grav.y += dgy; world.gravity = { x: grav.x, y: grav.y, z: 0 }; for (const c of charms) c.body.wakeUp() }
-      world.step()
-      for (const c of charms) { const v = c.body.linvel(), sp = Math.hypot(v.x, v.y, v.z); if (sp > 5) c.body.setLinvel({ x: (v.x / sp) * 5, y: (v.y / sp) * 5, z: (v.z / sp) * 5 }, true) }
-      acc -= world.timestep
+      const clampSpeed = () => { for (const c of charms) { const v = c.body.linvel(), sp = Math.hypot(v.x, v.y, v.z); if (sp > 5) c.body.setLinvel({ x: (v.x / sp) * 5, y: (v.y / sp) * 5, z: (v.z / sp) * 5 }, true) } }
+      const STEP = world.timestep
+      if (kinTo && kinFrom && bottleBody.isEnabled()) {
+        world.timestep = STEP / POUR_SUB
+        for (let s = 1; s <= POUR_SUB; s++) {
+          const u = s / POUR_SUB, x = kinFrom.x + (kinTo.x - kinFrom.x) * u, y = kinFrom.y + (kinTo.y - kinFrom.y) * u, a = kinFrom.a + (kinTo.a - kinFrom.a) * u
+          bottleBody.setNextKinematicTranslation({ x, y, z: 0 })
+          bottleBody.setNextKinematicRotation({ x: 0, y: 0, z: Math.sin(a / 2), w: Math.cos(a / 2) })
+          world.step()
+          clampSpeed()
+        }
+        world.timestep = STEP
+        kinFrom = kinTo; kinTo = null
+      } else {
+        world.step()
+        clampSpeed()
+      }
+      acc -= STEP
     }
     bottle.rotation.z = tiltAngle
     // 카메라 — 보여 줄 범위가 바뀌면 부드럽게

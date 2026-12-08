@@ -335,15 +335,6 @@ const globalStyles = `
     to { opacity: 1; filter: blur(0); }
   }
 
-  /* 동작 줄이기: 진입 모션/무한 루프 제거 (콘텐츠는 그대로 표시) */
-  @media (prefers-reduced-motion: reduce) {
-    .desktop-frame-wrapper *, .our-lightbox * {
-      transition-duration: 0.01ms !important;
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-    }
-  }
-
   @keyframes scrollDotMove {
     0%, 100% {
       opacity: 0;
@@ -2682,7 +2673,6 @@ function GalleryLightboxVariant({ images, isOpen, initialIndex, onClose, variant
           animation: ourLbV4Nudge 1.8s ease-in-out infinite;
         }
         @keyframes ourLbV4Nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
-        @media (prefers-reduced-motion: reduce) { .our-lb-v4-down { animation: none; } }
         .our-lb-v4-img {
           width: 100%; display: block;
           -webkit-touch-callout: none;

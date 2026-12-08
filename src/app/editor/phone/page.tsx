@@ -129,7 +129,7 @@ function FullscreenHelp() {
 @keyframes fhLock { 0%, 36% { opacity: 1; } 46%, 90% { opacity: 0; } 98%, 100% { opacity: 1; } }
 @keyframes fhHome { 0%, 38% { opacity: 0; transform: scale(1.06); } 50%, 88% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
 @keyframes fhTap { 0%, 8% { opacity: 0; } 12%, 36% { opacity: 1; } 42%, 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .fh * { animation: none !important; } }`
+`
   const D = '4.6s'
   return (
     <span className="relative inline-flex" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>

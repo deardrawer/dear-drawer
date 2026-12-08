@@ -3849,53 +3849,6 @@
   animation-delay: calc(100ms + var(--ls-i, 0) * 250ms);
 }
 
-/* IntersectionObserver 미트리거 시 콘텐츠 손실 방지 (reduced motion) */
-@media (prefers-reduced-motion: reduce) {
-  .ts-preview [class*="ts-anim-"] > *,
-  .ts-preview [class*="ts-anim-"] > .ts-anim-item,
-  .ts-preview [class*="ts-anim-"] .ts-ls-stagger,
-  .ts-preview [class*="ts-anim-"] .ts-anim-row,
-  .ts-preview [class*="ts-anim-"] .ts-anim-card,
-  .ts-preview [class*="ts-anim-"] .ts-anim-left,
-  .ts-preview [class*="ts-anim-"] .ts-anim-right,
-  .ts-preview [class*="ts-anim-"] .ts-anim-amp,
-  .ts-preview [class*="ts-anim-"] .ts-anim-vline,
-  .ts-preview [class*="ts-anim-"] .ts-anim-cinematic,
-  .ts-preview [class*="ts-anim-"] .ts-digit,
-  .ts-preview [class*="ts-anim-"] .ts-dot,
-  .ts-preview [class*="ts-anim-"] .ts-i3-cell,
-  .ts-preview [class*="ts-anim-"] .ts-i5-row,
-  .ts-preview [class*="ts-anim-"] .ts-i5-counter,
-  .ts-preview [class*="ts-anim-"] .ts-count-digit,
-  .ts-preview .ts-circle-draw circle,
-  .ts-preview .ts-interview .ts-qa,
-  .ts-preview .ts-guide .ts-guide-cell,
-  .ts-preview .ts-account .ts-acc-row,
-  .ts-preview .ts-rsvp .ts-rsvp-title,
-  .ts-preview .ts-rsvp .ts-rsvp-sub,
-  .ts-preview .ts-rsvp .ts-rsvp-btn,
-  .ts-preview .ts-guestbook .ts-gb-head,
-  .ts-preview .ts-guestbook .ts-gb-entry,
-  .ts-preview .ts-thanks .ts-thanks-mark,
-  .ts-preview .ts-thanks .ts-thanks-title,
-  .ts-preview .ts-thanks .ts-thanks-rule,
-  .ts-preview .ts-thanks .ts-thanks-body,
-  .ts-preview .ts-thanks .ts-thanks-sign {
-    opacity: 1;
-    transform: none;
-    filter: none;
-    animation: none !important;
-  }
-  .ts-preview .ts-circle-draw circle {
-    stroke-dashoffset: 0;
-  }
-  /* 다이아몬드 도형은 회전 유지 */
-  .ts-preview .ts-i3-dd.mark.ts-mark-diamond span {
-    transform: rotate(45deg) scale(0.75) !important;
-    animation: none !important;
-  }
-}
-
 /* ==========================================================================
    Gallery Lightbox — Editorial Page Style
    ========================================================================== */

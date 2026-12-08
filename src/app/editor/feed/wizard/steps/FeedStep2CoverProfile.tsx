@@ -10,6 +10,8 @@ import { uploadImage } from '@/lib/imageUpload'
 import type { FeedInvitationData } from '../../page'
 import DdayPopupEditor from '@/components/dday/DdayPopupEditor'
 import { DEFAULT_DDAY_POPUP } from '@/lib/ddayPopupTypes'
+import { NUMBER_FONTS, LOCK_BG_OPTIONS, ACCENT_OPTIONS, isDark, PHONE_W, PHONE_H, POSTER_PHOTO_H, type PhoneNumberFont } from '@/components/invitation/phone/phoneTypes'
+import { PHONE_FONT_VARS } from '@/components/invitation/phone/phoneFonts'
 
 interface StepProps {
   data: FeedInvitationData
@@ -17,6 +19,7 @@ interface StepProps {
   updateNestedData: (path: string, value: unknown) => void
   invitationId: string | null
   onDdayPreview?: () => void
+  onPhoneIntroPreview?: () => void
 }
 
 function formatTimeDisplay(time: string): string {
@@ -28,15 +31,37 @@ function formatTimeDisplay(time: string): string {
 }
 
 const inputClass =
-  'w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-black focus:border-black'
+  'w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-[var(--ed-accent,#7A5A44)] focus:border-[var(--ed-accent,#7A5A44)]'
 const labelClass = 'block text-xs font-medium text-gray-600 mb-1.5'
+
+/** 색 고르기 — 맨 앞 '기본'(빗금) · 색 · 직접 고르기 (THE PHONE 에디터와 같은 모양) */
+function ColorDots({ value, options, onChange, fallback }: { value?: string; options: string[]; onChange: (c: string | undefined) => void; fallback: string }) {
+  const ring = (on: boolean) => (on ? '0 0 0 2px #fff, 0 0 0 4px #7A5A44' : undefined)
+  const custom = !!value && !options.map(o => o.toUpperCase()).includes(value.toUpperCase())
+  return (
+    <div className="flex gap-2 flex-wrap items-center">
+      <button type="button" aria-label="기본" title="기본" onClick={() => onChange(undefined)} className="w-7 h-7 rounded-full border border-gray-300 bg-white"
+        style={{ backgroundImage: 'linear-gradient(135deg, transparent 46%, #C9C1B8 46%, #C9C1B8 54%, transparent 54%)', boxShadow: ring(!value) }} />
+      {options.map(c => (
+        <button key={c} type="button" aria-label={c} onClick={() => onChange(c)} className="w-7 h-7 rounded-full border border-gray-200" style={{ background: c, boxShadow: ring(!!value && value.toUpperCase() === c.toUpperCase()) }} />
+      ))}
+      <label className="relative w-7 h-7 rounded-full border border-gray-300 cursor-pointer overflow-hidden" title="직접 고르기" aria-label="직접 고르기"
+        style={{ background: custom ? value : 'conic-gradient(#E46A6A,#E4C66A,#7FC47F,#6AA9E4,#B37FE4,#E46A6A)', boxShadow: ring(custom) }}>
+        <input type="color" className="absolute inset-0 opacity-0 cursor-pointer" value={/^#[0-9a-f]{6}$/i.test(value || '') ? value : fallback} onChange={e => onChange(e.target.value)} />
+      </label>
+    </div>
+  )
+}
+
+/** 알림 위치 아래 끝 — THE PHONE 에디터와 같은 계산 (화면 높이 - 아래 줄 - 여유 - 알림 높이) */
+const NOTICE_Y_MAX = PHONE_H - 96 - 90 - 318
 
 function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className={`relative w-10 h-5 rounded-full transition-colors shrink-0 ${checked ? 'bg-black' : 'bg-gray-300'}`}
+      className={`relative w-10 h-5 rounded-full transition-colors shrink-0 ${checked ? 'bg-[var(--ed-accent,#7A5A44)]' : 'bg-gray-300'}`}
       aria-pressed={checked}
     >
       <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${checked ? 'translate-x-5' : ''}`} />
@@ -49,7 +74,11 @@ export default function FeedStep2CoverProfile({
   updateNestedData,
   invitationId,
   onDdayPreview,
+  onPhoneIntroPreview,
 }: StepProps) {
+  const intro = data.phoneIntro
+  const setIntro = (patch: Partial<NonNullable<FeedInvitationData['phoneIntro']>>) =>
+    updateNestedData('phoneIntro', { enabled: false, ...(intro || {}), ...patch })
   const kakaoAspectMap: Record<string, string> = { '3:4': '3/4', '1:1': '1/1', '3:2': '3/2' }
   const [uploadingImages, setUploadingImages] = useState<Set<string>>(new Set())
 
@@ -74,6 +103,198 @@ export default function FeedStep2CoverProfile({
       <div className="p-4 rounded-lg" style={{ background: 'var(--ed-surface-2)', border: '1px solid var(--ed-border)' }}>
         <p className="text-base font-medium" style={{ color: 'var(--ed-text)' }}>기본 정보</p>
       </div>
+
+      {/* THE PHONE 잠금화면 인트로 (선택) — 하객이 열면 커버보다 먼저 */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-base font-semibold text-gray-900">폰 잠금화면 인트로</h3>
+          <ToggleSwitch checked={!!intro?.enabled} onChange={v => setIntro({ enabled: v })} />
+        </div>
+        {intro?.enabled && (
+          <div className="space-y-4">
+            <div>
+              <label className={labelClass}>스타일</label>
+              <div className="grid grid-cols-2 gap-2">
+                {([['photo', '사진형'], ['poster', '포스터형']] as const).map(([k, l]) => {
+                  const on = (intro.lockStyle || 'photo') === k
+                  return (
+                    <button key={k} type="button" onClick={() => setIntro({ lockStyle: k })}
+                      className={`h-10 rounded-lg text-sm font-medium border transition-colors ${on ? 'bg-[var(--ed-accent,#7A5A44)] text-white border-[var(--ed-accent,#7A5A44)]' : 'bg-white text-gray-600 border-gray-200'}`}>
+                      {l}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+            <div>
+              <label className={labelClass}>잠금화면 사진</label>
+              <div className="w-32">
+                <ImageUploader
+                  value={intro.wallpaper || ''}
+                  onChange={url => setIntro({ wallpaper: url, wallpaperCrop: undefined })}
+                  onDelete={() => setIntro({ wallpaper: '', wallpaperCrop: undefined })}
+                  invitationId={invitationId || undefined}
+                  placeholder={data.media.coverImages?.[0] || data.media.coverImage ? '커버 사진' : '사진 추가'}
+                  aspectRatio="aspect-[9/16]"
+                />
+              </div>
+            </div>
+            {onPhoneIntroPreview && (
+              <button type="button" onClick={onPhoneIntroPreview}
+                className="w-full h-11 rounded-lg text-sm font-semibold text-white bg-[var(--ed-accent,#7A5A44)] hover:bg-[#684B38] transition-colors">
+                인트로 미리보기
+              </button>
+            )}
+            {/* 사진 자르기 — 잠금화면에 보일 부분 (포스터형은 위쪽 사진 칸 비율) */}
+            {(() => {
+              const src = intro.wallpaper || data.media.coverImages?.[0] || data.media.coverImage
+              if (!src) return null
+              const aspect = (intro.lockStyle || 'photo') === 'poster' ? PHONE_W / POSTER_PHOTO_H : PHONE_W / PHONE_H
+              return (
+                <div>
+                  <label className={labelClass}>사진 자르기</label>
+                  <InlineCropEditor key={`${src}|${aspect}`} imageUrl={src} settings={intro.wallpaperCrop || {}} aspectRatio={aspect} containerWidth={220} clearEdges
+                    onUpdate={c => setIntro({ wallpaperCrop: { ...(intro.wallpaperCrop || {}), ...c } })} />
+                </div>
+              )
+            })()}
+            {(intro.lockStyle || 'photo') === 'photo' && (
+              <div>
+                <label className={labelClass}>위쪽 어둡게</label>
+                <div className="flex items-center gap-3">
+                  <span className="text-[11px] text-gray-500">없음</span>
+                  <input type="range" min={0} max={60} step={2} className="flex-1 accent-[var(--ed-accent,#7A5A44)]" value={intro.topShade ?? 28}
+                    onChange={e => setIntro({ topShade: Number(e.target.value) })} />
+                  <span className="text-[11px] text-gray-500">진하게</span>
+                </div>
+              </div>
+            )}
+            {(intro.lockStyle || 'photo') === 'poster' && (
+              <div>
+                <label className={labelClass}>바탕색</label>
+                <ColorDots value={intro.lockBg} options={LOCK_BG_OPTIONS.filter(c => !isDark(c))} fallback="#FFFFFF" onChange={c => setIntro({ lockBg: c })} />
+              </div>
+            )}
+            <div>
+              <label className={labelClass}>시계 글꼴</label>
+              <div className={`grid grid-cols-3 gap-1.5 ${PHONE_FONT_VARS}`}>
+                {(Object.keys(NUMBER_FONTS) as PhoneNumberFont[]).map(id => {
+                  const f = NUMBER_FONTS[id]
+                  const on = (intro.clockFont || 'sans') === id
+                  return (
+                    <button key={id} type="button" onClick={() => setIntro({ clockFont: id })}
+                      className={`p-2 rounded-lg border text-center transition-colors ${on ? 'border-[var(--ed-accent,#7A5A44)] bg-gray-50' : 'border-gray-200 bg-white'}`}>
+                      <span className="block whitespace-nowrap" style={{ fontFamily: f.family, fontWeight: f.weight, letterSpacing: f.letterSpacing, fontVariantNumeric: 'lining-nums tabular-nums', fontSize: Math.round(17 / f.capRatio), lineHeight: 1.15 }}>{data.wedding.time || '14:00'}</span>
+                      <span className="text-[10.5px] block mt-0.5 text-gray-500">{f.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+            <div>
+              <label className={labelClass}>시계 색</label>
+              <ColorDots value={intro.clockColor} options={['#FFFFFF', '#F6EFE3', '#E8D5B5', '#F1D3CF', '#D6E0EA', '#1F1F1F']}
+                fallback={(intro.lockStyle || 'photo') === 'poster' ? '#A0A0A0' : '#FFFFFF'} onChange={c => setIntro({ clockColor: c })} />
+            </div>
+            <div>
+              <label className={labelClass}>문구 색</label>
+              <ColorDots value={intro.textColor} options={['#FFFFFF', '#F6EFE3', '#8A8178', '#1F1F1F', intro.accent || ACCENT_OPTIONS[0]]}
+                fallback={(intro.lockStyle || 'photo') === 'poster' ? '#3A3A3A' : '#FFFFFF'} onChange={c => setIntro({ textColor: c })} />
+            </div>
+            <div>
+              <label className={labelClass}>시계 크기 ({Math.round((intro.clockSize || 1) * 100)}%)</label>
+              <input type="range" min={0.6} max={1.3} step={0.02} className="w-full accent-[var(--ed-accent,#7A5A44)]" value={intro.clockSize || 1}
+                onChange={e => setIntro({ clockSize: Number(e.target.value) })} />
+            </div>
+            {/* 이름 아래 날짜 · 시간 · 예식장 줄 — 끄거나 직접 쓰기 */}
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-gray-700">날짜 · 예식장 줄</span>
+              <ToggleSwitch checked={intro.infoShow !== false} onChange={v => setIntro({ infoShow: v })} />
+            </div>
+            {intro.infoShow !== false && (
+              <input className={`${inputClass} -mt-2`} maxLength={40} value={intro.infoText || ''}
+                placeholder={[data.wedding.date ? `${Number(data.wedding.date.slice(5, 7))}월 ${Number(data.wedding.date.slice(8, 10))}일` : '', data.wedding.timeDisplay, data.wedding.venue?.name].filter(Boolean).join(' · ') || '6월 20일 · 오후 12시 · 예식장'}
+                onChange={e => setIntro({ infoText: e.target.value })} />
+            )}
+            <div>
+              <label className={labelClass}>시계 위 문구</label>
+              <input className={inputClass} maxLength={24} value={intro.lockCaption || ''} placeholder="our wedding day"
+                onChange={e => setIntro({ lockCaption: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelClass}>밀어서 열기 문구</label>
+              <input className={inputClass} maxLength={12} value={intro.slideText || ''} placeholder="밀어서 청첩장 열기"
+                onChange={e => setIntro({ slideText: e.target.value })} />
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-gray-700">알림 카드</span>
+              <ToggleSwitch checked={!!intro.noticeShow} onChange={v => setIntro({ noticeShow: v })} />
+            </div>
+            {intro.noticeShow && (
+              <div className="space-y-3 -mt-1">
+                <div className="grid grid-cols-3 gap-1.5">
+                  {([['card', '알림 카드'], ['dm', 'DM'], ['message', '메시지'], ['live', '라이브 활동'], ['calendar', '캘린더 초대'], ['memory', '사진 추억']] as const).map(([v, l]) => {
+                    const on = (intro.noticeStyle || 'card') === v
+                    return (
+                      <button key={v} type="button" onClick={() => setIntro({ noticeStyle: v })}
+                        className={`h-9 rounded-lg text-[12.5px] font-medium border transition-colors ${on ? 'bg-[var(--ed-accent,#7A5A44)] text-white border-[var(--ed-accent,#7A5A44)]' : 'bg-white text-gray-600 border-gray-200'}`}>{l}</button>
+                    )
+                  })}
+                </div>
+                <input className={inputClass} maxLength={40} value={intro.notice || ''} placeholder="저희 결혼식에 초대합니다."
+                  onChange={e => setIntro({ notice: e.target.value })} />
+                {/* 사진 추억 — 알림에 넣을 사진 (비우면 잠금화면 사진) */}
+                {intro.noticeStyle === 'memory' && (
+                  <div>
+                    <label className={labelClass}>알림 사진</label>
+                    <div className="flex gap-3 items-start">
+                      <div className="w-24 shrink-0">
+                        <ImageUploader
+                          value={intro.noticePhoto || ''}
+                          onChange={url => setIntro({ noticePhoto: url, noticePhotoCrop: undefined })}
+                          onDelete={() => setIntro({ noticePhoto: '', noticePhotoCrop: undefined })}
+                          invitationId={invitationId || undefined}
+                          placeholder="사진 추가"
+                          aspectRatio="aspect-square"
+                        />
+                      </div>
+                      {intro.noticePhoto && (
+                        <InlineCropEditor key={intro.noticePhoto} imageUrl={intro.noticePhoto} settings={intro.noticePhotoCrop || {}} aspectRatio={358 / 150} containerWidth={200} clearEdges
+                          onUpdate={c => setIntro({ noticePhotoCrop: { ...(intro.noticePhotoCrop || {}), ...c } })} />
+                      )}
+                    </div>
+                  </div>
+                )}
+                <div>
+                  <label className={labelClass}>알림 위치 (+{Math.max(0, intro.noticeY || 0)})</label>
+                  <input type="range" min={0} max={NOTICE_Y_MAX} step={2} className="w-full accent-[var(--ed-accent,#7A5A44)]" value={Math.max(0, intro.noticeY || 0)}
+                    onChange={e => setIntro({ noticeY: Number(e.target.value) || undefined })} />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-700">예식장 정보 넣기</span>
+                  <ToggleSwitch checked={intro.noticeVenue !== false} onChange={v => setIntro({ noticeVenue: v })} />
+                </div>
+                {/* 포인트 색 — 예식장 정보의 지도 버튼 색 */}
+                {intro.noticeVenue !== false && (
+                  <div>
+                    <label className={labelClass}>포인트 색</label>
+                    <ColorDots value={intro.accent} options={ACCENT_OPTIONS} fallback={ACCENT_OPTIONS[0]} onChange={c => setIntro({ accent: c })} />
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-gray-700">날짜 비밀번호로 잠그기</span>
+              <ToggleSwitch checked={!!intro.usePasscode} onChange={v => setIntro({ usePasscode: v })} />
+            </div>
+            {intro.usePasscode && (
+              <p className="text-[12px] -mt-2" style={{ color: 'var(--ed-text-muted)' }}>
+                {data.wedding.date ? `비밀번호: ${data.wedding.date.slice(5, 7)}${data.wedding.date.slice(8, 10)} (예식 월일)` : '예식일을 입력해야 비밀번호가 생겨요'}
+              </p>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* 커버 이미지 */}
       <section className="space-y-4">
@@ -347,7 +568,7 @@ export default function FeedStep2CoverProfile({
                       value={option.value}
                       checked={(data.meta.kakaoThumbnailRatio || '1:1') === option.value}
                       onChange={(e) => updateNestedData('meta.kakaoThumbnailRatio', e.target.value)}
-                      className="w-4 h-4 text-black focus:ring-black"
+                      className="w-4 h-4 text-[var(--ed-accent,#7A5A44)] focus:ring-[var(--ed-accent,#7A5A44)]"
                     />
                     <span className="text-sm text-gray-700">{option.label}</span>
                   </label>

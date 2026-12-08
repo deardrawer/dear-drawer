@@ -67,7 +67,8 @@ export default function InteractiveIntro({ styleId, settings, data, onNext, embe
   const frameRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [signal, setSignal] = useState(0)
-  const [reduced] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  // 움직임은 늘 켬 — 하객 폰의 '동작 줄이기'와 상관없이 모두 같은 인트로
+  const reduced = false
   const storageKey = visitKey ? `dd-intro:${visitKey}:${styleId}` : ''
   const [finished] = useState(() => {
     if (startFinished) return true
@@ -183,7 +184,6 @@ export default function InteractiveIntro({ styleId, settings, data, onNext, embe
         @media (min-width: 768px) { .dd-intro-frame { width: min(100%, calc(100dvh * 9 / 16)); height: 100%; } }
         @keyframes ddIntroCue { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
         .dd-intro-cue { animation: ddIntroCue 1.8s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce) { .dd-intro-cue { animation: none; } }
       `}</style>
     </div>
   )

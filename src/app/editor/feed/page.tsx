@@ -14,6 +14,11 @@ import type { DdayPopupData } from '@/lib/ddayPopupTypes'
 import DdayPopupOverlay from '@/components/dday/DdayPopupOverlay'
 import { resolveKoreanFontFamily } from '@/app/editor/the-simple/fontOptions'
 import '@/components/dday/dday-popup.css'
+import dynamic from 'next/dynamic'
+import type { PhoneIntroSettings } from '@/components/invitation/phone/PhoneLockIntro'
+
+// THE PHONE 잠금화면 인트로 미리보기 — 누를 때만 불러옴
+const PhoneLockIntro = dynamic(() => import('@/components/invitation/phone/PhoneLockIntro'), { ssr: false })
 
 // Feed 에디터용 데이터 타입
 export interface FeedInvitationData {
@@ -186,6 +191,9 @@ export interface FeedInvitationData {
   // D-Day 팝업
   ddayPopup?: DdayPopupData
 
+  // THE PHONE 잠금화면 인트로 (선택) — 피드 커버 앞에 잠금화면(+ 비밀번호)
+  phoneIntro?: PhoneIntroSettings
+
   // Share meta
   meta: {
     title: string
@@ -330,6 +338,18 @@ function FeedEditorContent() {
   const [isExitModalOpen, setIsExitModalOpen] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
   const [ddayPreviewOpen, setDdayPreviewOpen] = useState(false)
+  // 잠금화면 인트로 미리보기 — 누를 때마다 새로 (0 = 닫힘)
+  const [phoneIntroPreview, setPhoneIntroPreview] = useState(0)
+  // 하객 사진 공유 주소 — 켜 둔 커플이면 미리보기 잠금화면에도 카메라 버튼 (THE PHONE 에디터와 같음)
+  const [photoShareHref, setPhotoShareHref] = useState<string | null>(null)
+  useEffect(() => {
+    if (!data.phoneIntro?.enabled || photoShareHref !== null) return
+    let off = false
+    fetch('/api/post-drawer/mine/guest-share').then(r => (r.ok ? r.json() as Promise<{ enabled?: boolean; slug?: string }> : null))
+      .then(d => { if (!off) setPhotoShareHref(d?.enabled && d.slug ? `/photo/${d.slug}` : '') })
+      .catch(() => { if (!off) setPhotoShareHref('') })
+    return () => { off = true }
+  }, [data.phoneIntro?.enabled, photoShareHref])
 
   // 나가기 방지 (미저장 변경사항이 있을 때)
   useEffect(() => {
@@ -659,6 +679,21 @@ function FeedEditorContent() {
                   <div className="h-full overflow-y-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
                     <FeedPreview data={data} />
                   </div>
+                  {phoneIntroPreview && data.phoneIntro?.enabled && (
+                    <PhoneLockIntro
+                      key={phoneIntroPreview}
+                      position="absolute"
+                      settings={data.phoneIntro}
+                      names={{ groom: data.groom.name, bride: data.bride.name }}
+                      wedding={data.wedding}
+                      coverImage={data.media.coverImages?.[0] || data.media.coverImage}
+                      cameraHref={photoShareHref || null}
+                      bodyFont={data.fontStyle || 'modern'}
+                      avatar={{ src: data.media.profileAvatar || undefined, crop: data.media.profileAvatarSettings || null }}
+                      handle={data.displayId}
+                      onDone={() => setPhoneIntroPreview(0)}
+                    />
+                  )}
                   {ddayPreviewOpen && data.ddayPopup?.enabled && (
                     <DdayPopupOverlay
                       data={data.ddayPopup}
@@ -689,6 +724,21 @@ function FeedEditorContent() {
                   <div className="h-full overflow-y-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
                     <FeedPreview key={previewKey} data={data} />
                   </div>
+                  {phoneIntroPreview && data.phoneIntro?.enabled && (
+                    <PhoneLockIntro
+                      key={phoneIntroPreview}
+                      position="absolute"
+                      settings={data.phoneIntro}
+                      names={{ groom: data.groom.name, bride: data.bride.name }}
+                      wedding={data.wedding}
+                      coverImage={data.media.coverImages?.[0] || data.media.coverImage}
+                      cameraHref={photoShareHref || null}
+                      bodyFont={data.fontStyle || 'modern'}
+                      avatar={{ src: data.media.profileAvatar || undefined, crop: data.media.profileAvatarSettings || null }}
+                      handle={data.displayId}
+                      onDone={() => setPhoneIntroPreview(0)}
+                    />
+                  )}
                   {ddayPreviewOpen && data.ddayPopup?.enabled && (
                     <DdayPopupOverlay
                       data={data.ddayPopup}
@@ -731,6 +781,8 @@ function FeedEditorContent() {
                     wizardStepRef.current = step
                   }}
                   onDdayPreview={() => setDdayPreviewOpen(true)}
+                  onPhoneIntroPreview={() => setPhoneIntroPreview(n => n + 1)}
+                  onShareStatus={d => setPhotoShareHref(d?.enabled && d.slug ? `/photo/${d.slug}` : '')}
                 />
               </div>
           </div>
@@ -816,7 +868,7 @@ function FeedEditorContent() {
                     router.back()
                   }
                 }}
-                className="flex-1 px-4 py-2.5 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
+                className="flex-1 px-4 py-2.5 bg-[var(--ed-accent,#7A5A44)] text-white rounded-lg hover:bg-[#684B38] transition-colors font-medium"
               >
                 저장 안 함
               </button>

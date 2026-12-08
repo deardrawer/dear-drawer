@@ -716,27 +716,6 @@
   opacity: 1;
 }
 
-/* 모션 감소 설정 지원 */
-@media (prefers-reduced-motion: reduce) {
-  .anim-section,
-  .anim-title,
-  .anim-line,
-  .anim-paragraph,
-  .anim-card,
-  .anim-image,
-  .anim-fade,
-  .anim-stagger > * {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-
-  .anim-underline::after {
-    width: 50px;
-    left: calc(50% - 25px);
-    transition: none;
-  }
-}
 
 /* =====================
    UX 개선 애니메이션

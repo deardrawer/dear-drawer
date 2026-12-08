@@ -17,10 +17,12 @@ interface FeedStep6PublishProps extends StepProps {
   onSave?: () => Promise<void>
   onSlugChange?: (newSlug: string) => void | Promise<void>
   isPaid?: boolean
+  /** 하객 사진 공유를 켜고 끌 때 — 잠금화면 인트로 미리보기의 카메라 버튼 */
+  onShareStatus?: (s: { enabled?: boolean; slug?: string | null } | null) => void
 }
 
 const inputClass =
-  'w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-black focus:border-black'
+  'w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-[var(--ed-accent,#7A5A44)] focus:border-[var(--ed-accent,#7A5A44)]'
 
 export default function FeedStep6Publish({
   data,
@@ -29,6 +31,7 @@ export default function FeedStep6Publish({
   onSave,
   onSlugChange,
   isPaid = false,
+  onShareStatus,
 }: FeedStep6PublishProps) {
   const router = useRouter()
 
@@ -285,7 +288,7 @@ export default function FeedStep6Publish({
                   <button
                     onClick={handleSlugSave}
                     disabled={slugStatus === 'checking' || slugStatus === 'unavailable' || !customSlug}
-                    className="flex-1 py-2.5 bg-black text-white rounded-lg text-sm font-medium hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="flex-1 py-2.5 bg-[var(--ed-accent,#7A5A44)] text-white rounded-lg text-sm font-medium hover:bg-[#684B38] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     저장
                   </button>
@@ -334,7 +337,7 @@ export default function FeedStep6Publish({
           <button
             type="button"
             disabled={isPublished}
-            className="relative w-10 h-5 rounded-full bg-black cursor-default"
+            className="relative w-10 h-5 rounded-full bg-[var(--ed-accent,#7A5A44)] cursor-default"
             aria-pressed={true}
           >
             <span className="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full translate-x-5" />
@@ -353,7 +356,7 @@ export default function FeedStep6Publish({
       <button
         onClick={handlePublish}
         disabled={isPublishing || isPublished}
-        className="w-full h-14 text-lg font-semibold text-white bg-gray-900 hover:bg-gray-800 rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+        className="w-full h-14 text-lg font-semibold text-white bg-[var(--ed-accent,#7A5A44)] hover:bg-[#684B38] rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
       >
         {isPublishing ? (
           <span className="flex items-center justify-center gap-2">
@@ -434,7 +437,7 @@ export default function FeedStep6Publish({
                   </p>
                   <button
                     onClick={handleRemoveWatermark}
-                    className="w-full py-2 bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium rounded-lg transition-colors"
+                    className="w-full py-2 bg-[var(--ed-accent,#7A5A44)] hover:bg-[#684B38] text-white text-sm font-medium rounded-lg transition-colors"
                   >
                     워터마크 제거하기
                   </button>
@@ -452,7 +455,7 @@ export default function FeedStep6Publish({
           </div>
         </div>
       )}
-      <GuestShareNotice />
+      <GuestShareNotice onChange={onShareStatus} />
     </div>
   )
 }

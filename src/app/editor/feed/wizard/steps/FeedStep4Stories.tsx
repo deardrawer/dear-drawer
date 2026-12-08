@@ -13,7 +13,7 @@ interface StepProps {
 }
 
 const inputClass =
-  'w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-black focus:border-black'
+  'w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-[var(--ed-accent,#7A5A44)] focus:border-[var(--ed-accent,#7A5A44)]'
 const labelClass = 'block text-xs font-medium text-gray-600 mb-1.5'
 
 function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
@@ -21,7 +21,7 @@ function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (v: b
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className={`relative w-10 h-5 rounded-full transition-colors ${checked ? 'bg-black' : 'bg-gray-300'}`}
+      className={`relative w-10 h-5 rounded-full transition-colors ${checked ? 'bg-[var(--ed-accent,#7A5A44)]' : 'bg-gray-300'}`}
       aria-pressed={checked}
     >
       <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${checked ? 'translate-x-5' : ''}`} />
@@ -51,7 +51,7 @@ function EmojiPicker({ value, onChange }: { value: string; onChange: (emoji: str
         <div className="absolute top-9 left-0 z-10 bg-white border border-gray-200 rounded-xl shadow-lg p-2 w-[200px]">
           <input
             type="text"
-            className="w-full px-2 py-1.5 mb-2 border border-gray-200 rounded-lg text-sm text-center focus:outline-none focus:ring-1 focus:ring-black focus:border-black"
+            className="w-full px-2 py-1.5 mb-2 border border-gray-200 rounded-lg text-sm text-center focus:outline-none focus:ring-1 focus:ring-[var(--ed-accent,#7A5A44)] focus:border-[var(--ed-accent,#7A5A44)]"
             placeholder="이모지 붙여넣기"
             value=""
             onChange={(e) => {
@@ -485,7 +485,7 @@ export default function FeedStep4Stories({
                       updateNestedData('wedding.directions.extraItems', newItems)
                     }}
                     placeholder="제목을 입력하세요"
-                    className="flex-1 text-sm font-medium px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-black focus:border-black"
+                    className="flex-1 text-sm font-medium px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[var(--ed-accent,#7A5A44)] focus:border-[var(--ed-accent,#7A5A44)]"
                   />
                   <ToggleSwitch
                     checked={item.enabled}
@@ -617,7 +617,7 @@ export default function FeedStep4Stories({
                     updateNestedData('content.info.customItems', newItems)
                   }}
                   placeholder="제목을 입력하세요"
-                  className="flex-1 text-sm font-medium px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-black focus:border-black"
+                  className="flex-1 text-sm font-medium px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[var(--ed-accent,#7A5A44)] focus:border-[var(--ed-accent,#7A5A44)]"
                 />
                 <ToggleSwitch
                   checked={item.enabled}

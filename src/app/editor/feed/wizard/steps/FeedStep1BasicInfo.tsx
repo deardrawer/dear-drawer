@@ -13,7 +13,7 @@ interface StepProps {
 }
 
 const inputClass =
-  'w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-black focus:border-black'
+  'w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-[var(--ed-accent,#7A5A44)] focus:border-[var(--ed-accent,#7A5A44)]'
 const sectionClass = 'px-6 py-6 border-b border-gray-100'
 
 function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
@@ -21,7 +21,7 @@ function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (v: b
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className={`relative w-10 h-5 rounded-full transition-colors ${checked ? 'bg-black' : 'bg-gray-300'}`}
+      className={`relative w-10 h-5 rounded-full transition-colors ${checked ? 'bg-[var(--ed-accent,#7A5A44)]' : 'bg-gray-300'}`}
       aria-pressed={checked}
     >
       <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${checked ? 'translate-x-5' : ''}`} />
@@ -170,12 +170,12 @@ export default function FeedStep1BasicInfo({
                 key={font.id}
                 onClick={() => updateData({ fontStyle: font.id })}
                 className={`flex items-center justify-between py-2.5 px-3.5 rounded-xl border-2 transition-all ${
-                  isSelected ? 'border-gray-900 bg-gray-50' : 'border-gray-200 hover:border-gray-300'
+                  isSelected ? 'border-[var(--ed-accent,#7A5A44)] bg-gray-50' : 'border-gray-200 hover:border-gray-300'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
                   {isSelected && (
-                    <div className="w-4 h-4 bg-black rounded-full flex items-center justify-center shrink-0">
+                    <div className="w-4 h-4 bg-[var(--ed-accent,#7A5A44)] rounded-full flex items-center justify-center shrink-0">
                       <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                       </svg>
@@ -300,7 +300,7 @@ export default function FeedStep1BasicInfo({
                       }}
                       className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                         isPlaying
-                          ? 'bg-gray-900 text-white'
+                          ? 'bg-[var(--ed-accent,#7A5A44)] text-white'
                           : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
                       }`}
                     >
@@ -312,7 +312,7 @@ export default function FeedStep1BasicInfo({
                     </button>
                     {/* Selection indicator */}
                     {isSelected && (
-                      <div className="w-5 h-5 bg-black rounded-full flex items-center justify-center shrink-0">
+                      <div className="w-5 h-5 bg-[var(--ed-accent,#7A5A44)] rounded-full flex items-center justify-center shrink-0">
                         <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                         </svg>
@@ -333,7 +333,7 @@ export default function FeedStep1BasicInfo({
                 }}
               >
                 <div className={`w-10 h-10 rounded-lg border-2 border-dashed flex items-center justify-center shrink-0 ${
-                  isCustomBgm ? 'border-gray-900 bg-gray-900' : 'border-gray-300 bg-gray-50'
+                  isCustomBgm ? 'border-[var(--ed-accent,#7A5A44)] bg-[var(--ed-accent,#7A5A44)]' : 'border-gray-300 bg-gray-50'
                 }`}>
                   {isUploadingAudio ? (
                     <Loader2 className={`w-4 h-4 animate-spin ${isCustomBgm ? 'text-white' : 'text-gray-400'}`} />
@@ -359,7 +359,7 @@ export default function FeedStep1BasicInfo({
                       }}
                       className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                         playingBgm === data.bgm?.url
-                          ? 'bg-gray-900 text-white'
+                          ? 'bg-[var(--ed-accent,#7A5A44)] text-white'
                           : 'bg-gray-100 text-gray-500'
                       }`}
                     >
@@ -379,7 +379,7 @@ export default function FeedStep1BasicInfo({
                     >
                       <X className="w-3 h-3 text-gray-500" />
                     </button>
-                    <div className="w-5 h-5 bg-black rounded-full flex items-center justify-center shrink-0">
+                    <div className="w-5 h-5 bg-[var(--ed-accent,#7A5A44)] rounded-full flex items-center justify-center shrink-0">
                       <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                       </svg>

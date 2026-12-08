@@ -256,6 +256,8 @@ export default async function InvitationPage({ params, searchParams }: PageProps
         skipIntro={shouldSkipIntro}
         guestInfo={guestInfo}
         isSample={isSampleInvitation}
+        // FEED 잠금화면 인트로 — THE PHONE 처럼 잠금화면 카메라 버튼으로도 사진 공유
+        photoShareHref={isExhibit && guestShareOn ? coupleShareHref : null}
       />
       {guestShareOn && <GuestShareFab href={coupleShareHref} />}
     </>

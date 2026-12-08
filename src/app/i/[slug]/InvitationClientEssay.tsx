@@ -258,9 +258,6 @@ const essayGalleryCSS = `
 
 @keyframes esGalInL { from { opacity: 0; transform: translateX(-18px); filter: blur(8px); } to { opacity: 1; transform: translateX(0); filter: blur(0); } }
 @keyframes esGalInR { from { opacity: 0; transform: translateX(18px); filter: blur(8px); } to { opacity: 1; transform: translateX(0); filter: blur(0); } }
-@media (prefers-reduced-motion: reduce) {
-  .essay-gal-item { animation-duration: 0.01ms !important; animation-delay: 0ms !important; }
-}
 .essay-zoom-box { width: 100%; height: 100%; }
 .essay-zoom-img { filter: saturate(0.65); }
 `
@@ -2317,9 +2314,6 @@ const bookAnimCSS = `
 @keyframes bkMaskUp { from { transform: translateY(110%); } to { transform: translateY(0); } }
 @keyframes bkTrack { from { opacity: 0; letter-spacing: 10px; filter: blur(2px); } to { opacity: 1; filter: blur(0); } }
 @keyframes bkHeartPop { 0% { opacity: 0; transform: scale(0); } 60% { opacity: 1; transform: scale(1.18); } 100% { opacity: 1; transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) {
-  .bk-page *, .book-page-content * { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
-}
 `
 
 // -- Book: 애니메이션 헬퍼 --

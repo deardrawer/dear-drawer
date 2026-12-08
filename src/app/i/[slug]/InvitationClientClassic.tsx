@@ -211,8 +211,6 @@ const CLASSIC_STYLES = `
   @keyframes cl-mk-pulse { 0% { box-shadow: 0 0 0 0 rgba(0,0,0,0); } 22% { box-shadow: 0 0 0 5px var(--mk-pulse, rgba(192,106,91,.28)); } 100% { box-shadow: 0 0 0 11px rgba(0,0,0,0); } }
   @keyframes cl-mk-label-in { 0% { opacity: 0; transform: translateY(-7px) scale(.72); } 100% { opacity: 1; transform: none; } }
   .cl-mk-label { transform-origin: top center; animation: cl-mk-label-in .6s cubic-bezier(.34,1.56,.64,1) 1.15s both; }
-  @media (prefers-reduced-motion: reduce) { .cl-ring circle { stroke-dashoffset: 0 !important; transition: none !important; } }
-  @media (prefers-reduced-motion: reduce) { .cl-mk-ring, .cl-mk-label { animation: none !important; opacity: 1 !important; transform: none !important; } }
   /* RSVP: 카드가 봉투 뒤에서 차분히 솟아오르는 시그니처 (거리 줄여 안정적으로) */
   .cl-reveal.cl-env { transform: translateY(30px) scale(.995); }
   .cl-reveal.cl-env.is-in { transform: none; transition: opacity 1s ease, transform 1.05s cubic-bezier(.22,.61,.36,1); }
@@ -225,45 +223,6 @@ const CLASSIC_STYLES = `
   /* 절취선이 좌우로 찢어지듯 벌어지는 티켓 대시라인 (티켓) */
   .cl-reveal.cl-tear { opacity: 1; transform: scaleX(0); transform-origin: center; }
   .cl-reveal.cl-tear.is-in { opacity: 1; transform: scaleX(1); transition: transform .9s cubic-bezier(.22,.61,.36,1); }
-  @media (prefers-reduced-motion: reduce) {
-    .cl-reveal, .cl-reveal.is-in,
-    .cl-reveal.cl-l, .cl-reveal.cl-l.is-in,
-    .cl-reveal.cl-r, .cl-reveal.cl-r.is-in,
-    .cl-reveal.cl-up, .cl-reveal.cl-up.is-in,
-    .cl-reveal.cl-drop, .cl-reveal.cl-drop.is-in,
-    .cl-reveal.cl-zoom, .cl-reveal.cl-zoom.is-in,
-    .cl-reveal.cl-blur, .cl-reveal.cl-blur.is-in,
-    .cl-reveal.cl-clip, .cl-reveal.cl-clip.is-in,
-    .cl-reveal.cl-clip-l, .cl-reveal.cl-clip-l.is-in,
-    .cl-reveal.cl-clip-r, .cl-reveal.cl-clip-r.is-in,
-    .cl-reveal.cl-clip-up, .cl-reveal.cl-clip-up.is-in,
-    .cl-reveal.cl-line, .cl-reveal.cl-line.is-in,
-    .cl-reveal.cl-fade, .cl-reveal.cl-fade.is-in,
-    .cl-reveal.cl-develop, .cl-reveal.cl-develop.is-in,
-    .cl-reveal.cl-place, .cl-reveal.cl-place.is-in,
-    .cl-reveal.cl-soft, .cl-reveal.cl-soft.is-in,
-    .cl-reveal.cl-rise, .cl-reveal.cl-rise.is-in,
-    .cl-reveal.cl-linex, .cl-reveal.cl-linex.is-in,
-    .cl-reveal.cl-pop, .cl-reveal.cl-pop.is-in,
-    .cl-reveal.cl-mklabel, .cl-reveal.cl-mklabel.is-in,
-    .cl-reveal.cl-poof, .cl-reveal.cl-poof.is-in,
-    .cl-reveal.cl-boop, .cl-reveal.cl-boop.is-in,
-    .cl-reveal.cl-cal, .cl-reveal.cl-cal.is-in,
-    .cl-reveal.cl-lux, .cl-reveal.cl-lux.is-in,
-    .cl-reveal.cl-tear, .cl-reveal.cl-tear.is-in,
-    .cl-reveal.cl-env, .cl-reveal.cl-env.is-in,
-    .cl-reveal.cl-mk-ring, .cl-reveal.cl-mk-ring.is-in,
-    .cl-reveal.cl-mk-label, .cl-reveal.cl-mk-label.is-in {
-      transition: none !important;
-      animation: none !important;
-      opacity: 1;
-      transform: none;
-      filter: none;
-      clip-path: inset(0 0 0 0);
-    }
-    /* 오프닝 등 인라인 키프레임 애니메이션도 정지 (요소는 최종 상태로 표시) */
-    .cl-root [style*="animation"] { animation: none !important; }
-  }
   /* 필름 스트립: 무한 마퀴 (상·하행 반대방향, 끊김 없이 루프) */
   .cl-film-row { overflow: hidden; }
   .cl-film-track { display: flex; width: max-content; will-change: transform; }
@@ -272,11 +231,9 @@ const CLASSIC_STYLES = `
   .cl-film-track--r { animation: cl-film-r 34s linear infinite; }
   @keyframes cl-film-l { from { transform: translateX(0); } to { transform: translateX(-50%); } }
   @keyframes cl-film-r { from { transform: translateX(-50%); } to { transform: translateX(0); } }
-  @media (prefers-reduced-motion: reduce) { .cl-film-track--l, .cl-film-track--r { animation: none !important; } }
   @keyframes cl-fade-soft { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes cl-more-in { 0% { opacity: 0; transform: translateY(22px) scale(.955); filter: blur(6px); } 55% { filter: blur(0); } 100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); } }
   .cl-more-item { animation: cl-more-in .95s cubic-bezier(.2,.68,.24,1) both; will-change: transform, opacity, filter; }
-  @media (prefers-reduced-motion: reduce) { .cl-more-item { animation: none !important; transform: none !important; filter: none !important; opacity: 1 !important; } }
   @keyframes cl-main-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes cl-swipe-fade { 0% { opacity: 0; transform: scale(1.03); } 100% { opacity: 1; transform: scale(1); } }
   @keyframes cl-thumb-hint { 0%, 100% { transform: translateX(0); opacity: .5; } 50% { transform: translateX(4px); opacity: .95; } }
@@ -344,12 +301,6 @@ const CLASSIC_STYLES = `
   .cl-iv-card { opacity: 0; }
   .cl-ix.is-in .cl-iv-card { animation: cl-iv-card 1.2s cubic-bezier(.22,.61,.36,1) both; }
   @keyframes cl-iv-card { from { opacity: 0; transform: translateY(14px); box-shadow: 0 0 0 rgba(0,0,0,0); } to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) {
-    .cl-ix .cl-iv-rv, .cl-ix .cl-iv-w, .cl-ix .cl-iv-ch, .cl-ix .cl-iv-card { animation: none !important; opacity: 1 !important; }
-    .cl-ix .cl-iv-rv, .cl-ix .cl-iv-w, .cl-ix .cl-iv-card { transform: none !important; filter: none !important; }
-    .cl-ix .cl-iv-draw, .cl-ix .cl-iv-li::after { animation: none !important; transform: none !important; }
-    .cl-ix .cl-iv-hl { animation: none !important; background-size: 100% 1.4px !important; }
-  }
 `
 
 // 숫자 카운트업: 화면 진입 시 0 → value (달력 디데이 강조용)

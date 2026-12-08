@@ -24,9 +24,9 @@ import {
 } from './phoneTypes'
 
 /* ───────── 우리 노래 재생 ───────── */
-const MusicCtx = createContext<{ playing: boolean; toggle: () => void; has?: boolean } | null>(null)
+export const MusicCtx = createContext<{ playing: boolean; toggle: () => void; has?: boolean } | null>(null)
 /** 청첩장을 처음 열 때 잠금화면 등장 연출 (화면 켜짐 → 시계가 예식 시각으로 → 알림 도착 → 밀어서 열기 안내) */
-const LockIntroCtx = createContext(false)
+export const LockIntroCtx = createContext(false)
 /** 홈 칸 사이 세로 간격 — 짧은 화면에서는 줄어듦 (위젯 안 글자 맞춤에 씀) */
 const GapCtx = createContext<number>(GRID.gapY)
 /** 펼친 폴더 · 검색 화면을 그릴 곳 — 홈 위젯을 통째로 줄여도 덮개는 화면 끝까지 */
@@ -42,7 +42,7 @@ function PfOverlay({ children }: { children: ReactNode }) {
   const host = useContext(OverlayHostCtx)
   return host ? createPortal(children, host) : <>{children}</>
 }
-const LOCK_INTRO_CSS = `
+export const LOCK_INTRO_CSS = `
 @keyframes pfWake { 0% { filter: brightness(0); transform: scale(1.05); } 35% { filter: brightness(0.35); } 100% { filter: none; transform: none; } }
 @keyframes pfUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes pfPop { 0% { opacity: 0; transform: translateY(26px) scale(0.94); } 60% { opacity: 1; transform: translateY(-4px) scale(1.01); } 100% { opacity: 1; transform: none; } }
@@ -56,7 +56,7 @@ const LOCK_INTRO_CSS = `
 .pf-intro [data-ed="notice"] > * { animation: pfPop 0.6s cubic-bezier(0.22, 0.7, 0.2, 1) 2.15s both; }
 .pf-intro .pf-roll { animation: pfRoll 1.15s cubic-bezier(0.25, 0.9, 0.25, 1) both; }
 .pf-intro .pf-knob { animation: pfNudge 1.3s ease-in-out 4.2s 2; }
-@media (prefers-reduced-motion: reduce) { .pf-intro, .pf-intro * { animation: none !important; } }`
+`
 /** 시계 숫자가 지금 시각에서 예식 시각으로 촤르르 돌아감 (처음 열 때만) */
 function RollClock({ to }: { to: string }) {
   const intro = useContext(LockIntroCtx)
@@ -2161,25 +2161,43 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
       <span style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
         <PhoneIcon name="map" color={sub} size={16} stroke={1.8} />
         <span style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
+          {data.phone.lockVenueDate && (() => {
+            const wp = weddingParts(data)
+            const when = [wp.d ? `${wp.month}월 ${wp.day}일 ${wp.dayKo}요일` : '', data.wedding.timeDisplay].filter(Boolean).join(' ')
+            return when ? <span style={{ fontSize: 12.5, color: sub, marginBottom: 1 }}>{when}</span> : null
+          })()}
           <span style={{ fontSize: 13.5, fontWeight: 600 }}>{[vv.name, vv.hall].filter(Boolean).join(' ') || '예식장'}</span>
-          {vv.address && <span style={{ fontSize: 12, color: sub }}>{vv.address}</span>}
+          {vv.address && data.phone.lockVenueAddress !== false && <span style={{ fontSize: 12, color: sub }}>{vv.address}</span>}
         </span>
       </span>
-      <button type="button" onClick={e => { e.stopPropagation(); (onOpenVenue || onOpen)?.() }}
-        style={{ height: 36, borderRadius: 12, border: 0, background: btnBg, color: btnInk, fontSize: 13, fontWeight: 600, cursor: 'pointer', font: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-        예식장 정보 바로 보기<PhoneIcon name="chevron" color={btnInk} size={14} stroke={2} />
-      </button>
+      {data.phone.lockVenueMaps ? (() => {
+        // 카카오맵 · 네이버 지도 — 주소(없으면 예식장 이름)로 검색, 잠금화면은 그대로
+        const q = encodeURIComponent(vv.address || vv.name || '')
+        // 글씨는 예식장 이름(13.5 굵게)보다 작게
+        const btn: CSSProperties = { flex: 1, height: 32, borderRadius: 10, background: btnBg, color: btnInk, fontSize: 12, fontWeight: 400, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }
+        return (
+          <span style={{ display: 'flex', gap: 8 }}>
+            <a href={`https://map.kakao.com/link/search/${q}`} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} style={btn}>카카오맵</a>
+            <a href={`https://map.naver.com/p/search/${q}`} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} style={btn}>네이버 지도</a>
+          </span>
+        )
+      })() : data.phone.lockVenueButton !== false && (
+        <button type="button" onClick={e => { e.stopPropagation(); (onOpenVenue || onOpen)?.() }}
+          style={{ height: 36, borderRadius: 12, border: 0, background: btnBg, color: btnInk, fontSize: 13, fontWeight: 600, cursor: 'pointer', font: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+          {data.phone.lockVenueButtonText || '예식장 정보 바로 보기'}<PhoneIcon name="chevron" color={btnInk} size={14} stroke={2} />
+        </button>
+      )}
     </span>
   ) : null
   // 사용자가 고른 시계 · 문구 색 (없으면 디자인 기본)
   const cc = data.phone.lockClockColor
   const tc = data.phone.lockTextColor
-  const infoLine = [[wp.d ? `${wp.month}월 ${wp.day}일 ${wp.dayKo}요일` : '', wp.timeKo].filter(Boolean).join(' '), venue].filter(Boolean).join(' · ')
+  const infoLine = data.phone.lockInfoHide ? '' : data.phone.lockInfoText?.trim() || [[wp.d ? `${wp.month}월 ${wp.day}일 ${wp.dayKo}요일` : '', wp.timeKo].filter(Boolean).join(' '), venue].filter(Boolean).join(' · ')
   /** 시계 아래 두 줄 — 세 디자인 모두 같은 방식 */
   const below = (nameInk: string, infoInk: string, mt: number, shadow?: string) => (
     <>
       <span style={{ marginTop: mt, fontSize: 15, fontWeight: 700, color: tc || nameInk, textShadow: shadow }}>{names}</span>
-      {infoLine && <span style={{ marginTop: 4, fontSize: 13, fontWeight: 500, color: tc || infoInk, opacity: tc ? 0.85 : 1, textShadow: shadow }}>{infoLine}</span>}
+      {infoLine && <span style={{ marginTop: 4, fontSize: data.phone.lockInfoSize || 13, fontWeight: 500, color: tc || infoInk, opacity: tc ? 0.85 : 1, textShadow: shadow }}>{infoLine}</span>}
     </>
   )
   const homeBar = (c: string) => <span style={{ width: 134, height: 5, borderRadius: 3, background: c }} />
@@ -2202,6 +2220,31 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
       ? <span style={{ width: s, height: s, borderRadius: r, overflow: 'hidden', flexShrink: 0 }}><Photo src={thumbSrc} crop={data.phone.lockNoticePhoto ? thumbCrop : undefined} mono={!!data.phone.photoMono} /></span>
       : <span style={{ width: s, height: s, borderRadius: r, background: data.phone.accent, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><PhoneIcon name="heart" color="#FFFFFF" size={s * 0.42} /></span>
 
+    if (ns === 'dm') {
+      // DM — 새 메시지 알림 느낌 (프로필 사진 + 그라데이션 테두리 · 아이디 · 문구 · 파란 점) · FEED 잠금화면 인트로
+      const handle = data.phone.lockNoticeHandle?.trim() || names
+      return (
+        <div onClick={onOpen} style={{ ...base, borderRadius: 22, padding: '12px 14px', display: 'flex', flexDirection: 'column', color: ink,
+          background: onDark ? 'rgba(255,255,255,0.14)' : mode === 'photo' ? 'rgba(246,246,246,0.86)' : 'rgba(255,255,255,0.92)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', boxShadow: mode === 'light' ? '0 4px 18px rgba(0,0,0,0.06)' : undefined }}>
+          <span style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <span style={{ width: 48, height: 48, borderRadius: '50%', padding: 2, flexShrink: 0, background: 'linear-gradient(45deg, #FEDA75, #FA7E1E 30%, #D62976 60%, #962FBF 85%, #4F5BD5)' }}>
+              <span style={{ display: 'block', width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', boxShadow: `0 0 0 2px ${onDark ? '#2A2A2A' : '#FFFFFF'}`, background: '#DDDDDD' }}>
+                {thumbSrc && <Photo src={thumbSrc} crop={data.phone.lockNoticePhoto ? thumbCrop : undefined} mono={!!data.phone.photoMono} />}
+              </span>
+            </span>
+            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <span style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                <span style={{ fontSize: 14.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{handle}</span>
+                <span style={{ marginLeft: 'auto', fontSize: 12, color: sub, flexShrink: 0 }}>지금</span>
+              </span>
+              <span style={{ fontSize: 14, lineHeight: 1.4, whiteSpace: 'pre-line', wordBreak: 'keep-all' }}>{data.phone.lockNotice}</span>
+            </span>
+            <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#3797F0', flexShrink: 0 }} />
+          </span>
+          {venueBox(sub, line, data.phone.accent, '#FFFFFF')}
+        </div>
+      )
+    }
     if (ns === 'message') {
       const bubble = mode === 'photo' ? 'rgba(255,255,255,0.92)' : onDark ? 'rgba(255,255,255,0.16)' : '#ECECEE'
       const nameInk = mode === 'photo' ? 'rgba(255,255,255,0.92)' : sub
@@ -2210,7 +2253,7 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
           {thumbEl(38, '50%')}
           <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, flex: 1 }}>
             <span style={{ fontSize: 12, fontWeight: 600, color: nameInk, marginLeft: 12, textShadow: mode === 'photo' ? '0 1px 8px rgba(0,0,0,0.3)' : undefined }}>{names}</span>
-            <span style={{ display: 'flex', flexDirection: 'column', alignSelf: 'flex-start', maxWidth: '100%', padding: '11px 15px', borderRadius: '20px 20px 20px 6px', background: bubble, color: ink, fontSize: 15, lineHeight: 1.45 }}>
+            <span style={{ display: 'flex', flexDirection: 'column', alignSelf: data.phone.lockNoticeFull ? 'stretch' : 'flex-start', maxWidth: '100%', padding: '11px 15px', borderRadius: '20px 20px 20px 6px', background: bubble, color: ink, fontSize: 15, lineHeight: 1.45 }}>
               <span style={{ whiteSpace: 'pre-line', wordBreak: 'keep-all' }}>{data.phone.lockNotice}</span>
               {venueBox(sub, line, onDark ? 'rgba(255,255,255,0.18)' : data.phone.accent, onDark ? '#FFFFFF' : '#FFFFFF')}
             </span>
@@ -2342,7 +2385,7 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
     return (
       <div style={{ ...bottomStage(zBottom), zIndex: 3 }}>
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 3, pointerEvents: 'auto' }}>
-        <style>{'@keyframes pfShine { from { background-position: 100% 0; } to { background-position: -100% 0; } } @media (prefers-reduced-motion: reduce) { .pf-shine { animation: none !important; } }'}</style>
+        <style>{'@keyframes pfShine { from { background-position: 100% 0; } to { background-position: -100% 0; } }'}</style>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 22px', height: 50 }}>
           {hasSong
             ? <button type="button" aria-label={music?.playing ? '음악 끄기' : '음악 켜기'} onClick={e => { e.stopPropagation(); music?.toggle() }} style={circle(onDark)}>
@@ -2372,7 +2415,7 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
       {/* 글자 묶음 무대 — 에디터(844) 모습 그대로, 화면 높이에 맞춰 자리만 옮김 */}
       <div ref={stageRef} style={stageStyle('plain')}>
         <div data-ed="clock" style={block(96)}>
-          <span style={{ fontSize: 20, fontWeight: 500, color: tc || ink.date }}>{caption || dateEn}</span>
+          <span style={{ fontSize: data.phone.lockCaptionSize || 20, fontWeight: 500, color: tc || ink.date }}>{caption || dateEn}</span>
           <span style={{ ...numCss(data, cap(80, 258)), color: cc || ink.clock, marginTop: 10 }}><RollClock to={clock} /></span>
           {below(dark ? '#FFFFFF' : '#3A3A3A', ink.info, 18)}
         </div>
@@ -2399,7 +2442,7 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
         {/* 글자 묶음 무대 — 에디터(844) 모습 그대로 */}
         <div ref={stageRef} style={stageStyle('poster')}>
         <div data-ed="clock" style={block(tall ? 88 : 100)}>
-          <span style={{ fontSize: 20, fontWeight: 500, color: tc || '#3A3A3A' }}>{caption || dateEn}</span>
+          <span style={{ fontSize: data.phone.lockCaptionSize || 20, fontWeight: 500, color: tc || '#3A3A3A' }}>{caption || dateEn}</span>
           <span style={{ ...numCss(data, tall ? cap(136, 262) : cap(84, 258)), color: cc || '#A0A0A0', marginTop: tall ? 4 : 10, letterSpacing: tall ? '-0.03em' : nf.letterSpacing }}><RollClock to={clock} /></span>
           {below('#3A3A3A', '#6A6A6A', tall ? 14 : 18)}
         </div>
@@ -2428,7 +2471,7 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
       {/* 글자 묶음 무대 — 에디터(844) 모습 그대로, 사진을 따라 자리만 옮김 */}
       <div ref={stageRef} style={stageStyle('photo')}>
         <div data-ed="clock" style={{ ...block(84), textShadow: shadow }}>
-          <span style={{ fontSize: 20, fontWeight: 500, color: tc }}>{caption || dateKo}</span>
+          <span style={{ fontSize: data.phone.lockCaptionSize || 20, fontWeight: 500, color: tc }}>{caption || dateKo}</span>
           <span style={{ ...numCss(data, cap(76, 258)), marginTop: 10, color: cc }}><RollClock to={clock} /></span>
           {below('#FFFFFF', 'rgba(255,255,255,0.92)', 14)}
         </div>
@@ -2449,7 +2492,7 @@ const REVEAL_CSS = `@keyframes pfRise { from { opacity: 0; transform: translateY
 @keyframes pfBeat { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 60% { transform: scale(0.96); } 100% { transform: scale(1); } }
 @keyframes pfNextKey { 0%, 100% { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.32), 0 0 0 0 rgba(255,255,255,0.0); background: rgba(255,255,255,0.16); } 50% { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.9), 0 0 0 10px rgba(255,255,255,0.14); background: rgba(255,255,255,0.32); } }
 .pf-next-key { animation: pfNextKey 1.4s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .pf-reveal, .pf-reveal * { animation: none !important; transition: none !important; } }`
+`
 
 /* ───────── 비밀번호 ───────── */
 export function PasscodeScreen(props: Parameters<typeof PasscodeScreenInner>[0]) {
@@ -5680,13 +5723,15 @@ function IntroApp({ data, onBack }: AppProps) {
       {introHead(14)}
       {ps.map(p => (
         <div key={p.k} style={{ marginBottom: 22 }}>
-          <div style={{ background: '#FFFFFF', borderRadius: 14, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          {/* 이름 줄 — 누르면 그 사람 사진 크게 (사진이 없으면 화살표 없이 정보만) */}
+          <div onClick={zoomOn(p)} role={p.photo ? 'button' : undefined} aria-label={p.photo ? `${p.name} 사진 보기` : undefined}
+            style={{ background: '#FFFFFF', borderRadius: 14, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, cursor: p.photo ? 'pointer' : undefined }}>
             {avatar(p, 58)}
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: 19, fontWeight: 600 }}>{p.name}</span>
               <span style={{ display: 'block', fontSize: 12.5, color: IOS.gray, marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.bio || `${p.role} · 프로필`}</span>
             </span>
-            <PhoneIcon name="chevron" color="#C7C7CC" size={16} stroke={2.2} />
+            {p.photo && <PhoneIcon name="chevron" color="#C7C7CC" size={16} stroke={2.2} />}
           </div>
           {p.items.length > 0 && (
             <div style={{ background: '#FFFFFF', borderRadius: 14, marginTop: 10, padding: '0 14px' }}>
@@ -5694,8 +5739,8 @@ function IntroApp({ data, onBack }: AppProps) {
                 <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', borderBottom: i < p.items.length - 1 ? `0.5px solid ${IOS.line}` : undefined }}>
                   <span style={{ width: 28, height: 28, borderRadius: 7, background: ['#FF9500', '#34C759', '#007AFF', '#AF52DE', '#FF2D55', '#5AC8FA'][i % 6], display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><PhoneIcon name="heart" color="#FFFFFF" size={14} /></span>
                   <span style={{ fontSize: 15.5, flex: 1 }}>{x.q}</span>
-                  <span style={{ fontSize: 15, color: IOS.gray, maxWidth: '45%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.a}</span>
-                  <PhoneIcon name="chevron" color="#C7C7CC" size={14} stroke={2.2} />
+                  {/* 정보만 보여 주는 줄 — 누르는 곳이 아니라 화살표 없음 */}
+                  <span style={{ fontSize: 15, color: IOS.gray, maxWidth: '55%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.a}</span>
                 </div>
               ))}
             </div>
@@ -5716,7 +5761,7 @@ function IntroApp({ data, onBack }: AppProps) {
     const open = (i: number) => { setPress(i); setTimeout(() => { setPress(null); setProfile(i) }, 220) }
     return wrap('#F2F1EE', (
       <div style={{ padding: '114px 16px 60px' }}>
-        <style>{'@keyframes pfCardIn { from { opacity: 0; transform: translateY(26px) rotate(-1.5deg); } to { opacity: 1; transform: none; } } @keyframes pfFoil { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0% 0; } } @media (prefers-reduced-motion: reduce) { .pf-card { animation: none !important; } }'}</style>
+        <style>{'@keyframes pfCardIn { from { opacity: 0; transform: translateY(26px) rotate(-1.5deg); } to { opacity: 1; transform: none; } } @keyframes pfFoil { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0% 0; } }'}</style>
         {introHead(16)}
         {ps.map((p, i) => {
           const dark = i === 1
@@ -5831,7 +5876,7 @@ function IntroWidget({ data, size, variant, t, accent, card, onOpen, editing, ch
   if (variant === 3 && size !== 'S') {
     const d = days || 0
     const next = (Math.floor(d / 100) + 1) * 100
-    const beat = <style>{'@keyframes pfLove { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.25); } 30% { transform: scale(0.95); } 45% { transform: scale(1.12); } } @media (prefers-reduced-motion: reduce) { .pf-love { animation: none !important; } }'}</style>
+    const beat = <style>{'@keyframes pfLove { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.25); } 30% { transform: scale(0.95); } 45% { transform: scale(1.12); } }'}</style>
     const link = (sz: number, gap: number) => (
       <span style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
         {av(ps[0], sz)}
@@ -5960,7 +6005,6 @@ const FLOW_CSS = `
 .pf-app-in { animation: pfAppIn 0.42s cubic-bezier(0.32, 0.72, 0, 1) both; overflow: hidden; }
 .pf-home-back { animation: pfHomeBack 0.4s cubic-bezier(0.32, 0.72, 0, 1) both; }
 .pf-app-out { animation: pfAppOut 0.34s cubic-bezier(0.32, 0.72, 0, 1) both; overflow: hidden; z-index: 5; }
-@media (prefers-reduced-motion: reduce) { .pf-lock-out, .pf-home-in, .pf-app-in, .pf-home-back { animation: none; } .pf-app-out { display: none; } }
 `
 
 const isAppScreen = (s: PhoneScreenId | 'code'): s is PhoneAppId => s !== 'lock' && s !== 'code' && s !== 'home'

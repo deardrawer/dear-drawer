@@ -3587,8 +3587,9 @@ function InvitationClientExhibitContent({
                 <CoverSection content={content} invitation={invitation} displayId={displayId} audioRef={audioRef} bgmEnabled={bgmEnabled} fontFamily={fontFamily} onComplete={handleCoverComplete} />
               ) : (
                 // 잠금을 푸는 동안(하트 · '스토리로 이동 중') — 커버 첫 사진만 멈춰 두고, 연출이 끝나면 스토리를 처음부터
+                // 사진은 잠금화면을 보는 동안부터 미리 받아 둠 (잠금화면 사진과 다르면 열 때 처음 받느라 잠깐 검게 비던 것)
                 <div style={{ height: '100dvh', background: '#000' }}>
-                  {introStage === 'open' && extractImageUrl(content?.media?.coverImages?.[0] || content?.media?.coverImage || '') && (
+                  {extractImageUrl(content?.media?.coverImages?.[0] || content?.media?.coverImage || '') && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={extractImageUrl(content?.media?.coverImages?.[0] || content?.media?.coverImage || '')} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                   )}

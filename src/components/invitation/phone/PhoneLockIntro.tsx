@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LockScreen, PasscodeScreen, AppScreen, PhotoShareCtx, LockIntroCtx, LOCK_INTRO_CSS, MusicCtx } from './PhoneScreens'
-import { normalizePhoneData, krPhoneFamily, PHONE_W, type PhoneImageSettings, type PhoneNumberFont } from './phoneTypes'
+import { normalizePhoneData, krPhoneFamily, PHONE_H, PHONE_W, type PhoneImageSettings, type PhoneNumberFont } from './phoneTypes'
 import { PHONE_FONT_VARS } from './phoneFonts'
 
 /** FEED 등 다른 템플릿이 쓰는 'THE PHONE 잠금화면 인트로' 설정 (content.phoneIntro) */
@@ -169,11 +169,23 @@ export default function PhoneLockIntro({ settings, names, wedding, coverImage, h
   // (주소창 · 카톡 위아래 막대가 있을 때 · 노치 · 아래 홈 막대 자리를 뺀 높이) → 짧은 폰은 잠금화면이 스스로 배치를 맞춤
   const boxRef = useRef<HTMLDivElement>(null)
   const areaRef = useRef<HTMLDivElement>(null)
-  const [fit, setFit] = useState<{ k: number; h: number } | null>(null)
+  const [fit, setFit] = useState<{ k: number; h: number; top?: number } | null>(null)
   useEffect(() => {
     const box = boxRef.current, area = areaRef.current
     if (!box || !area) return
+    let lastW = -1
     const measure = () => {
+      // 에디터 미리보기 — THE PHONE 에디터처럼 기준 화면(390x844)을 통째로 줄여 담고, 연 뒤에는 높이가 바뀌어도(모바일 스크롤로 주소창이 접힘 ·
+      // 분할 손잡이) 다시 배치하지 않음 → '밀어서 열기' · 배경 사진이 따라 움직이지 않게 (폭이 바뀔 때만 다시 맞춤)
+      if (position === 'absolute') {
+        if (area.clientWidth === lastW) return
+        lastW = area.clientWidth
+        const ah = area.clientHeight || PHONE_H
+        const k = Math.min(area.clientWidth / PHONE_W, ah / PHONE_H)
+        // 연 순간 세로 가운데 — 그 뒤로는 이 자리에 고정
+        setFit({ k, h: PHONE_H, top: Math.max(0, (ah - PHONE_H * k) / 2) })
+        return
+      }
       const w = Math.min(area.clientWidth, 430)
       const k = w / PHONE_W
       let h = area.clientHeight
@@ -238,7 +250,7 @@ ${LOCK_INTRO_CSS}`}</style>
       <div ref={areaRef} aria-hidden style={{ position: 'absolute', left: 0, right: 0, top: position === 'fixed' ? 'env(safe-area-inset-top, 0px)' : 0, bottom: position === 'fixed' ? 'env(safe-area-inset-bottom, 0px)' : 0, pointerEvents: 'none' }} />
       {fit && (
         <div className={leaving === 'up' ? 'pl-up' : leaving === 'fade' ? 'pl-fade' : undefined}
-          style={{ position: 'relative', width: PHONE_W * fit.k, height: fit.h * fit.k, marginTop: position === 'fixed' ? 'env(safe-area-inset-top, 0px)' : 0, flexShrink: 0 }}>
+          style={{ position: 'relative', width: PHONE_W * fit.k, height: fit.h * fit.k, marginTop: position === 'fixed' ? 'env(safe-area-inset-top, 0px)' : (fit.top || 0), flexShrink: 0 }}>
           <div style={{ position: 'absolute', left: 0, top: 0, width: PHONE_W, height: fit.h, transform: `scale(${fit.k})`, transformOrigin: '0 0', overflow: 'hidden', background: '#000' }}>
             {screen !== 'code' ? (
               <div className={introOn ? 'pf-intro' : undefined} style={{ position: 'absolute', inset: 0 }}>

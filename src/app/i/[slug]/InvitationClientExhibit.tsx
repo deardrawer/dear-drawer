@@ -428,7 +428,7 @@ function InlineBgmEqualizer({
 }
 
 // === 2. Cover Section (Instagram Story Style — tap to navigate) ===
-function CoverSection({ content, invitation, displayId, audioRef, bgmEnabled, fontFamily, onComplete }: { content: any; invitation: any; displayId: string; audioRef: React.RefObject<HTMLAudioElement | null>; bgmEnabled: boolean; fontFamily?: string; onComplete?: () => void }) {
+function CoverSection({ content, invitation, displayId, audioRef, bgmEnabled, fontFamily, onComplete, fromIntro = false }: { content: any; invitation: any; displayId: string; audioRef: React.RefObject<HTMLAudioElement | null>; bgmEnabled: boolean; fontFamily?: string; onComplete?: () => void; /** 잠금화면 인트로를 거쳐 옴 — 첫 사진이 이미 화면에 떠 있으므로 어둠에서 다시 떠오르지 않게 */ fromIntro?: boolean }) {
   const coverImage = extractImageUrl(content?.media?.coverImage) || '/sample/cover.png'
   const miniAvatarImage = extractImageUrl(content?.media?.profileAvatar) || coverImage
   const miniAvatarSettings = content?.media?.profileAvatarSettings || null
@@ -571,8 +571,10 @@ function CoverSection({ content, invitation, displayId, audioRef, bgmEnabled, fo
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
+      {/* 잠금화면 인트로를 거쳐 왔을 때 — 사진은 그대로 두고 위(막대 · 프로필) → 아래(이름 · 날짜) 차례로 살짝 떠오르게 (툭 나타나지 않게) */}
+      {fromIntro && <style>{'@keyframes cvInTop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } } @keyframes cvInBottom { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } } .cv-in-top { animation: cvInTop 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both; } @keyframes cvInShade { from { opacity: 0; } to { opacity: 1; } } .cv-in-shade { animation: cvInShade 0.7s ease both; } .cv-in-bottom { animation: cvInBottom 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both; }'}</style>}
       {/* Story progress bars */}
-      <div className="absolute top-3 left-3 right-3 z-20 flex gap-1">
+      <div className={`absolute top-3 left-3 right-3 z-20 flex gap-1${fromIntro ? ' cv-in-top' : ''}`}>
         {storyImages.map((_, i) => (
           <div key={i} className="flex-1 h-[2px] rounded-full bg-white/30 overflow-hidden">
             <div
@@ -590,7 +592,7 @@ function CoverSection({ content, invitation, displayId, audioRef, bgmEnabled, fo
       </div>
 
       {/* Top left: mini profile */}
-      <div className="absolute top-8 left-3 z-20 flex items-center gap-2">
+      <div className={`absolute top-8 left-3 z-20 flex items-center gap-2${fromIntro ? ' cv-in-top' : ''}`}>
         <div className="ig-rainbow-border">
           <div className="w-8 h-8 rounded-full overflow-hidden bg-white">
             <AvatarImage src={miniAvatarImage} settings={miniAvatarSettings} className="w-full h-full" />
@@ -622,13 +624,14 @@ function CoverSection({ content, invitation, displayId, audioRef, bgmEnabled, fo
               className="absolute inset-0 w-full h-full object-cover"
               style={{
                 // 로드 완료 시 어둠에서 서서히 떠오르도록 페이드인 (탁 나타나는 느낌 제거, 줌 없음)
-                opacity: i === currentIndex && loadedImgs[i] ? 1 : 0,
+                // 잠금화면 인트로를 거쳐 왔으면 첫 사진은 이미 보이던 그대로 (어두워졌다 다시 떠오르는 깜빡임 없게)
+                opacity: i === currentIndex && (loadedImgs[i] || (fromIntro && i === 0)) ? 1 : 0,
                 transition: 'opacity 0.9s ease',
               }}
             />
           ) : null
         ))}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/60" />
+        <div className={`absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/60${fromIntro ? ' cv-in-shade' : ''}`} />
       </div>
 
       {/* Paused indicator */}
@@ -642,7 +645,7 @@ function CoverSection({ content, invitation, displayId, audioRef, bgmEnabled, fo
       )}
 
       {/* Bottom overlay text */}
-      <div className="absolute bottom-0 left-0 right-0 z-10 px-5 pb-16">
+      <div className={`absolute bottom-0 left-0 right-0 z-10 px-5 pb-16${fromIntro ? ' cv-in-bottom' : ''}`}>
         <h1
           className="text-[26px] font-light text-white tracking-wide mb-2"
           style={{ fontFamily: fontFamily || "-apple-system, BlinkMacSystemFont, 'Pretendard', sans-serif" }}
@@ -3584,7 +3587,7 @@ function InvitationClientExhibitContent({
 
               {/* 1. Cover (Story style) — 잠금화면 인트로가 있으면 연출까지 끝난 뒤 처음부터 (5초 넘김이 미리 흘러가지 않게) */}
               {introStage === 'done' ? (
-                <CoverSection content={content} invitation={invitation} displayId={displayId} audioRef={audioRef} bgmEnabled={bgmEnabled} fontFamily={fontFamily} onComplete={handleCoverComplete} />
+                <CoverSection content={content} invitation={invitation} displayId={displayId} audioRef={audioRef} bgmEnabled={bgmEnabled} fontFamily={fontFamily} onComplete={handleCoverComplete} fromIntro={!!phoneIntro?.enabled && !isPreview} />
               ) : (
                 // 잠금을 푸는 동안(하트 · '스토리로 이동 중') — 커버 첫 사진만 멈춰 두고, 연출이 끝나면 스토리를 처음부터
                 // 사진은 잠금화면을 보는 동안부터 미리 받아 둠 (잠금화면 사진과 다르면 열 때 처음 받느라 잠깐 검게 비던 것)

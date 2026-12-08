@@ -828,6 +828,12 @@ function TheSimpleEditorContent() {
   const splitDragging = useRef(false)
   const splitStartY = useRef(0)
   const splitStartRatio = useRef(40)
+  // 손잡이 탭 — 편집 칸을 완전히 내렸다(미리보기 꽉 차게) 다시 탭하면 원래 높이로. 끌면 그대로 높이 조절
+  const splitMoved = useRef(false)
+  const splitBefore = useRef(40)
+  const [splitAnim, setSplitAnim] = useState(false)
+  // 휴대폰에서 탭하면 터치 뒤에 마우스 신호가 한 번 더 옴 — 그걸로 다시 접히지 않게 터치 직후의 마우스는 무시
+  const splitLastTouch = useRef(0)
   const [previewZoom, setPreviewZoom] = useState(1) // 미리보기 줌 배율 (1 = 기본)
   const pinchStartDist = useRef(0)
   const pinchStartZoom = useRef(1)
@@ -883,12 +889,26 @@ function TheSimpleEditorContent() {
   useEffect(() => {
     const onMove = (clientY: number) => {
       if (!splitDragging.current) return
+      if (Math.abs(clientY - splitStartY.current) > 6) splitMoved.current = true
+      if (!splitMoved.current) return
       const dy = clientY - splitStartY.current
       const vh = window.innerHeight
       const delta = (dy / vh) * 100
-      setSplitRatio(Math.min(70, Math.max(20, splitStartRatio.current + delta)))
+      setSplitRatio(Math.min(100, Math.max(20, splitStartRatio.current + delta)))
     }
-    const onEnd = () => { splitDragging.current = false }
+    // 끝 가까이(85% 넘게) 내리면 편집 칸이 완전히 내려감 — 손잡이는 맨 아래에 남아 다시 끌어 올림
+    const onEnd = () => {
+      if (!splitDragging.current) return
+      splitDragging.current = false
+      if (!splitMoved.current) {
+        // 탭 — 내리기 ↔ 올리기 (부드럽게)
+        setSplitAnim(true)
+        setTimeout(() => setSplitAnim(false), 320)
+        setSplitRatio(r => { if (r >= 100) return splitBefore.current; splitBefore.current = r; return 100 })
+        return
+      }
+      setSplitRatio(r => { if (r > 85) { splitBefore.current = splitStartRatio.current >= 100 ? 40 : splitStartRatio.current; return 100 } return r })
+    }
     const handleTouchMove = (e: TouchEvent) => { if (!splitDragging.current) return; e.preventDefault(); onMove(e.touches[0].clientY) }
     const handleMouseMove = (e: MouseEvent) => onMove(e.clientY)
     document.addEventListener('touchmove', handleTouchMove, { passive: false })
@@ -903,8 +923,11 @@ function TheSimpleEditorContent() {
     }
   }, [])
 
-  const startSplitDrag = (clientY: number) => {
+  const startSplitDrag = (clientY: number, touch = false) => {
+    if (touch) splitLastTouch.current = Date.now()
+    else if (Date.now() - splitLastTouch.current < 800) return
     splitDragging.current = true
+    splitMoved.current = false
     splitStartY.current = clientY
     splitStartRatio.current = splitRatio
   }
@@ -1479,7 +1502,7 @@ function TheSimpleEditorContent() {
         {/* Mobile: 상단 미리보기 */}
         {isMobile && (
           <>
-            <div ref={previewAreaRef} className="flex-shrink-0 overflow-hidden flex items-center justify-center bg-stone-100 relative" style={{ height: `${splitRatio}%` }}>
+            <div ref={previewAreaRef} className="flex-shrink-0 overflow-hidden flex items-center justify-center bg-stone-100 relative" style={{ height: splitRatio >= 100 ? 'calc(100% - 30px)' : `${splitRatio}%`, transition: splitAnim ? 'height 0.3s cubic-bezier(0.32, 0.72, 0, 1)' : undefined }}>
               <div className="ed-preview relative h-full overflow-hidden rounded-[10px] shadow-lg" style={{ width: `${180 * previewZoom}px`, transition: 'width 0.15s ease-out' }}>
                 <div
                   className="bg-white overflow-hidden absolute top-0 left-0"
@@ -1579,7 +1602,7 @@ function TheSimpleEditorContent() {
               {/* 드래그 바 */}
               <div
                 className="flex-1 flex items-center justify-center cursor-row-resize touch-none h-full"
-                onTouchStart={(e) => startSplitDrag(e.touches[0].clientY)}
+                onTouchStart={(e) => startSplitDrag(e.touches[0].clientY, true)}
                 onMouseDown={(e) => startSplitDrag(e.clientY)}
               >
                 <span className="block w-9 h-1 rounded-full bg-stone-300" />

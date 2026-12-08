@@ -728,6 +728,7 @@ function FeedEditorContent() {
                     <PhoneLockIntro
                       key={phoneIntroPreview}
                       position="absolute"
+                      screenFixed
                       settings={data.phoneIntro}
                       names={{ groom: data.groom.name, bride: data.bride.name }}
                       wedding={data.wedding}

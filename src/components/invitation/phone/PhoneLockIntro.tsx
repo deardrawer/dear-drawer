@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LockScreen, PasscodeScreen, AppScreen, PhotoShareCtx, LockIntroCtx, LOCK_INTRO_CSS, MusicCtx } from './PhoneScreens'
-import { normalizePhoneData, krPhoneFamily, PHONE_H, PHONE_W, type PhoneImageSettings, type PhoneNumberFont } from './phoneTypes'
+import { normalizePhoneData, krPhoneFamily, PHONE_W, type PhoneImageSettings, type PhoneNumberFont } from './phoneTypes'
 import { PHONE_FONT_VARS } from './phoneFonts'
 
 /** FEED 등 다른 템플릿이 쓰는 'THE PHONE 잠금화면 인트로' 설정 (content.phoneIntro) */
@@ -58,7 +58,7 @@ type Wedding = { date?: string; time?: string; timeDisplay?: string; venue?: { n
  * 설계 폭 390 화면을 담는 상자(fixed · absolute) 폭에 맞춰 확대/축소 (최대 430).
  * onUnlock: 잠금을 푸는 순간(손가락 동작) — 배경음악을 여기서 켜면 자동재생 막힘이 없음
  */
-export default function PhoneLockIntro({ settings, names, wedding, coverImage, handle, avatar, cameraHref = null, bodyFont, music = null, onUnlock, onDone, position = 'fixed' }: {
+export default function PhoneLockIntro({ settings, names, wedding, coverImage, handle, avatar, cameraHref = null, bodyFont, music = null, onUnlock, onDone, position = 'fixed', screenFixed = false }: {
   settings: PhoneIntroSettings
   names: Names
   wedding: Wedding
@@ -76,6 +76,8 @@ export default function PhoneLockIntro({ settings, names, wedding, coverImage, h
   onUnlock?: () => void
   onDone: () => void
   position?: 'fixed' | 'absolute'
+  /** 모바일 에디터 미리보기 — 피드 미리보기처럼 화면 높이(100vh)에 고정. 아래 편집 칸이 올라오면 덮일 뿐 다시 배치하지 않음 */
+  screenFixed?: boolean
 }) {
   // 넘겨받은 값이 실제로 바뀔 때만 새로 (부모가 다시 그려질 때마다 새 객체가 와도 같은 내용이면 그대로)
   const inputKey = JSON.stringify([settings, names.groom, names.bride, wedding, coverImage, bodyFont, avatar?.src, avatar?.crop, handle])
@@ -169,21 +171,36 @@ export default function PhoneLockIntro({ settings, names, wedding, coverImage, h
   // (주소창 · 카톡 위아래 막대가 있을 때 · 노치 · 아래 홈 막대 자리를 뺀 높이) → 짧은 폰은 잠금화면이 스스로 배치를 맞춤
   const boxRef = useRef<HTMLDivElement>(null)
   const areaRef = useRef<HTMLDivElement>(null)
-  const [fit, setFit] = useState<{ k: number; h: number; top?: number } | null>(null)
+  const [fit, setFit] = useState<{ k: number; h: number } | null>(null)
   useEffect(() => {
     const box = boxRef.current, area = areaRef.current
     if (!box || !area) return
-    let lastW = -1
+    let last: { w: number; h: number } | null = null
+    const openedAt = performance.now()
     const measure = () => {
-      // 에디터 미리보기 — THE PHONE 에디터처럼 기준 화면(390x844)을 통째로 줄여 담고, 연 뒤에는 높이가 바뀌어도(모바일 스크롤로 주소창이 접힘 ·
-      // 분할 손잡이) 다시 배치하지 않음 → '밀어서 열기' · 배경 사진이 따라 움직이지 않게 (폭이 바뀔 때만 다시 맞춤)
       if (position === 'absolute') {
-        if (area.clientWidth === lastW) return
-        lastW = area.clientWidth
-        const ah = area.clientHeight || PHONE_H
-        const k = Math.min(area.clientWidth / PHONE_W, ah / PHONE_H)
-        // 연 순간 세로 가운데 — 그 뒤로는 이 자리에 고정
-        setFit({ k, h: PHONE_H, top: Math.max(0, (ah - PHONE_H * k) / 2) })
+        const w = area.clientWidth
+        if (!w) return
+        const k = Math.min(w, 430) / PHONE_W
+        // 모바일 에디터 — 피드 미리보기 커버(100vh · 최소 600)와 같은 높이로 고정, 폭이 바뀔 때만 다시
+        if (screenFixed) {
+          if (last && last.w === w) return
+          const probe = document.createElement('div')
+          probe.style.cssText = 'position:fixed;top:0;height:100vh;width:0;visibility:hidden;pointer-events:none'
+          document.body.appendChild(probe)
+          const vh = probe.offsetHeight || window.innerHeight
+          probe.remove()
+          last = { w, h: vh }
+          setFit({ k, h: Math.max(vh, 600) / k })
+          return
+        }
+        // 데스크톱 미리보기 — 액자 높이에 맞추되, 자리 잡은 뒤(0.8초)엔 작은 높이 변화에는 다시 배치하지 않음
+        const h = area.clientHeight
+        if (!h) return
+        const settled = performance.now() - openedAt > 800
+        if (settled && last && last.w === w && Math.abs(h - last.h) / last.h < 0.15) return
+        last = { w, h }
+        setFit({ k, h: h / k })
         return
       }
       const w = Math.min(area.clientWidth, 430)
@@ -203,7 +220,7 @@ export default function PhoneLockIntro({ settings, names, wedding, coverImage, h
     window.visualViewport?.addEventListener('resize', measure)
     window.addEventListener('resize', measure)
     return () => { ro.disconnect(); window.visualViewport?.removeEventListener('resize', measure); window.removeEventListener('resize', measure) }
-  }, [position])
+  }, [position, screenFixed])
 
   // 열려 있는 동안 뒤 화면이 스크롤되지 않게 (하객 화면)
   useEffect(() => {
@@ -237,7 +254,8 @@ export default function PhoneLockIntro({ settings, names, wedding, coverImage, h
 @keyframes plHeartIn { 0% { opacity: 0; transform: scale(0.4); } 30% { opacity: 1; transform: scale(1); } 78% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.06); } }
 @keyframes plBeat { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 60% { transform: scale(0.96); } 100% { transform: scale(1); } }
 .pl-veil { animation: plVeil 1.75s ease both; }
-@keyframes plVeil { 0% { opacity: 0; } 18% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+/* 처음부터 진하게 — 잠금화면이 올라가며 드러나는 뒤 화면이 또렷하게 비쳤다가 흐려지는 깜빡임 없게 */
+@keyframes plVeil { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 .pl-heart { animation: plPopIn 0.5s cubic-bezier(0.32, 1.4, 0.5, 1) 0.15s both, plBeat 0.9s ease 0.6s both; }
 @keyframes plPopIn { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
 .pl-veil-text { animation: plRise 0.45s ease 0.4s both; }
@@ -250,7 +268,7 @@ ${LOCK_INTRO_CSS}`}</style>
       <div ref={areaRef} aria-hidden style={{ position: 'absolute', left: 0, right: 0, top: position === 'fixed' ? 'env(safe-area-inset-top, 0px)' : 0, bottom: position === 'fixed' ? 'env(safe-area-inset-bottom, 0px)' : 0, pointerEvents: 'none' }} />
       {fit && (
         <div className={leaving === 'up' ? 'pl-up' : leaving === 'fade' ? 'pl-fade' : undefined}
-          style={{ position: 'relative', width: PHONE_W * fit.k, height: fit.h * fit.k, marginTop: position === 'fixed' ? 'env(safe-area-inset-top, 0px)' : (fit.top || 0), flexShrink: 0 }}>
+          style={{ position: 'relative', width: PHONE_W * fit.k, height: fit.h * fit.k, marginTop: position === 'fixed' ? 'env(safe-area-inset-top, 0px)' : 0, flexShrink: 0 }}>
           <div style={{ position: 'absolute', left: 0, top: 0, width: PHONE_W, height: fit.h, transform: `scale(${fit.k})`, transformOrigin: '0 0', overflow: 'hidden', background: '#000' }}>
             {screen !== 'code' ? (
               <div className={introOn ? 'pf-intro' : undefined} style={{ position: 'absolute', inset: 0 }}>

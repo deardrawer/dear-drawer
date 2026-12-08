@@ -58,7 +58,7 @@ type Wedding = { date?: string; time?: string; timeDisplay?: string; venue?: { n
  * 설계 폭 390 화면을 담는 상자(fixed · absolute) 폭에 맞춰 확대/축소 (최대 430).
  * onUnlock: 잠금을 푸는 순간(손가락 동작) — 배경음악을 여기서 켜면 자동재생 막힘이 없음
  */
-export default function PhoneLockIntro({ settings, names, wedding, coverImage, handle, avatar, cameraHref = null, bodyFont, music = null, onUnlock, onDone, position = 'fixed', screenFixed = false }: {
+export default function PhoneLockIntro({ settings, names, wedding, coverImage, handle, avatar, cameraHref = null, bodyFont, music = null, onUnlock, onDone, position = 'fixed', screenHeight }: {
   settings: PhoneIntroSettings
   names: Names
   wedding: Wedding
@@ -76,8 +76,8 @@ export default function PhoneLockIntro({ settings, names, wedding, coverImage, h
   onUnlock?: () => void
   onDone: () => void
   position?: 'fixed' | 'absolute'
-  /** 모바일 에디터 미리보기 — 피드 미리보기처럼 화면 높이(100vh)에 고정. 아래 편집 칸이 올라오면 덮일 뿐 다시 배치하지 않음 */
-  screenFixed?: boolean
+  /** 모바일 에디터 미리보기 — 이 높이(px)에 고정 (편집 칸을 완전히 내렸을 때의 미리보기 높이). 편집 칸이 올라오면 덮일 뿐 다시 배치하지 않음 */
+  screenHeight?: number
 }) {
   // 넘겨받은 값이 실제로 바뀔 때만 새로 (부모가 다시 그려질 때마다 새 객체가 와도 같은 내용이면 그대로)
   const inputKey = JSON.stringify([settings, names.groom, names.bride, wedding, coverImage, bodyFont, avatar?.src, avatar?.crop, handle])
@@ -182,16 +182,11 @@ export default function PhoneLockIntro({ settings, names, wedding, coverImage, h
         const w = area.clientWidth
         if (!w) return
         const k = Math.min(w, 430) / PHONE_W
-        // 모바일 에디터 — 피드 미리보기 커버(100vh · 최소 600)와 같은 높이로 고정, 폭이 바뀔 때만 다시
-        if (screenFixed) {
+        // 모바일 에디터 — 정해 준 높이에 고정, 폭이 바뀔 때만 다시
+        if (screenHeight) {
           if (last && last.w === w) return
-          const probe = document.createElement('div')
-          probe.style.cssText = 'position:fixed;top:0;height:100vh;width:0;visibility:hidden;pointer-events:none'
-          document.body.appendChild(probe)
-          const vh = probe.offsetHeight || window.innerHeight
-          probe.remove()
-          last = { w, h: vh }
-          setFit({ k, h: Math.max(vh, 600) / k })
+          last = { w, h: screenHeight }
+          setFit({ k, h: Math.max(screenHeight, 480) / k })
           return
         }
         // 데스크톱 미리보기 — 액자 높이에 맞추되, 자리 잡은 뒤(0.8초)엔 작은 높이 변화에는 다시 배치하지 않음
@@ -220,7 +215,7 @@ export default function PhoneLockIntro({ settings, names, wedding, coverImage, h
     window.visualViewport?.addEventListener('resize', measure)
     window.addEventListener('resize', measure)
     return () => { ro.disconnect(); window.visualViewport?.removeEventListener('resize', measure); window.removeEventListener('resize', measure) }
-  }, [position, screenFixed])
+  }, [position, screenHeight])
 
   // 열려 있는 동안 뒤 화면이 스크롤되지 않게 (하객 화면)
   useEffect(() => {

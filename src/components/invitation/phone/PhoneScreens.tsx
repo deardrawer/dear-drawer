@@ -2498,7 +2498,7 @@ const REVEAL_CSS = `@keyframes pfRise { from { opacity: 0; transform: translateY
 export function PasscodeScreen(props: Parameters<typeof PasscodeScreenInner>[0]) {
   return <BodyFont data={props.data}><PasscodeScreenInner {...props} /></BodyFont>
 }
-function PasscodeScreenInner({ data: raw, onDone, onCancel }: { data: PhoneData; onDone: () => void; onCancel: () => void }) {
+function PasscodeScreenInner({ data: raw, onDone, onCancel, quick = false }: { data: PhoneData; onDone: () => void; onCancel: () => void; /** 맞으면 열리는 연출(사진 · 하트) 없이 바로 onDone — FEED 잠금화면 인트로 (뒤에 자체 하트 연출이 있어 하트가 두 번 나오지 않게) */ quick?: boolean }) {
   const data = withLockNumber(raw)
   const t = themeOf(data)
   const wp = weddingParts(data)
@@ -2513,6 +2513,7 @@ function PasscodeScreenInner({ data: raw, onDone, onCancel }: { data: PhoneData;
     if (next.length < 4) { setCode(next); setErr(''); return }
     if (next === answer) {
       setCode(next); setErr('')
+      if (quick) { setTimeout(onDone, 160); return }
       // 네 번째 점이 찬 걸 잠깐 보여 준 뒤 열림
       setTimeout(() => setOpened(true), 160)
       setTimeout(onDone, 160 + 1050)

@@ -254,7 +254,6 @@ export default function PhoneLockIntro({ settings, names, wedding, coverImage, h
 .pl-heart { animation: plPopIn 0.5s cubic-bezier(0.32, 1.4, 0.5, 1) 0.15s both, plBeat 0.9s ease 0.6s both; }
 @keyframes plPopIn { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
 .pl-veil-text { animation: plRise 0.45s ease 0.4s both; }
-.pl-heart-stay { animation: plBeat 0.9s ease 0.2s both; }
 @keyframes plRise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .pl-up { animation: plUp 0.5s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
 .pl-fade { animation: plFade 0.45s ease forwards; }
@@ -276,7 +275,7 @@ ${LOCK_INTRO_CSS}`}</style>
               </div>
             ) : (
               <div style={{ position: 'absolute', inset: 0 }}>
-                <PasscodeScreen data={data} onDone={() => setLeaving('fade')} onCancel={() => setScreen('lock')} />
+                <PasscodeScreen data={data} quick onDone={() => setLeaving('fade')} onCancel={() => setScreen('lock')} />
               </div>
             )}
             {/* 카메라(PHOTO BOX) — 잠금화면 위로 열림, 뒤로 가면 잠금화면 */}
@@ -295,8 +294,8 @@ ${LOCK_INTRO_CSS}`}</style>
         // 잠금화면이 밀려 올라간 뒤 — 뒤 화면을 반투명하게 흐리고, 하트 + '두 사람의 스토리로 이동 중' → 함께 사라지며 피드 커버 스토리 시작
         <div aria-hidden className="pl-veil" onAnimationEnd={e => { if (e.target === e.currentTarget) finish() }}
           style={{ position: 'absolute', inset: 0, zIndex: 2, pointerEvents: 'none', background: 'rgba(24,20,18,0.38)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' }}>
-          {/* 비밀번호로 열었으면 비밀번호 화면의 하트가 그 자리에 이미 있음 — 다시 튀지 않고 두근만 */}
-          <span className={leaving === 'fade' ? 'pl-heart-stay' : 'pl-heart'} style={{ position: 'absolute', left: '50%', top: '50%', marginLeft: -32, marginTop: -32, width: 64, height: 64, borderRadius: '50%', background: 'rgba(255,255,255,0.18)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {/* 밀어서 열기 · 비밀번호 모두 같은 하트 하나 (비밀번호 화면은 자체 하트 없이 바로 넘어옴) */}
+          <span className="pl-heart" style={{ position: 'absolute', left: '50%', top: '50%', marginLeft: -32, marginTop: -32, width: 64, height: 64, borderRadius: '50%', background: 'rgba(255,255,255,0.18)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" fill="#FFFFFF" /></svg>
           </span>
           <span className="pl-veil-text" style={{ position: 'absolute', left: 0, right: 0, top: 'calc(50% + 46px)', textAlign: 'center', fontSize: 13.5, fontWeight: 500, color: 'rgba(255,255,255,0.92)', letterSpacing: '-0.01em', fontFamily: bodyFontFamily }}>

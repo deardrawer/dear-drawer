@@ -241,7 +241,8 @@ export default function FeedStep2CoverProfile({
                     )
                   })}
                 </div>
-                <input className={inputClass} maxLength={40} value={intro.notice || ''} placeholder="저희 결혼식에 초대합니다."
+                {/* 예식장 정보를 안 넣으면 알림 카드에 자리가 남아 문구를 더 길게 (40 → 80자) */}
+                <textarea rows={intro.noticeVenue !== false ? 2 : 3} className={`${inputClass} resize-none leading-relaxed`} maxLength={intro.noticeVenue !== false ? 40 : 80} value={intro.notice || ''} placeholder="저희 결혼식에 초대합니다."
                   onChange={e => setIntro({ notice: e.target.value })} />
                 {/* 사진 추억 — 알림에 넣을 사진 (비우면 잠금화면 사진) */}
                 {intro.noticeStyle === 'memory' && (

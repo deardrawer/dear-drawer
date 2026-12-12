@@ -46,6 +46,9 @@ interface RespItem {
 // 통합 RSVP 페이지는 무조건 프리텐다드 (fonts.css의 Pretendard Variable → globals.css의 Pretendard 순)
 const PRETENDARD = "'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif"
 
+// 신랑측·신부측 구분색 — 파랑 / 분홍 (기존 blue-500 / rose-400)
+const SIDE_COLOR = { groom: '#3B82F6', bride: '#FB7185' } as const
+
 const ATTEND = {
   attending: { label: '참석', dot: 'bg-slate-600', soft: 'bg-slate-100 text-slate-700' },
   pending: { label: '미정', dot: 'bg-amber-500', soft: 'bg-amber-50 text-amber-700' },
@@ -58,15 +61,63 @@ function sideLabel(side: string | null, detail: string | null): string | null {
   const det = detail === 'father' ? ' 아버지' : detail === 'mother' ? ' 어머니' : ''
   return base + det
 }
+/** 헤더 부제 — 예식일이 하나로 모이면 "10월 10일 토요일 · D-28". 날짜가 없거나 여러 개면 null */
+function weddingLine(invs: InvSummary[]): string | null {
+  const dates = [...new Set(invs.map((i) => (i.weddingDate || '').slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))]
+  if (dates.length !== 1) return null
+  const [y, m, d] = dates[0].split('-').map(Number)
+  const wedding = new Date(y, m - 1, d)
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const diff = Math.round((wedding.getTime() - today.getTime()) / 86400000)
+  const dday = diff === 0 ? 'D-DAY' : diff > 0 ? `D-${diff}` : `D+${-diff}`
+  const dow = ['일', '월', '화', '수', '목', '금', '토'][wedding.getDay()]
+  return `${m}월 ${d}일 ${dow}요일 · ${dday}`
+}
 function fmtDateTime(s: string): string {
   const d = s.slice(0, 10)
   return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.replace(/-/g, '.') : s
+}
+
+// ── 데모 목업 데이터 (?demo=1) — 화면/디자인 확인용. 실제 DB와 무관, 로그인 불필요. ──
+const DEMO_ITEMS: RespItem[] = [
+  { id: 'd1', invitationId: 'a', invitationName: '테오 · 엘리스', guestName: '김민서', guestPhone: '010-1234-5678', attendance: 'attending', guestCount: 2, message: '결혼 진심으로 축하해! 그날 꼭 갈게 🤍', createdAt: '2026-09-14T10:20:00Z', side: 'groom', sideDetail: 'self', meal: 'yes', shuttle: 'no', afterParty: 'yes' },
+  { id: 'd2', invitationId: 'a', invitationName: '테오 · 엘리스', guestName: '이서연', guestPhone: '010-2345-6789', attendance: 'pending', guestCount: 0, message: '일정 확인하고 다시 알려줄게!', createdAt: '2026-09-14T09:05:00Z', side: 'bride', sideDetail: 'self', meal: null, shuttle: null, afterParty: null },
+  { id: 'd3', invitationId: 'a', invitationName: '테오 · 엘리스', guestName: '박지후', guestPhone: '010-3456-7890', attendance: 'attending', guestCount: 4, message: '가족 모두 함께 참석합니다. 축하드려요!', createdAt: '2026-09-13T21:40:00Z', side: 'bride', sideDetail: 'father', meal: 'yes', shuttle: 'yes', afterParty: 'no' },
+  { id: 'd4', invitationId: 'a', invitationName: '테오 · 엘리스', guestName: '최윤호', guestPhone: null, attendance: 'not_attending', guestCount: 0, message: '그날 출장이라 참석은 못하지만 마음으로 축복할게 🙏', createdAt: '2026-09-13T18:12:00Z', side: 'groom', sideDetail: 'self', meal: null, shuttle: null, afterParty: null },
+  { id: 'd5', invitationId: 'a', invitationName: '테오 · 엘리스', guestName: '정하은', guestPhone: '010-5678-9012', attendance: 'attending', guestCount: 1, message: null, createdAt: '2026-09-13T15:30:00Z', side: 'bride', sideDetail: 'self', meal: 'yes', shuttle: 'no', afterParty: 'no' },
+  { id: 'd6', invitationId: 'a', invitationName: '테오 · 엘리스', guestName: '강도현', guestPhone: '010-6789-0123', attendance: 'attending', guestCount: 3, message: '두 사람 너무 잘 어울려요. 행복하세요 💕', createdAt: '2026-09-13T12:00:00Z', side: 'groom', sideDetail: 'mother', meal: 'yes', shuttle: 'yes', afterParty: 'yes' },
+  { id: 'd7', invitationId: 'a', invitationName: '테오 · 엘리스', guestName: '윤채원', guestPhone: '010-7890-1234', attendance: 'pending', guestCount: 0, message: null, createdAt: '2026-09-12T20:15:00Z', side: 'bride', sideDetail: 'self', meal: null, shuttle: null, afterParty: null },
+  { id: 'd8', invitationId: 'a', invitationName: '테오 · 엘리스', guestName: '임준혁', guestPhone: '010-8901-2345', attendance: 'attending', guestCount: 2, message: '오랜만에 얼굴 보겠네! 기대할게 😊', createdAt: '2026-09-12T14:48:00Z', side: 'groom', sideDetail: 'self', meal: 'no', shuttle: 'no', afterParty: 'yes' },
+  { id: 'd9', invitationId: 'a', invitationName: '테오 · 엘리스', guestName: '한소희', guestPhone: '010-9012-3456', attendance: 'attending', guestCount: 1, message: '축하해요! 예쁜 신부 보러 갈게요 ✨', createdAt: '2026-09-12T11:22:00Z', side: 'bride', sideDetail: 'mother', meal: 'yes', shuttle: 'no', afterParty: 'no' },
+  { id: 'd10', invitationId: 'a', invitationName: '테오 · 엘리스', guestName: '오세훈', guestPhone: null, attendance: 'not_attending', guestCount: 0, message: null, createdAt: '2026-09-11T22:03:00Z', side: 'groom', sideDetail: 'self', meal: null, shuttle: null, afterParty: null },
+  { id: 'd11', invitationId: 'a', invitationName: '테오 · 엘리스', guestName: '서지민', guestPhone: '010-1122-3344', attendance: 'attending', guestCount: 2, message: '초대해줘서 고마워! 그날 봐요 🥂', createdAt: '2026-09-11T16:37:00Z', side: 'bride', sideDetail: 'self', meal: 'yes', shuttle: 'yes', afterParty: 'yes' },
+  { id: 'd12', invitationId: 'a', invitationName: '테오 · 엘리스', guestName: '배현우', guestPhone: '010-2233-4455', attendance: 'attending', guestCount: 5, message: '온 가족이 함께 축하하러 갑니다 🎉', createdAt: '2026-09-10T19:50:00Z', side: 'groom', sideDetail: 'father', meal: 'yes', shuttle: 'no', afterParty: 'no' },
+]
+function buildDemoOverview(): Overview {
+  let attending = 0, notAttending = 0, pending = 0, guests = 0
+  let mealYes = 0, mealNo = 0, shuttleYes = 0, shuttleNo = 0, afterYes = 0, afterNo = 0, groomSide = 0, brideSide = 0
+  for (const r of DEMO_ITEMS) {
+    if (r.attendance === 'attending') { attending++; guests += r.guestCount || 1 }
+    else if (r.attendance === 'not_attending') notAttending++
+    else pending++
+    if (r.side === 'groom') groomSide++; else if (r.side === 'bride') brideSide++
+    if (r.meal === 'yes') mealYes++; else if (r.meal === 'no') mealNo++
+    if (r.shuttle === 'yes') shuttleYes++; else if (r.shuttle === 'no') shuttleNo++
+    if (r.afterParty === 'yes') afterYes++; else if (r.afterParty === 'no') afterNo++
+  }
+  const total = DEMO_ITEMS.length
+  return {
+    invitations: [{ id: 'a', name: '테오 · 엘리스', typeLabel: 'THE CLASSIC', weddingDate: '2026-10-10', attending, notAttending, pending, guests, total }],
+    totals: { attending, notAttending, pending, guests, total, invitations: 1, mealYes, mealNo, shuttleYes, shuttleNo, afterYes, afterNo, groomSide, brideSide },
+  }
 }
 
 export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
   const isShared = !!shareSlug
   const q = (p: Record<string, string>) => new URLSearchParams(shareSlug ? { ...p, share: shareSlug } : p).toString()
 
+  const isDemo = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('demo') === '1'
   const [state, setState] = useState<'loading' | 'ok' | 'auth' | 'password' | 'error'>('loading')
   const [overview, setOverview] = useState<Overview | null>(null)
   const [items, setItems] = useState<RespItem[]>([])
@@ -127,6 +178,15 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
 
   const boot = useCallback(async () => {
     setState('loading')
+    // 데모 목업(?demo=1): 서버 호출 없이 예시 데이터로 렌더 (화면/디자인 확인용)
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('demo') === '1') {
+      setOverview(buildDemoOverview())
+      setItems(DEMO_ITEMS)
+      setTotal(DEMO_ITEMS.length)
+      setPage(1)
+      setState('ok')
+      return
+    }
     const ok = await loadOverview()
     if (ok) {
       await loadResponses({ page: 1, invitation: 'all', status: 'all', side: 'all', meal: 'all', shuttle: 'all', afterParty: 'all', q: '', append: false })
@@ -154,6 +214,22 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
     setMealFilter(meal)
     setShuttleFilter(shuttle)
     setAfterFilter(afterParty)
+    // 데모 목업: 서버 호출 없이 클라이언트에서 필터링
+    if (isDemo) {
+      const ql = qStr.trim().toLowerCase()
+      const filtered = DEMO_ITEMS.filter((r) =>
+        (status === 'all' || r.attendance === status) &&
+        (side === 'all' || r.side === side) &&
+        (meal === 'all' || r.meal === meal) &&
+        (shuttle === 'all' || r.shuttle === shuttle) &&
+        (afterParty === 'all' || r.afterParty === afterParty) &&
+        (!ql || r.guestName.toLowerCase().includes(ql) || (r.message || '').toLowerCase().includes(ql)),
+      )
+      setItems(filtered)
+      setTotal(filtered.length)
+      setPage(1)
+      return
+    }
     loadResponses({ page: 1, invitation: inv, status, side, meal, shuttle, afterParty, q: qStr, append: false })
   }
 
@@ -182,38 +258,38 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
   }
 
   // ── 화면 ──
+  // 로딩·로그인·비밀번호·오류 화면 — 본 화면과 같은 흰 바탕 · 자간
+  const shell = { fontFamily: PRETENDARD, letterSpacing: '-0.02em' }
   if (state === 'loading') {
-    return <div style={{ fontFamily: PRETENDARD }} className="min-h-screen flex items-center justify-center bg-gray-50 text-sm text-gray-500">불러오는 중…</div>
+    return <div style={shell} className="min-h-screen flex items-center justify-center bg-white text-sm text-gray-400">불러오는 중…</div>
   }
   if (state === 'auth') {
     return (
-      <div style={{ fontFamily: PRETENDARD }} className="min-h-screen flex items-center justify-center bg-gray-50 p-6">
-        <div className="w-full max-w-sm bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center">
-          <div className="text-[11px] font-semibold tracking-[0.22em] uppercase text-slate-400">RSVP</div>
-          <h1 className="text-lg font-bold text-gray-900 mt-2">로그인이 필요합니다</h1>
-          <p className="text-sm text-gray-500 mt-1">내 청첩장들의 RSVP를 한곳에서 관리하세요.</p>
-          <Link href="/login" className="mt-5 inline-block w-full rounded-xl bg-slate-700 text-white py-2.5 text-sm font-semibold hover:bg-slate-800">로그인</Link>
+      <div style={shell} className="min-h-screen flex items-center justify-center bg-white px-5">
+        <div className="w-full max-w-sm">
+          <h1 className="text-[22px] font-bold text-gray-900">로그인이 필요합니다</h1>
+          <p className="text-sm text-gray-500 mt-1.5">내 청첩장들의 참석 현황을 한곳에서 관리하세요.</p>
+          <Link href="/login" className="mt-6 block w-full rounded-xl bg-gray-900 text-white py-3 text-center text-sm font-semibold hover:bg-black">로그인</Link>
         </div>
       </div>
     )
   }
   if (state === 'password') {
     return (
-      <div style={{ fontFamily: PRETENDARD }} className="min-h-screen flex items-center justify-center bg-gray-50 p-6">
-        <div className="w-full max-w-sm bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
-          <div className="text-[11px] font-semibold tracking-[0.22em] uppercase text-slate-400">RSVP</div>
-          <h1 className="text-lg font-bold text-gray-900 mt-2">참석 현황</h1>
-          <p className="text-sm text-gray-500 mt-1">비밀번호를 입력하면 참석 현황을 볼 수 있어요.</p>
+      <div style={shell} className="min-h-screen flex items-center justify-center bg-white px-5">
+        <div className="w-full max-w-sm">
+          <h1 className="text-[22px] font-bold text-gray-900">참석 현황</h1>
+          <p className="text-sm text-gray-500 mt-1.5">비밀번호를 입력하면 참석 현황을 볼 수 있어요.</p>
           <input
             type="password"
             value={pw}
             onChange={(e) => setPw(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && submitPassword()}
             placeholder="비밀번호"
-            className="mt-5 w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-slate-500"
+            className="mt-6 w-full rounded-xl bg-gray-100 px-3.5 py-3 text-sm placeholder:text-gray-400 focus:outline-none focus:bg-gray-50 focus:ring-1 focus:ring-gray-300"
           />
-          {pwErr && <p className="text-sm text-red-500 mt-2">{pwErr}</p>}
-          <button type="button" onClick={submitPassword} disabled={pwBusy || !pw} className="mt-4 w-full rounded-xl bg-slate-700 text-white py-2.5 text-sm font-semibold hover:bg-slate-800 disabled:opacity-50">
+          {pwErr && <p className="text-[13px] text-red-500 mt-2">{pwErr}</p>}
+          <button type="button" onClick={submitPassword} disabled={pwBusy || !pw} className="mt-3 w-full rounded-xl bg-gray-900 text-white py-3 text-sm font-semibold hover:bg-black disabled:opacity-40">
             {pwBusy ? '확인 중…' : '입장'}
           </button>
         </div>
@@ -221,7 +297,7 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
     )
   }
   if (state === 'error' || !overview) {
-    return <div style={{ fontFamily: PRETENDARD }} className="min-h-screen flex items-center justify-center bg-gray-50 text-sm text-gray-500">불러오지 못했습니다.</div>
+    return <div style={shell} className="min-h-screen flex items-center justify-center bg-white text-sm text-gray-400">불러오지 못했습니다.</div>
   }
 
   const t = overview.totals
@@ -238,54 +314,63 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
   const hasSub = hasSide || t.mealYes + t.mealNo > 0 || t.shuttleYes + t.shuttleNo > 0 || t.afterYes + t.afterNo > 0
 
   return (
-    <div style={{ fontFamily: PRETENDARD }} className="min-h-screen bg-gray-50 pb-16">
-      <div className="max-w-md mx-auto px-4 pt-6">
+    <div style={{ fontFamily: PRETENDARD, letterSpacing: '-0.02em' }} className="min-h-screen bg-white pb-16">
+      <div className="max-w-md mx-auto px-5 pt-8">
         {/* 헤더 */}
-        <div className="text-[11px] font-semibold tracking-[0.22em] uppercase text-slate-400">RSVP</div>
-        <div className="flex items-end justify-between mt-1.5">
-          <h1 className="text-2xl font-medium text-gray-900" style={{ fontFamily: 'Isamanru, sans-serif' }}>참석 현황</h1>
-          {!isShared && <ShareButton />}
+        <div className="flex items-end justify-between">
+          <h1 className="text-[22px] font-bold text-gray-900 tracking-tight">참석 현황</h1>
+          {!isShared && !isDemo && <ShareButton />}
         </div>
-        <p className="text-xs text-gray-500 mt-2">청첩장 {t.invitations}개 · 응답 {t.total}건</p>
+        <p className="text-[13px] text-gray-400 mt-1.5 tabular-nums">{weddingLine(overview.invitations) ?? `청첩장 ${t.invitations}개`}</p>
 
         {/* 요약 (간결) */}
-        <div className="mt-5 bg-white rounded-2xl border border-gray-100 p-5">
+        <div className="mt-6 border-y border-gray-200 py-5">
           <div className="flex items-baseline justify-between">
             <span className="text-xs text-gray-500 font-medium">예상 참석 인원</span>
-            {!isShared && total > 0 && (
+            {!isShared && !isDemo && total > 0 && (
               <a href="/api/rsvp/export?scope=all" className="text-[13px] font-semibold text-gray-500 underline underline-offset-2 decoration-gray-300">CSV 내보내기</a>
             )}
           </div>
-          <div className="text-[44px] leading-none font-bold text-gray-900 tabular-nums mt-1.5 tracking-tight">
+          <div className="text-[44px] leading-none font-bold text-gray-900 tabular-nums mt-2" style={{ letterSpacing: '-0.04em' }}>
             {t.guests}
-            <span className="text-base font-medium text-gray-500 ml-1">명</span>
+            <span className="text-base font-medium text-gray-500 ml-1" style={{ letterSpacing: '-0.02em' }}>명</span>
           </div>
-          <div className="text-xs text-gray-400 mt-2">전체 응답 {t.total}건</div>
 
-          {/* 참석 / 미정 / 불참 */}
-          <div className="flex mt-4 pt-4 border-t border-gray-100">
-            {([
-              ['참석', t.attending, 'text-gray-900'],
-              ['미정', t.pending, 'text-gray-900'],
-              ['불참', t.notAttending, 'text-gray-400'],
-            ] as const).map(([label, n, cls], i) => (
-              <div key={label} className={`flex-1 text-center ${i > 0 ? 'border-l border-gray-100' : ''}`}>
-                <div className={`text-2xl font-bold tabular-nums ${cls}`}>{n}</div>
-                <div className="text-xs text-gray-500 mt-1">{label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
+          {/* 참석 / 미정 / 불참 — 응답 비율 막대 */}
+          {(() => {
+            const parts = [
+              { label: '참석', n: t.attending, color: '#111827' },
+              { label: '미정', n: t.pending, color: '#9CA3AF' },
+              { label: '불참', n: t.notAttending, color: '#E5E7EB' },
+            ]
+            return (
+              <>
+                <div className="flex h-1.5 mt-5 rounded-full overflow-hidden bg-gray-100 gap-[2px]">
+                  {t.total > 0 && parts.filter((p) => p.n > 0).map((p) => (
+                    <div key={p.label} style={{ flexGrow: p.n, background: p.color }} />
+                  ))}
+                </div>
+                <div className="flex gap-4 mt-2.5 text-[13px] text-gray-500">
+                  {parts.map((p) => (
+                    <span key={p.label} className="flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-[2px]" style={{ background: p.color }} />
+                      {p.label} <b className="font-bold text-gray-900 tabular-nums">{p.n}</b>
+                    </span>
+                  ))}
+                </div>
+              </>
+            )
+          })()}
 
-        {/* 세부 통계 (보조) — 신랑측·신부측은 색 구분 */}
+        {/* 세부 통계 (보조) — 신랑측·신부측은 색 구분. 요약 칸 맨 아래 줄 */}
         {hasSub && (
-          <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-3 px-1 text-[13px] text-gray-500">
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-4 pt-4 border-t border-gray-100 text-[13px] text-gray-500">
             {hasSide && (
               <>
-                <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" />신랑측 <b className="font-bold text-gray-900 tabular-nums">{t.groomSide}</b></span>
+                <span className="flex items-center gap-1.5"><Heart color={SIDE_COLOR.groom} size={10} />신랑측 <b className="font-bold text-gray-900 tabular-nums">{t.groomSide}</b></span>
                 {gF > 0 && <span>· 아버지 <b className="font-bold text-gray-900 tabular-nums">{gF}</b></span>}
                 {gM > 0 && <span>· 어머니 <b className="font-bold text-gray-900 tabular-nums">{gM}</b></span>}
-                <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-400" />신부측 <b className="font-bold text-gray-900 tabular-nums">{t.brideSide}</b></span>
+                <span className="flex items-center gap-1.5"><Heart color={SIDE_COLOR.bride} size={10} />신부측 <b className="font-bold text-gray-900 tabular-nums">{t.brideSide}</b></span>
                 {bF > 0 && <span>· 아버지 <b className="font-bold text-gray-900 tabular-nums">{bF}</b></span>}
                 {bM > 0 && <span>· 어머니 <b className="font-bold text-gray-900 tabular-nums">{bM}</b></span>}
               </>
@@ -295,10 +380,11 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
             {t.afterYes + t.afterNo > 0 && <span>애프터 <b className="font-bold text-gray-900 tabular-nums">{t.afterYes}</b></span>}
           </div>
         )}
+        </div>
 
         {/* 청첩장 필터 (언더라인 탭) */}
         {overview.invitations.length > 1 && (
-          <div className="flex mt-6 border-b border-gray-100 overflow-x-auto -mx-4 px-4">
+          <div className="flex mt-6 border-b border-gray-100 overflow-x-auto -mx-5 px-5">
             <Tab on={invFilter === 'all'} onClick={() => reload({ inv: 'all' })}>전체</Tab>
             {overview.invitations.map((inv) => (
               <Tab key={inv.id} on={invFilter === inv.id} onClick={() => reload({ inv: inv.id })}>
@@ -309,39 +395,63 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
         )}
 
         {/* 참석여부 (세그먼트) */}
-        <div className="mt-4">
+        <div className="mt-6">
           <Segment
             options={[['all', '전체'], ['attending', '참석'], ['pending', '미정'], ['not_attending', '불참']]}
             value={statusFilter}
             onChange={(v) => reload({ status: v })}
+            full
           />
         </div>
-        {/* 신랑/신부측 + 부모님 세부 (측 데이터 있을 때만) — 세부 옵션은 가로 스크롤 */}
+        {/* 신랑/신부측 + 부모님 세부 (측 데이터 있을 때만) — 세부 옵션이 붙어 길어지면 가로 스크롤 */}
         {hasSide && (
-          <div className="mt-2 overflow-x-auto -mx-4 px-4">
+          <div className="mt-2 overflow-x-auto -mx-5 px-5">
             <Segment
               options={sideOptions}
               value={sideFilter}
               onChange={(v) => reload({ side: v })}
+              full={sideOptions.length <= 4}
             />
           </div>
         )}
 
-        {/* RSVP 옵션 필터 (식사·셔틀·애프터) — 접이식, 데이터 있을 때만 */}
-        {(t.mealYes + t.mealNo > 0 || t.shuttleYes + t.shuttleNo > 0 || t.afterYes + t.afterNo > 0) && (() => {
+        {/* 검색 + RSVP 옵션 필터 버튼(식사·셔틀·애프터 — 데이터 있을 때만) 한 줄 */}
+        {(() => {
+          const hasOpt = t.mealYes + t.mealNo > 0 || t.shuttleYes + t.shuttleNo > 0 || t.afterYes + t.afterNo > 0
           const optActive = [mealFilter, shuttleFilter, afterFilter].filter((v) => v !== 'all').length
           return (
-            <div className="mt-2">
-              <button
-                type="button"
-                onClick={() => setOptOpen((o) => !o)}
-                className="flex items-center gap-1.5 text-[13px] font-semibold text-gray-500 py-1 hover:text-gray-700"
-              >
-                옵션 필터
-                {optActive > 0 && <span className="text-[11px] font-bold text-slate-700 bg-slate-100 rounded-full px-1.5 tabular-nums">{optActive}</span>}
-                <svg className={`transition-transform ${optOpen ? 'rotate-180' : ''}`} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
-              </button>
-              {optOpen && (
+            <>
+              <div className="flex gap-2 mt-3">
+                <div className="relative flex-1 min-w-0">
+                  <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="M21 21l-4-4" />
+                  </svg>
+                  <input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && reload({ q: search })}
+                    onBlur={() => reload({ q: search })}
+                    placeholder="이름 · 메시지 검색"
+                    className="w-full rounded-xl bg-gray-100 pl-9 pr-3.5 py-2.5 text-sm placeholder:text-gray-400 focus:outline-none focus:bg-gray-50 focus:ring-1 focus:ring-gray-300"
+                  />
+                </div>
+                {hasOpt && (
+                  <button
+                    type="button"
+                    onClick={() => setOptOpen((o) => !o)}
+                    aria-expanded={optOpen}
+                    className={`relative shrink-0 px-3 rounded-xl flex items-center gap-1 text-[13px] font-semibold whitespace-nowrap transition-colors ${optOpen ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600 hover:text-gray-900'}`}
+                  >
+                    옵션 필터
+                    <svg className={`transition-transform ${optOpen ? 'rotate-180' : ''}`} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+                    {optActive > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-gray-900 text-white text-[10px] font-bold leading-4 text-center tabular-nums ring-2 ring-white">{optActive}</span>
+                    )}
+                  </button>
+                )}
+              </div>
+              {hasOpt && optOpen && (
                 <div className="mt-2 flex flex-col gap-2.5 rounded-xl bg-gray-50 p-3">
                   {t.mealYes + t.mealNo > 0 && (
                     <div className="flex items-center justify-between gap-3">
@@ -363,65 +473,52 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
                   )}
                 </div>
               )}
-            </div>
+            </>
           )
         })()}
 
-        {/* 검색 */}
-        <div className="relative mt-3">
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <circle cx="11" cy="11" r="7" />
-            <path d="M21 21l-4-4" />
-          </svg>
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && reload({ q: search })}
-            onBlur={() => reload({ q: search })}
-            placeholder="이름 · 메시지 검색"
-            className="w-full rounded-xl border border-gray-200 bg-white pl-9 pr-3.5 py-2.5 text-sm focus:outline-none focus:border-slate-500"
-          />
+        {/* 목록 제목 */}
+        <div className="flex items-baseline gap-1.5 mt-8 pb-1 border-b border-gray-900">
+          <span className="text-[13px] font-semibold text-gray-900">응답</span>
+          <span className="text-[13px] font-semibold text-gray-400 tabular-nums">{total}</span>
         </div>
 
         {/* 응답 원장(ledger) */}
-        <div className="mt-3">
+        <div>
           {items.length === 0 && !listLoading && <p className="text-center text-sm text-gray-400 py-10">응답이 없습니다.</p>}
           {items.map((r) => {
             const sd = sideLabel(r.side, r.sideDetail)
-            const hasTags = sd || r.meal === 'yes' || r.shuttle === 'yes' || r.afterParty === 'yes'
+            // 신랑측 · 식사 · 셔틀 — 태그 대신 한 줄 회색 글자
+            const meta = [sd, r.meal === 'yes' && '식사', r.shuttle === 'yes' && '셔틀', r.afterParty === 'yes' && '애프터'].filter(Boolean).join(' · ')
+            const dim = r.attendance === 'not_attending'
             return (
-              <div key={r.id} className="grid grid-cols-[8px_1fr_auto] gap-x-3 py-4 border-b border-gray-100">
-                <span className={`w-2 h-2 rounded-full mt-1.5 ${r.side === 'bride' ? 'bg-rose-400' : r.side === 'groom' ? 'bg-blue-500' : 'bg-gray-300'}`} />
+              <div key={r.id} className={`grid grid-cols-[1fr_auto] gap-x-3 py-[18px] border-b border-gray-100 ${dim ? 'opacity-50' : ''}`}>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[15px] font-semibold text-gray-900">{r.guestName}</span>
-                    {r.attendance === 'attending' ? (
-                      r.guestCount > 0 && <span className="text-xs font-semibold text-slate-700 bg-slate-100 rounded px-1.5 py-0.5 tabular-nums">{r.guestCount}명</span>
-                    ) : (
-                      <span className={`text-[11px] font-semibold rounded-full px-2 py-0.5 ${ATTEND[r.attendance].soft}`}>{ATTEND[r.attendance].label}</span>
+                  <div className="flex items-center gap-2 flex-wrap leading-[22px]">
+                    {/* 측 구분 하트 — 여백 안, 이름 바로 앞 */}
+                    <span className="flex items-center gap-1.5">
+                      <Heart color={r.side ? SIDE_COLOR[r.side] : '#D1D5DB'} size={10} />
+                      <span className="text-[15px] font-semibold text-gray-900">{r.guestName}</span>
+                    </span>
+                    {r.attendance !== 'attending' && (
+                      <span className={`text-[12px] font-medium ${r.attendance === 'pending' ? 'text-[#7A5A44]' : 'text-gray-400'}`}>{ATTEND[r.attendance].label}</span>
                     )}
                   </div>
-                  {r.guestPhone && <div className="text-xs text-gray-400 mt-1 tabular-nums">{r.guestPhone}</div>}
-                  {r.message && <div className="text-[13px] text-gray-600 mt-2 whitespace-pre-wrap leading-relaxed">{r.message}</div>}
-                  {hasTags && (
-                    <div className="flex flex-wrap gap-1.5 mt-2.5">
-                      {sd && (
-                        <span className={`inline-flex items-center gap-1 text-[11px] font-semibold rounded px-1.5 py-0.5 border ${r.side === 'bride' ? 'text-rose-600 border-rose-200' : 'text-blue-700 border-blue-200'}`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${r.side === 'bride' ? 'bg-rose-400' : 'bg-blue-500'}`} />
-                          {sd}
-                        </span>
-                      )}
-                      {r.meal === 'yes' && <span className="text-[11px] font-semibold text-gray-500 border border-gray-200 rounded px-1.5 py-0.5">식사</span>}
-                      {r.shuttle === 'yes' && <span className="text-[11px] font-semibold text-gray-500 border border-gray-200 rounded px-1.5 py-0.5">셔틀</span>}
-                      {r.afterParty === 'yes' && <span className="text-[11px] font-semibold text-gray-500 border border-gray-200 rounded px-1.5 py-0.5">애프터</span>}
-                    </div>
-                  )}
-                </div>
-                <div className="text-right">
-                  <div className="text-[11px] text-gray-400 tabular-nums whitespace-nowrap">{fmtDateTime(r.createdAt)}</div>
-                  <div className="text-[11px] text-gray-400 mt-2 truncate max-w-[110px] ml-auto">
-                    from <b className="font-semibold text-gray-500">{r.invitationName}</b>
+                  {/* 연락처 · 날짜 · (여러 청첩장일 때) 청첩장 이름 — 한 줄 */}
+                  <div className="text-[12px] text-gray-400 tabular-nums leading-[18px] truncate">
+                    {[r.guestPhone, fmtDateTime(r.createdAt).slice(5), overview.invitations.length > 1 ? r.invitationName : null].filter(Boolean).join(' · ')}
                   </div>
+                  {r.message && <div className="text-[13.5px] text-gray-700 mt-2 whitespace-pre-wrap leading-[1.55]">{r.message}</div>}
+                  {meta && <div className="text-[12px] text-gray-400 mt-2 leading-[18px]">{meta}</div>}
+                </div>
+                {/* 인원 — 이름 줄 높이에 맞춤 */}
+                <div className="text-right leading-[22px]">
+                  {r.attendance === 'attending' && r.guestCount > 0 && (
+                    <span className="text-[16px] font-bold text-gray-900 tabular-nums">
+                      {r.guestCount}
+                      <span className="text-[12px] font-medium text-gray-400 ml-0.5">명</span>
+                    </span>
+                  )}
                 </div>
               </div>
             )
@@ -444,13 +541,22 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
   )
 }
 
+/** 신랑측·신부측 구분 하트 */
+function Heart({ color, size, className = '' }: { color: string; size: number; className?: string }) {
+  return (
+    <svg className={`shrink-0 ${className}`} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path fill={color} d="M12 21.6l-1.4-1.3C5.4 15.6 2 12.5 2 8.6 2 5.5 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.5 22 8.6c0 3.9-3.4 7-8.6 11.7L12 21.6z" />
+    </svg>
+  )
+}
+
 /** 언더라인 탭 — 청첩장 유형 필터 */
 function Tab({ children, on, onClick }: { children: React.ReactNode; on: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`shrink-0 text-[13.5px] font-semibold whitespace-nowrap px-1 py-2.5 mr-5 border-b-2 -mb-px transition-colors ${on ? 'text-gray-900 border-slate-600' : 'text-gray-400 border-transparent hover:text-gray-600'}`}
+      className={`shrink-0 text-[13.5px] font-semibold whitespace-nowrap px-1 py-2.5 mr-5 border-b-2 -mb-px transition-colors ${on ? 'text-gray-900 border-gray-900' : 'text-gray-400 border-transparent hover:text-gray-600'}`}
     >
       {children}
     </button>
@@ -458,15 +564,15 @@ function Tab({ children, on, onClick }: { children: React.ReactNode; on: boolean
 }
 
 /** 세그먼트 컨트롤 — 참석여부 / 신랑·신부측 필터 */
-function Segment({ options, value, onChange }: { options: readonly (readonly [string, string])[]; value: string; onChange: (v: string) => void }) {
+function Segment({ options, value, onChange, full = false }: { options: readonly (readonly [string, string])[]; value: string; onChange: (v: string) => void; full?: boolean }) {
   return (
-    <div className="inline-flex bg-gray-100 rounded-xl p-0.5 gap-0.5">
+    <div className={`${full ? 'flex w-full' : 'inline-flex'} bg-gray-100 rounded-xl p-0.5 gap-0.5`}>
       {options.map(([v, label]) => (
         <button
           key={v}
           type="button"
           onClick={() => onChange(v)}
-          className={`text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-colors ${value === v ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+          className={`${full ? 'flex-1' : ''} whitespace-nowrap text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-colors ${value === v ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
         >
           {label}
         </button>
@@ -521,51 +627,55 @@ function ShareButton() {
 
   return (
     <>
-      <button type="button" onClick={openModal} className="inline-flex items-center gap-1.5 text-[13px] font-semibold rounded-full border border-gray-300 bg-white px-3.5 py-1.5 text-gray-700 hover:border-gray-400">
+      <button type="button" onClick={openModal} className="inline-flex items-center gap-1.5 text-[13px] font-semibold rounded-full bg-gray-100 px-3.5 py-1.5 text-gray-700 hover:bg-gray-200">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" /></svg>
         공유
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-4" onClick={() => setOpen(false)}>
           <div className="w-full max-w-sm bg-white rounded-2xl p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-gray-900">RSVP 공유</h2>
-              <button type="button" onClick={() => setOpen(false)} className="text-gray-400 text-xl leading-none">✕</button>
+              <h2 className="text-[17px] font-bold text-gray-900">참석 현황 공유</h2>
+              <button type="button" onClick={() => setOpen(false)} aria-label="닫기" className="w-8 h-8 -mr-2 flex items-center justify-center text-gray-400 hover:text-gray-700">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
             </div>
-            <p className="text-xs text-gray-500 mt-1">이 링크로 다른 사람도 참석 현황을 볼 수 있어요.</p>
+            <p className="text-[13px] text-gray-500 mt-1">이 링크로 다른 사람도 참석 현황을 볼 수 있어요.</p>
 
             {!slug ? (
-              <button type="button" onClick={() => patch({ enable: true }, '링크를 만들었어요')} disabled={busy} className="mt-4 w-full rounded-lg bg-slate-700 text-white py-2.5 text-sm font-semibold disabled:opacity-50">
+              <button type="button" onClick={() => patch({ enable: true }, '링크를 만들었어요')} disabled={busy} className="mt-5 w-full rounded-xl bg-gray-900 text-white py-3 text-sm font-semibold hover:bg-black disabled:opacity-40">
                 공유 링크 만들기
               </button>
             ) : (
               <>
-                <div className="mt-4">
-                  <label className="text-xs font-medium text-gray-600">공유 링크</label>
-                  <div className="flex gap-2 mt-1">
-                    <input readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} className="flex-1 min-w-0 rounded-lg border border-gray-200 px-3 py-2 text-xs text-gray-600" />
-                    <button type="button" onClick={() => { navigator.clipboard.writeText(shareUrl); setCopied(true); setTimeout(() => setCopied(false), 1500) }} className="text-xs rounded-lg border border-gray-300 px-3 py-2 shrink-0">
+                <div className="mt-5">
+                  <label className="text-[13px] font-semibold text-gray-900">공유 링크</label>
+                  <div className="flex gap-2 mt-1.5">
+                    <input readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} className="flex-1 min-w-0 rounded-xl bg-gray-100 px-3.5 py-2.5 text-[13px] text-gray-600 focus:outline-none" />
+                    <button type="button" onClick={() => { navigator.clipboard.writeText(shareUrl); setCopied(true); setTimeout(() => setCopied(false), 1500) }} className="text-[13px] font-semibold rounded-xl bg-gray-900 text-white px-4 shrink-0 hover:bg-black">
                       {copied ? '복사됨' : '복사'}
                     </button>
                   </div>
                 </div>
-                <div className="mt-4">
-                  <label className="text-xs font-medium text-gray-600">비밀번호 {hasPassword ? '(설정됨)' : '(없음 · 링크만 알면 열람)'}</label>
-                  <div className="flex gap-2 mt-1">
-                    <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder={hasPassword ? '새 비밀번호(변경 시)' : '비밀번호(4자 이상)'} className="flex-1 min-w-0 rounded-lg border border-gray-200 px-3 py-2 text-sm" />
-                    <button type="button" onClick={() => patch({ password: pw }, hasPassword ? '변경했어요' : '설정했어요')} disabled={busy || pw.length < 4} className="text-sm rounded-lg bg-slate-700 text-white px-3 py-2 shrink-0 disabled:opacity-40">
+                <div className="mt-5">
+                  <label className="text-[13px] font-semibold text-gray-900">
+                    비밀번호 <span className="font-normal text-gray-400">{hasPassword ? '설정됨' : '없음 · 링크만 알면 열람'}</span>
+                  </label>
+                  <div className="flex gap-2 mt-1.5">
+                    <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder={hasPassword ? '새 비밀번호(변경 시)' : '비밀번호(4자 이상)'} className="flex-1 min-w-0 rounded-xl bg-gray-100 px-3.5 py-2.5 text-sm placeholder:text-gray-400 focus:outline-none focus:bg-gray-50 focus:ring-1 focus:ring-gray-300" />
+                    <button type="button" onClick={() => patch({ password: pw }, hasPassword ? '변경했어요' : '설정했어요')} disabled={busy || pw.length < 4} className="text-[13px] font-semibold rounded-xl bg-gray-900 text-white px-4 shrink-0 hover:bg-black disabled:opacity-40">
                       {hasPassword ? '변경' : '설정'}
                     </button>
                   </div>
                   {hasPassword && (
-                    <button type="button" onClick={() => patch({ removePassword: true }, '비밀번호를 해제했어요')} disabled={busy} className="text-xs text-gray-500 underline mt-2">
+                    <button type="button" onClick={() => patch({ removePassword: true }, '비밀번호를 해제했어요')} disabled={busy} className="text-[13px] text-gray-400 underline underline-offset-2 decoration-gray-300 mt-2.5 hover:text-gray-600">
                       비밀번호 해제
                     </button>
                   )}
                 </div>
               </>
             )}
-            {msg && <p className="text-xs text-emerald-600 mt-3">{msg}</p>}
+            {msg && <p className="text-[13px] text-gray-600 mt-3">{msg}</p>}
           </div>
         </div>
       )}

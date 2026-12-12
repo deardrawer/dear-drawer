@@ -2226,7 +2226,8 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
       return (
         <div onClick={onOpen} style={{ ...base, borderRadius: 22, padding: '12px 14px', display: 'flex', flexDirection: 'column', color: ink,
           background: onDark ? 'rgba(255,255,255,0.14)' : mode === 'photo' ? 'rgba(246,246,246,0.86)' : 'rgba(255,255,255,0.92)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', boxShadow: mode === 'light' ? '0 4px 18px rgba(0,0,0,0.06)' : undefined }}>
-          <span style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+          {/* 프로필은 항상 맨 위 — 문구가 여러 줄이어도 아이디 줄에 맞춤. 파란 점만 세로 가운데 */}
+          <span style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
             <span style={{ width: 48, height: 48, borderRadius: '50%', padding: 2, flexShrink: 0, background: 'linear-gradient(45deg, #FEDA75, #FA7E1E 30%, #D62976 60%, #962FBF 85%, #4F5BD5)' }}>
               <span style={{ display: 'block', width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', boxShadow: `0 0 0 2px ${onDark ? '#2A2A2A' : '#FFFFFF'}`, background: '#DDDDDD' }}>
                 {thumbSrc && <Photo src={thumbSrc} crop={data.phone.lockNoticePhoto ? thumbCrop : undefined} mono={!!data.phone.photoMono} />}
@@ -2239,7 +2240,7 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
               </span>
               <span style={{ fontSize: 14, lineHeight: 1.4, whiteSpace: 'pre-line', wordBreak: 'keep-all' }}>{data.phone.lockNotice}</span>
             </span>
-            <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#3797F0', flexShrink: 0 }} />
+            <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#3797F0', flexShrink: 0, alignSelf: 'center' }} />
           </span>
           {venueBox(sub, line, data.phone.accent, '#FFFFFF')}
         </div>
@@ -2249,7 +2250,8 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
       const bubble = mode === 'photo' ? 'rgba(255,255,255,0.92)' : onDark ? 'rgba(255,255,255,0.16)' : '#ECECEE'
       const nameInk = mode === 'photo' ? 'rgba(255,255,255,0.92)' : sub
       return (
-        <div onClick={onOpen} style={{ ...base, display: 'flex', gap: 10, alignItems: 'flex-end' }}>
+        <div onClick={onOpen} style={{ ...base, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+          {/* 프로필은 항상 맨 위 (이름 줄 옆) */}
           {thumbEl(38, '50%')}
           <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, flex: 1 }}>
             <span style={{ fontSize: 12, fontWeight: 600, color: nameInk, marginLeft: 12, textShadow: mode === 'photo' ? '0 1px 8px rgba(0,0,0,0.3)' : undefined }}>{names}</span>

@@ -214,7 +214,7 @@ export default function FeedStep1BasicInfo({
           <div className="space-y-3">
             {/* 현재 선택된 음악 미니 플레이어 (Instagram story music sticker style) */}
             {data.bgm?.url && (
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-gray-900 to-gray-800 p-3">
+              <div className="relative overflow-hidden rounded-2xl border border-gray-200 bg-gray-50 p-3">
                 <div className="flex items-center gap-3">
                   {/* Album art */}
                   <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${
@@ -225,7 +225,7 @@ export default function FeedStep1BasicInfo({
                     <Music className="w-4 h-4 text-white/80" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-white truncate">
+                    <p className="text-xs font-semibold text-gray-900 truncate">
                       {bgmPresets.find(p => p.url === data.bgm?.url)?.name || '커스텀 음악'}
                     </p>
                     <p className="text-[10px] text-gray-400 truncate">
@@ -236,23 +236,25 @@ export default function FeedStep1BasicInfo({
                   <button
                     type="button"
                     onClick={() => toggleBgmPreview(data.bgm!.url!)}
-                    className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0"
+                    className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                      playingBgm === data.bgm.url ? 'bg-[var(--ed-accent,#7A5A44)]' : 'bg-white border border-gray-200'
+                    }`}
                   >
                     {playingBgm === data.bgm.url ? (
                       <EqualzerBars />
                     ) : (
-                      <Volume2 className="w-3.5 h-3.5 text-white" />
+                      <Volume2 className="w-3.5 h-3.5 text-gray-500" />
                     )}
                   </button>
                 </div>
                 {/* Waveform decoration */}
-                <div className="flex items-end gap-[1px] mt-2 h-4 opacity-30">
-                  {Array.from({ length: 40 }).map((_, i) => (
+                <div className="flex items-end gap-[2px] mt-2 h-4">
+                  {Array.from({ length: 48 }).map((_, i) => (
                     <div
                       key={i}
-                      className="flex-1 bg-white rounded-full"
+                      className="flex-1 bg-gray-300 rounded-[1px]"
                       style={{
-                        height: `${20 + Math.sin(i * 0.7) * 60 + Math.random() * 20}%`,
+                        height: `${30 + Math.abs(Math.sin(i * 0.55)) * 50 + Math.abs(Math.sin(i * 1.7)) * 20}%`,
                       }}
                     />
                   ))}

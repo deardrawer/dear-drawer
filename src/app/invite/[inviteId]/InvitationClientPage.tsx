@@ -37,6 +37,11 @@ const frameStyles = `
         inset 0 0 0 2px rgba(255,255,255,0.1);
     }
 
+    /* 상단 고정 결제 배너가 있을 때 폰 프레임이 가려지지 않게 */
+    .payment-notice-banner + .mobile-frame {
+      margin-top: 36px;
+    }
+
     .mobile-frame::before {
       content: '';
       position: absolute;
@@ -243,14 +248,18 @@ export default function InvitationClientPage({ initialInvitation, initialGuestIn
         {/* 결제 안내 배너 - 핸드폰 프레임 밖 상단 */}
         {!isPaid && !isPreview && (
           <div
+            className="payment-notice-banner"
             style={{
-              width: '100%',
-              maxWidth: '390px',
-              marginBottom: '16px',
-              padding: '12px 16px',
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              zIndex: 10000,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '10px 16px',
               backgroundColor: 'rgba(0, 0, 0, 0.9)',
-              borderRadius: '12px',
-              textAlign: 'center',
             }}
           >
             <span

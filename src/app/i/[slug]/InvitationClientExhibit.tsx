@@ -175,10 +175,11 @@ function useSwipeCarousel(count: number) {
 // Global Styles — Instagram Theme
 // ============================================================
 const globalStyles = `
+  /* @import는 스타일 맨 위에 있어야 적용됨 (다른 규칙 뒤에 오면 브라우저가 무시 → 로고가 기본 글꼴로 나옴) */
+  @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;500;600&display=swap');
+
   /* 핀치 줌 비활성화(페이지) — 스크롤·가로 스와이프는 허용 */
   html, body { touch-action: pan-x pan-y; -webkit-touch-callout: none; }
-
-  @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;500;600&display=swap');
 
   /* Story progress bar animation */
   @keyframes storyProgress {
@@ -834,17 +835,28 @@ function StoryHighlights({
   onHighlightClick: (index: number) => void
 }) {
   if (rooms.length === 0) return null
+  // 포토룸 4개 이상이면 All 생략 — 룸 4개가 한 줄에 다 보이게 (All은 목록 필터 초기화용이라 룸을 눌러도 목록은 그대로)
+  const showAll = rooms.length < 4
+  // 동그라미가 딱 4개(All+룸3 또는 룸4)면 양 끝까지 꽉 채움 — 첫·마지막 동그라미가 위 버튼 줄 양 끝(16px)에 맞음
+  const fillRow = rooms.length + (showAll ? 1 : 0) === 4
+  // 꽉 채움: 4칸 균등 + 간격 10px → 동그라미가 화면 폭에 맞춰 커짐 (390px 폰 기준 약 82px, 최대 88px)
+  // 그 외: 칸 76px(동그라미 68) · 간격 8px, 넘치면 가로 스크롤
+  const itemCls = fillRow ? 'flex flex-col items-center gap-1 min-w-0' : 'flex flex-col items-center gap-1 flex-shrink-0 w-[76px]'
+  // 정사각 비율은 안쪽 칸에 (세로 flex 안의 바깥 칸에 주면 사진 높이에 밀려 타원이 됨)
+  const ringCls = fillRow ? 'w-full max-w-[88px]' : ''
+  const innerCls = fillRow ? 'w-full aspect-square' : 'w-[64px] h-[64px]'
 
   return (
     <div className="py-3 border-b" style={{ borderColor: '#DBDBDB', background: '#FFFFFF' }}>
-      <div className="flex gap-4 px-4 overflow-x-auto ig-scroll">
+      <div className={fillRow ? 'grid grid-cols-4 gap-2.5 px-4' : 'flex gap-2 px-3 overflow-x-auto ig-scroll'}>
         {/* All highlight */}
+        {showAll && (
         <button
-          className="flex flex-col items-center gap-1 flex-shrink-0"
+          className={itemCls}
           onClick={() => onHighlightClick(-1)}
         >
-          <div style={{ padding: 2, borderRadius: '50%', background: activeRoom === -1 ? 'conic-gradient(from 0deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888, #833ab4, #5851db, #405de6, #f09433)' : '#DBDBDB' }}>
-            <div className="w-[64px] h-[64px] rounded-full overflow-hidden bg-white p-[2px] flex items-center justify-center">
+          <div className={ringCls} style={{ padding: 2, borderRadius: '50%', background: activeRoom === -1 ? 'conic-gradient(from 0deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888, #833ab4, #5851db, #405de6, #f09433)' : '#DBDBDB' }}>
+            <div className={`${innerCls} rounded-full overflow-hidden bg-white p-[2px] flex items-center justify-center`}>
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={activeRoom === -1 ? '#262626' : '#6E6E6E'} strokeWidth="1.5">
                 <rect x="1" y="1" width="6.5" height="6.5" rx="0.5" />
                 <rect x="8.75" y="1" width="6.5" height="6.5" rx="0.5" />
@@ -858,10 +870,11 @@ function StoryHighlights({
               </svg>
             </div>
           </div>
-          <span className="text-[11px]" style={{ color: activeRoom === -1 ? '#262626' : '#6E6E6E', fontWeight: activeRoom === -1 ? 600 : 400 }}>
+          <span className="text-[11px] max-w-full truncate" style={{ color: activeRoom === -1 ? '#262626' : '#6E6E6E', fontWeight: activeRoom === -1 ? 600 : 400 }}>
             All
           </span>
         </button>
+        )}
 
         {rooms.map((room, i) => {
           const firstImage = extractImageUrl(room.images[0])
@@ -869,11 +882,11 @@ function StoryHighlights({
           return (
             <button
               key={i}
-              className="flex flex-col items-center gap-1 flex-shrink-0"
+              className={itemCls}
               onClick={() => onHighlightClick(i)}
             >
-              <div style={{ padding: 2, borderRadius: '50%', background: isActive ? 'conic-gradient(from 0deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888, #833ab4, #5851db, #405de6, #f09433)' : '#DBDBDB' }}>
-                <div className="w-[64px] h-[64px] rounded-full overflow-hidden bg-white p-[2px]">
+              <div className={ringCls} style={{ padding: 2, borderRadius: '50%', background: isActive ? 'conic-gradient(from 0deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888, #833ab4, #5851db, #405de6, #f09433)' : '#DBDBDB' }}>
+                <div className={`${innerCls} rounded-full overflow-hidden bg-white p-[2px]`}>
                   <img
                     src={firstImage || '/sample/cover.png'}
                     alt={room.title}
@@ -883,7 +896,7 @@ function StoryHighlights({
                   />
                 </div>
               </div>
-              <span className="text-[11px] max-w-[64px] truncate" style={{ color: isActive ? '#262626' : '#6E6E6E', fontWeight: isActive ? 600 : 400 }}>
+              <span className="text-[11px] max-w-full truncate" style={{ color: isActive ? '#262626' : '#6E6E6E', fontWeight: isActive ? 600 : 400 }}>
                 {room.title}
               </span>
             </button>
@@ -1528,10 +1541,11 @@ function InstagramPost({
           </svg>
         </div>
 
+        {/* 하트나 숫자를 누르면 +1 (저장 안 함 — 새로고침하면 원래 숫자) */}
         {likes !== undefined && (
-          <p className="text-[13px] font-semibold mb-1" style={{ color: '#262626' }}>
-            좋아요 {likes.toLocaleString()}개
-          </p>
+          <button type="button" onClick={() => setLiked(!liked)} className="block text-[13px] font-semibold mb-1 tabular-nums" style={{ color: '#262626' }}>
+            좋아요 {(likes + (liked ? 1 : 0)).toLocaleString()}개
+          </button>
         )}
 
         {caption}

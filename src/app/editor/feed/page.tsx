@@ -27,6 +27,9 @@ export interface FeedInvitationData {
   // Display ID (e.g. "mj♥sy")
   displayId: string
 
+  /** 프로필 아이디 아래 첫 줄 (비우면 '결혼합니다 💍') */
+  profileHeadline?: string
+
   // Gallery preview count in All mode (3 or 6)
   galleryPreviewCount: 3 | 6
 

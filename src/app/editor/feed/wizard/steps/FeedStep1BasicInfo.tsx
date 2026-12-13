@@ -142,6 +142,20 @@ export default function FeedStep1BasicInfo({
         <p className="text-xs text-gray-400 mt-1">특수문자, 이모지 사용 가능</p>
       </div>
 
+      {/* 프로필 첫 줄 — 아이디 아래 굵은 한 줄 (비우면 '결혼합니다 💍') */}
+      <div className={sectionClass}>
+        <h3 className="text-sm font-semibold text-gray-900 mb-2">
+          프로필 첫 줄
+        </h3>
+        <input
+          className={inputClass}
+          value={data.profileHeadline || ''}
+          maxLength={30}
+          onChange={(e) => updateData({ profileHeadline: e.target.value })}
+          placeholder="결혼합니다 💍"
+        />
+      </div>
+
       {/* 폰트 스타일 */}
       <div className={sectionClass}>
         <h3 className="text-sm font-semibold text-gray-900 mb-2">

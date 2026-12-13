@@ -38,6 +38,7 @@ export default function FeedPreview({ data, fullscreen: _fullscreen }: FeedPrevi
     sectionVisibility: data.sectionVisibility,
     accounts: data.accounts,
     displayId: data.displayId,
+    profileHeadline: data.profileHeadline,
     galleryPreviewCount: data.galleryPreviewCount,
     meta: data.meta,
     postCaptions: data.postCaptions,

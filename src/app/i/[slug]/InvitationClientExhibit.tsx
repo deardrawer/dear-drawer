@@ -795,7 +795,8 @@ function ProfileSection({
       {/* Bio — 정보(결혼합니다·날짜·장소)를 인사말보다 위계 높게 */}
       <div className="mb-3">
         <p className="text-[15px] font-semibold leading-[1.4] mb-1.5" style={{ color: '#1A1A1A' }}>
-          결혼합니다 💍
+          {/* 에디터 '프로필 첫 줄' (비우면 기본 문구) */}
+          {(typeof content?.profileHeadline === 'string' && content.profileHeadline.trim()) || '결혼합니다 💍'}
         </p>
         {showDate && (
           <p className="text-[13px] font-medium leading-[1.55]" style={{ color: '#262626' }}>

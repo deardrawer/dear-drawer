@@ -1,4 +1,5 @@
 import phoneSampleJson from './phoneSampleContent.json'
+import { feedSampleContent } from './sampleFeedContent'
 
 // OUR 템플릿 샘플 데이터
 export const ourSampleContent = {
@@ -916,73 +917,13 @@ export const recordSampleContent = {
   },
 }
 
-// FEED 템플릿 샘플 데이터
+// FEED 템플릿 샘플 데이터 — 내용 · 사진은 sampleFeedContent.ts (로컬 샘플 3dd54992 에서 옮김, 2026-12-13)
+// 방명록 예시 글만 여기서 붙임 (샘플 화면 전용 · 실제 청첩장엔 없음)
 export const exhibitSampleContent = {
   ...ourSampleContent,
-  templateId: 'exhibit',
-  colorTheme: 'exhibit-white' as const,
-  fontStyle: 'modern' as const,
-  displayId: 'jh♥sy',
-  wedding: {
-    ...ourSampleContent.wedding,
-    directions: {
-      car: '네비게이션에 "더채플앳청담" 검색\n강남역 방면에서 청담사거리 방향으로 직진 후 우회전\n주차: 건물 지하주차장 이용 가능 (3시간 무료)',
-      publicTransport: '지하철: 압구정로데오역 5번 출구 도보 10분, 청담역 9번 출구 도보 15분\n버스: 146, 301, 401, 3422, 4412',
-      train: '서울역 하차 → 4호선 → 사당역 환승 → 2호선 → 압구정로데오역 5번 출구',
-      expressBus: '서울고속버스터미널 하차 → 3호선 → 압구정역 → 택시 10분',
-    },
-  },
-  media: {
-    ...ourSampleContent.media,
-    coverImage: '/sample/feed-cover1.png',
-    coverImages: ['/sample/feed-cover1.png', '/sample/feed-cover2.png', '/sample/feed-cover3.png'],
-  },
-  rooms: [
-    {
-      title: 'Outdoor',
-      subtitle: '야외 로케이션',
-      images: ['/sample/feed-room1-1.jpeg', '/sample/feed-room1-2.jpeg', '/sample/feed-room1-3.jpeg', '/sample/feed-room1-4.jpeg', '/sample/feed-room1-5.jpeg', '/sample/feed-room1-6.jpeg', '/sample/feed-room1-7.jpeg', '/sample/feed-room1-8.jpeg', '/sample/feed-room1-9.jpeg'],
-      imageSettings: Array(9).fill({ scale: 1, positionX: 0, positionY: 0 }),
-    },
-    {
-      title: 'Studio',
-      subtitle: '스튜디오 촬영',
-      images: ['/sample/feed-room2-1.png', '/sample/feed-room2-2.png', '/sample/feed-room2-3.png', '/sample/feed-room2-4.png', '/sample/feed-room2-5.png', '/sample/feed-room2-6.png'],
-      imageSettings: Array(6).fill({ scale: 1, positionX: 0, positionY: 0 }),
-    },
-    {
-      title: 'Traditional',
-      subtitle: '한복 촬영',
-      images: ['/sample/feed-room3-1.png', '/sample/feed-room3-2.png', '/sample/feed-room3-3.png', '/sample/feed-room3-4.png', '/sample/feed-room3-5.png', '/sample/feed-room3-6.png'],
-      imageSettings: Array(6).fill({ scale: 1, positionX: 0, positionY: 0 }),
-    },
-  ],
-  bgm: { enabled: true, url: '/api/r2/audio/wedding-bgm.mp3', autoplay: true },
-  rsvpEnabled: true,
-  rsvpDeadline: '2025-05-17',
-  rsvpAllowGuestCount: true,
-  sectionVisibility: {
-    guestbook: true,
-    guidance: true,
-  },
+  ...feedSampleContent,
   content: {
-    ...ourSampleContent.content,
-    greeting: '소중한 분들을 초대합니다.\n\n저희 두 사람이 함께하는\n새로운 시작의 자리에\n함께해 주세요.',
-    stories: [
-      {
-        image: '/sample/story1-1.png',
-        caption: '첫 만남 그 날 ☕ 세 시간이 어떻게 갔는지 모르겠어',
-      },
-      {
-        image: '/sample/story2-1.png',
-        caption: '같이 있으면 뭘 해도 재밌는 사람 🤍',
-      },
-      {
-        image: '/sample/story3-1.jpeg',
-        caption: '평생 같이 있자 💍 YES라고 해줘서 고마워',
-      },
-    ],
-    guestbookQuestions: ['두 사람에게 축하 메시지를 남겨주세요', '결혼생활에서 가장 중요한 건?', '두 사람의 첫인상은 어땠나요?'],
+    ...feedSampleContent.content,
     sampleGuestbook: [
       { id: 'g1', guest_name: '박지영', message: '두 분의 결혼을 진심으로 축하해요! 항상 행복하세요 💕', created_at: '2026-02-19T10:30:00Z' },
       { id: 'g2', guest_name: '최현우', message: '지훈아 결혼 축하한다! 서연님과 행복한 가정 꾸려라 🎉', created_at: '2026-02-19T09:15:00Z' },
@@ -991,22 +932,6 @@ export const exhibitSampleContent = {
       { id: 'g5', guest_name: '이수진', message: '서연아 결혼 축하해!! 지훈님이랑 오래오래 행복해 💐', created_at: '2026-02-18T15:00:00Z' },
       { id: 'g6', guest_name: '한도윤', message: '두 분 정말 잘 어울려요! 결혼 진심으로 축하합니다 🥂', created_at: '2026-02-17T20:00:00Z' },
     ],
-    info: {
-      dressCode: { title: '드레스코드', content: '편안한 복장으로 오셔도 좋습니다.\n여러분 다운 모습으로 와주세요.', enabled: true },
-      photoShare: { title: '사진 공유', content: '결혼식에서 찍은 사진들을 공유해주세요!\n소중한 추억으로 간직하겠습니다.', buttonText: '사진 공유하기', url: 'https://photos.google.com', enabled: true },
-      photoBooth: { title: '포토부스', content: '', enabled: false },
-      flowerChild: { title: '화동 안내', content: '', enabled: false },
-      customItems: [],
-    },
-    thankYou: {
-      title: 'THANK YOU',
-      message: '바쁘신 와중에도 저희의 결혼을\n축하해 주셔서 진심으로 감사드립니다.\n\n여러분의 축복을 마음에 새기며\n서로 아끼고 사랑하며 살겠습니다.',
-      sign: '지훈 & 서연 올림',
-    },
-  },
-  design: {
-    ...ourSampleContent.design,
-    coverTitle: '',
   },
 }
 

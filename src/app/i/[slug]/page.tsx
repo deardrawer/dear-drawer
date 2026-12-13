@@ -180,6 +180,9 @@ export default async function InvitationPage({ params, searchParams }: PageProps
       if (['cover', 'clean', 'editorial'].includes(introParam)) invitationContent.magazineIntroStyle = introParam;
     } else if (invitation.template_id === 'narrative-our' || isFamily) {
       if (resolvePresetId(introParam) === introParam) invitationContent.intro = { ...invitationContent.intro, presetId: introParam };
+    } else if (isExhibit) {
+      // FEED 샘플: 기본은 바로 피드, 'lock' 이면 잠금화면 인트로부터 (폰트만 바꿔 다시 그릴 땐 건너뜀)
+      if (introParam === 'lock' && !shouldSkipIntro && invitationContent.phoneIntro) invitationContent.phoneIntro = { ...invitationContent.phoneIntro, enabled: true };
     }
   }
 

@@ -403,7 +403,8 @@ const PV_CONFIG: Record<string, { intros?: PvOpt[]; colors?: PvColor[]; fonts?: 
     colors: [{ id: 'film-light', label: '라이트', c: '#FFFFFF' }, { id: 'film-dark', label: '다크', c: '#1C1C1E' }],
     fonts: PV_FONTS, def: { intro: 'frame', color: 'film-light', font: 'suit' },
   },
-  feed: { fonts: PV_FONTS, def: { font: 'modern' } },
+  // FEED — 인트로 없음(바로 피드)이 기본, '폰 잠금화면'은 에디터의 '폰 잠금화면 인트로' (?intro=lock)
+  feed: { intros: [{ id: 'none', label: '없음' }, { id: 'lock', label: '폰 잠금화면' }], fonts: PV_FONTS, def: { intro: 'none', font: 'modern' } },
   // THE 시리즈는 샘플이 한 가지 구성이라, 만들 때 고를 수 있는 것을 글로 안내한다
   'the-simple': { note: '만들 때 다양한 폰트와 섹션을 골라 우리만의 구성으로 완성할 수 있어요. 필요한 섹션만 켜고 순서를 바꿔 보세요.', def: {} },
   'the-classic': { note: '만들 때 다양한 폰트와 섹션을 골라 우리만의 구성으로 완성할 수 있어요. 필요한 섹션만 켜고 순서를 바꿔 보세요.', def: {} },

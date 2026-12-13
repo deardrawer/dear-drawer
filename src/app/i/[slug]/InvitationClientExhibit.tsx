@@ -67,7 +67,7 @@ function extractImageUrl(img: unknown): string {
 }
 
 /** 커버 사진 중심점 → object-position (에디터 '사진 위치'에서 고름, 없으면 가운데) — 폰 비율과 상관없이 이 점을 기준으로 자름 */
-function coverFocusPos(content: any, src: string): string {
+function coverFocusPos(content: { media?: { coverImageFocus?: Record<string, { x?: unknown; y?: unknown }> } } | null | undefined, src: string): string {
   const f = content?.media?.coverImageFocus?.[src]
   return f && typeof f.x === 'number' && typeof f.y === 'number' ? `${f.x}% ${f.y}%` : '50% 50%'
 }
@@ -703,7 +703,6 @@ function ProfileSection({
   allImagesCount,
   onRsvpClick,
   onGuestbookScroll,
-  onContactClick,
   displayId,
 }: {
   content: any
@@ -711,7 +710,6 @@ function ProfileSection({
   allImagesCount: number
   onRsvpClick: () => void
   onGuestbookScroll: () => void
-  onContactClick: () => void
   displayId: string
 }) {
   const { ref, isRevealed } = useScrollReveal(0.1)
@@ -798,16 +796,6 @@ function ProfileSection({
           {/* 에디터 '프로필 첫 줄' (비우면 기본 문구) */}
           {(typeof content?.profileHeadline === 'string' && content.profileHeadline.trim()) || '결혼합니다 💍'}
         </p>
-        {showDate && (
-          <p className="text-[13px] font-medium leading-[1.55]" style={{ color: '#262626' }}>
-            {formattedDate} {time}
-          </p>
-        )}
-        {showVenue && (
-          <p className="text-[13px] font-medium leading-[1.55]" style={{ color: '#262626' }}>
-            {venueName}{venueHall ? ` ${venueHall}` : ''}
-          </p>
-        )}
       </div>
 
       {/* Greeting text (bio continuation) — 위계는 색/굵기로만(선은 버튼 위 하나로 절제) */}
@@ -817,31 +805,43 @@ function ProfileSection({
         </p>
       )}
 
-      {/* Action buttons — 인사말과 여백만(구분선 없음) */}
-      <div className="flex gap-1.5 mt-6">
+      {/* 날짜 · 장소 — 인스타 프로필 '대시보드' 칸처럼 소개글 아래 · 버튼 바로 위 (날짜 굵게, 장소는 핀 아이콘 + 회색) */}
+      <div>
+        {(showDate || showVenue) && (
+          <div className="mt-5 rounded-[9px] px-[15px] py-3" style={{ background: '#F0F2F5' }}>
+            {showDate && (
+              <p className="text-[13.5px] font-semibold leading-[1.45]" style={{ color: '#1A1A1A' }}>
+                {formattedDate} {time}
+              </p>
+            )}
+            {showVenue && (
+              <p className={`flex items-center gap-1.5 text-[13px] leading-[1.45]${showDate ? ' mt-1' : ''}`} style={{ color: '#6E6E6E' }}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+                  <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
+                  <circle cx="12" cy="9.5" r="2.5" />
+                </svg>
+                <span className="min-w-0">{venueName}{venueHall ? ` ${venueHall}` : ''}</span>
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Action buttons — 인스타 프로필 버튼처럼 두 개 반반 (칸과 간격 10 · 높이 35 · 사이 7 · 모서리 9) */}
+      <div className={`flex gap-[7px] ${showDate || showVenue ? 'mt-2.5' : 'mt-6'}`}>
         <button
           onClick={onRsvpClick}
-          className="flex-1 py-[7px] rounded-lg text-[13px] font-semibold text-white"
+          className="flex-1 h-[35px] rounded-[9px] text-[13px] font-semibold text-white"
           style={{ background: '#0095F6' }}
         >
           참석 의사 전달하기
         </button>
         <button
           onClick={onGuestbookScroll}
-          className="flex-1 py-[7px] rounded-lg text-[13px] font-semibold"
-          style={{ background: '#EFEFEF', color: '#262626' }}
+          className="flex-1 h-[35px] rounded-[9px] text-[13px] font-semibold"
+          style={{ background: '#F0F2F5', color: '#262626' }}
         >
           축하 메시지
-        </button>
-        <button
-          onClick={onContactClick}
-          className="py-[7px] px-3 rounded-lg"
-          style={{ background: '#EFEFEF' }}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#262626" strokeWidth="2">
-            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
-            <circle cx="12" cy="7" r="4" />
-          </svg>
         </button>
       </div>
     </div>
@@ -3579,12 +3579,6 @@ function InvitationClientExhibitContent({
     setRsvpDmOpen(true)
   }, [])
 
-  // Contact click handler
-  const handleContactClick = useCallback(() => {
-    const contactBtn = document.querySelector('[data-action="contact"]') as HTMLButtonElement
-    if (contactBtn) contactBtn.click()
-  }, [])
-
   // Scroll to guestbook
   const handleGuestbookScroll = useCallback(() => {
     guestbookRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -3644,7 +3638,6 @@ function InvitationClientExhibitContent({
                 allImagesCount={allImages.length}
                 onRsvpClick={handleRsvpClick}
                 onGuestbookScroll={handleGuestbookScroll}
-                onContactClick={handleContactClick}
                 displayId={displayId}
               />
 

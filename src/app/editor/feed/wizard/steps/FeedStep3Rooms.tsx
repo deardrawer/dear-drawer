@@ -12,6 +12,9 @@ interface StepProps {
   invitationId: string | null
 }
 
+// 포토룸은 최대 4개 — 하이라이트 동그라미가 한 줄에 꽉 차는 수 (이미 더 만든 청첩장은 그대로 보이고, 새로 추가만 막음)
+const MAX_ROOMS = 4
+
 function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <button
@@ -53,7 +56,7 @@ export default function FeedStep3Rooms({
   }
 
   const addRoom = () => {
-    if (rooms.length >= 8) return
+    if (rooms.length >= MAX_ROOMS) return
     updateData({
       rooms: [...rooms, { title: '', subtitle: '', images: [], imageSettings: [] as ImageSettings[] }],
     })
@@ -192,7 +195,7 @@ export default function FeedStep3Rooms({
       ))}
 
       {/* Add room button */}
-      {rooms.length < 8 && (
+      {rooms.length < MAX_ROOMS && (
         <div className="px-6 py-4">
           <button
             type="button"
@@ -200,7 +203,7 @@ export default function FeedStep3Rooms({
             className="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-sm text-gray-500 hover:border-gray-400 hover:text-gray-600 flex items-center justify-center gap-2"
           >
             <Plus className="w-4 h-4" />
-            새 포토룸 추가 ({rooms.length}/8)
+            새 포토룸 추가 ({rooms.length}/{MAX_ROOMS})
           </button>
         </div>
       )}

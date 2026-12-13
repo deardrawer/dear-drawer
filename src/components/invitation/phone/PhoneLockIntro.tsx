@@ -116,8 +116,9 @@ export default function PhoneLockIntro({ settings, names, wedding, coverImage, h
       lockCaptionSize: 17,
       lockInfoSize: 14,
       ...(handle?.trim() ? { lockNoticeHandle: handle.trim() } : null),
-      // 알림은 늘 시계 문구 아래 (위로는 못 올림)
+      // 알림은 늘 시계 문구 아래 (위로는 못 올림) — 포스터형도 사진형과 같은 기준(위에서부터)
       ...(settings.noticeY && settings.noticeY > 0 ? { lockNoticeY: settings.noticeY } : null),
+      lockNoticeFromTop: true,
       // 알림 사진 — 사진 추억은 따로 올린 사진, 나머지(알림 카드 · 메시지 등 왼쪽 작은 동그라미)는 프로필 아바타
       ...(settings.noticeStyle === 'memory'
         ? (settings.noticePhoto ? { lockNoticePhoto: settings.noticePhoto, ...(settings.noticePhotoCrop ? { lockNoticePhotoCrop: settings.noticePhotoCrop } : null) } : null)

@@ -336,6 +336,8 @@ export interface PhoneData {
     lockVenueMaps?: boolean
     /** 메시지 알림 말풍선을 늘 꽉 차게 (비우면 글 길이만큼) */
     lockNoticeFull?: boolean
+    /** 포스터형에서도 알림 위치를 사진형처럼 위에서부터 (시계 아래 318 + lockNoticeY) — FEED 잠금화면 인트로 전용 (THE PHONE 포스터형은 아래 붙임 그대로) */
+    lockNoticeFromTop?: boolean
     /** DM 알림 — 보낸 사람 아이디 (비우면 두 사람 이름) · FEED 잠금화면 인트로 */
     lockNoticeHandle?: string
     /** 이름 아래 날짜 · 시간 · 예식장 줄 — true 면 숨김 / 글을 쓰면 그 글로 (비우면 자동) */

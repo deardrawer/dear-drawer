@@ -12,6 +12,7 @@ import DdayPopupEditor from '@/components/dday/DdayPopupEditor'
 import { DEFAULT_DDAY_POPUP } from '@/lib/ddayPopupTypes'
 import { NUMBER_FONTS, LOCK_BG_OPTIONS, ACCENT_OPTIONS, isDark, PHONE_W, PHONE_H, POSTER_PHOTO_H, type PhoneNumberFont } from '@/components/invitation/phone/phoneTypes'
 import { PHONE_FONT_VARS } from '@/components/invitation/phone/phoneFonts'
+import CoverFocusPicker, { focusPos, type CoverFocus } from '../CoverFocusPicker'
 
 interface StepProps {
   data: FeedInvitationData
@@ -81,6 +82,10 @@ export default function FeedStep2CoverProfile({
     updateNestedData('phoneIntro', { enabled: false, ...(intro || {}), ...patch })
   const kakaoAspectMap: Record<string, string> = { '3:4': '3/4', '1:1': '1/1', '3:2': '3/2' }
   const [uploadingImages, setUploadingImages] = useState<Set<string>>(new Set())
+  // 커버 사진 위치(중심점) 고르는 창 — 고른 사진 주소
+  const [focusFor, setFocusFor] = useState<string | null>(null)
+  const coverList = data.media.coverImages || (data.media.coverImage ? [data.media.coverImage] : [])
+  const coverFocus = data.media.coverImageFocus || {}
 
   const handleImageUpload = async (file: File, key: string, onSuccess: (url: string) => void) => {
     setUploadingImages(prev => new Set(prev).add(key))
@@ -305,10 +310,13 @@ export default function FeedStep2CoverProfile({
         <p className="text-sm" style={{ color: 'var(--ed-text-muted)' }}>최대 4장까지 추가 가능합니다.</p>
 
         <MultiImageUploader
-          images={data.media.coverImages || (data.media.coverImage ? [data.media.coverImage] : [])}
+          images={coverList}
           onChange={(newImages) => {
             updateNestedData('media.coverImages', newImages)
             updateNestedData('media.coverImage', newImages[0] || '')
+            // 지운 사진의 위치 값은 정리 (사진 주소로 저장해서 순서를 바꿔도 그대로)
+            const kept = Object.fromEntries(Object.entries(coverFocus).filter(([k]) => newImages.includes(k)))
+            if (Object.keys(kept).length !== Object.keys(coverFocus).length) updateNestedData('media.coverImageFocus', kept)
           }}
           invitationId={invitationId || undefined}
           maxImages={4}
@@ -316,6 +324,30 @@ export default function FeedStep2CoverProfile({
           aspectRatio="aspect-[9/16]"
           sortable
         />
+        {/* 사진 위치 — 사진별 중심점 */}
+        {coverList.length > 0 && (
+          <div>
+            <label className={labelClass}>사진 위치</label>
+            <div className="flex gap-2">
+              {coverList.map((src) => (
+                <button key={src} type="button" onClick={() => setFocusFor(src)}
+                  className="relative w-14 aspect-[9/16] rounded-md overflow-hidden border border-gray-200 hover:border-[var(--ed-accent,#7A5A44)] shrink-0">
+                  <img src={src} alt="" className="w-full h-full object-cover" style={{ objectPosition: focusPos(coverFocus[src]) }} />
+                  {coverFocus[src] && <span className="absolute right-1 top-1 w-2 h-2 rounded-full bg-[var(--ed-accent,#7A5A44)] ring-2 ring-white" />}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {focusFor && (
+          <CoverFocusPicker src={focusFor} value={coverFocus[focusFor]} onClose={() => setFocusFor(null)}
+            onChange={(f: CoverFocus | null) => {
+              const next = { ...coverFocus }
+              if (f) next[focusFor] = f
+              else delete next[focusFor]
+              updateNestedData('media.coverImageFocus', next)
+            }} />
+        )}
       </section>
 
       {/* 프로필 아바타 */}

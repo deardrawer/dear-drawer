@@ -2435,6 +2435,13 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
   if (style === 'poster') {
     // 길쭉한 숫자면 화면 폭 86% 까지 크게, 아니면 보통 크기
     const tall = data.phone.fonts?.number === 'condensed'
+    // FEED 잠금화면 인트로 — 알림 위치 슬라이더가 사진형 기준(시계 아래 318 + 값)이라 포스터형도 같게. THE PHONE 은 아래 붙임 그대로
+    const fromTop = !!data.phone.lockNoticeFromTop
+    const posterNoticeTop = Math.max(120, Math.min(318 + ny, noticeMaxTop))
+    const posterNoticeUp = fromTop && posterNoticeTop < PHONE_H / 2
+    const posterNotice = data.phone.lockNoticeShow === true
+      ? (fromTop ? noticeEl('photo', { top: posterNoticeTop }) : noticeEl('photo', { bottom: 128, transform: ny ? `translateY(${Math.min(ny, 18)}px)` : undefined }))
+      : null
     return (
       <div ref={rootRef} data-ed="lockbg" style={{ position: 'absolute', inset: 0, color: '#2A2A2A', fontFamily: t.body, overflow: 'hidden' }}>
         {data.phone.lockBg && !dark ? <div style={{ position: 'absolute', inset: 0, background: data.phone.lockBg }} /> : <LightBg t={t} />}
@@ -2448,10 +2455,11 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
           <span style={{ ...numCss(data, tall ? cap(136, 262) : cap(84, 258)), color: cc || '#A0A0A0', marginTop: tall ? 4 : 10, letterSpacing: tall ? '-0.03em' : nf.letterSpacing }}><RollClock to={clock} /></span>
           {below('#3A3A3A', '#6A6A6A', tall ? 14 : 18)}
         </div>
+        {posterNoticeUp && posterNotice}
         {searchUp && searchEl(true)}
         </div>
         <div ref={stageBRef} style={bottomStage(zBottom)}>
-          {data.phone.lockNoticeShow === true && noticeEl('photo', { bottom: 128, transform: ny ? `translateY(${Math.min(ny, 18)}px)` : undefined })}
+          {!posterNoticeUp && posterNotice}
           {!searchUp && searchEl(true)}
         </div>
         {bottomBar(true, 'rgba(255,255,255,0.9)')}

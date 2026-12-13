@@ -66,6 +66,12 @@ function extractImageUrl(img: unknown): string {
   return ''
 }
 
+/** 커버 사진 중심점 → object-position (에디터 '사진 위치'에서 고름, 없으면 가운데) — 폰 비율과 상관없이 이 점을 기준으로 자름 */
+function coverFocusPos(content: any, src: string): string {
+  const f = content?.media?.coverImageFocus?.[src]
+  return f && typeof f.x === 'number' && typeof f.y === 'number' ? `${f.x}% ${f.y}%` : '50% 50%'
+}
+
 function AvatarImage({ src, settings, className }: { src: string; settings: any; className?: string }) {
   const hasCrop = settings?.cropWidth !== undefined && settings?.cropHeight !== undefined &&
     (settings.cropWidth < 1 || settings.cropHeight < 1)
@@ -429,7 +435,22 @@ function InlineBgmEqualizer({
 }
 
 // === 2. Cover Section (Instagram Story Style — tap to navigate) ===
-function CoverSection({ content, invitation, displayId, audioRef, bgmEnabled, fontFamily, onComplete, fromIntro = false }: { content: any; invitation: any; displayId: string; audioRef: React.RefObject<HTMLAudioElement | null>; bgmEnabled: boolean; fontFamily?: string; onComplete?: () => void; /** 잠금화면 인트로를 거쳐 옴 — 첫 사진이 이미 화면에 떠 있으므로 어둠에서 다시 떠오르지 않게 */ fromIntro?: boolean }) {
+function CoverSection({ content, invitation, displayId, audioRef, bgmEnabled, fontFamily, onComplete, fromIntro = false, isPreview = false }: { content: any; invitation: any; displayId: string; audioRef: React.RefObject<HTMLAudioElement | null>; bgmEnabled: boolean; fontFamily?: string; onComplete?: () => void; /** 잠금화면 인트로를 거쳐 옴 — 첫 사진이 이미 화면에 떠 있으므로 어둠에서 다시 떠오르지 않게 */ fromIntro?: boolean; /** 에디터 미리보기 — 화면 높이(100vh)가 브라우저 창이라 폰 틀 높이로 맞춤 */ isPreview?: boolean }) {
+  // 에디터 미리보기에선 커버 높이를 폰 틀(스크롤 칸) 높이로 — 100vh 면 브라우저 창 높이라 실제 폰과 다르게 잘림 (사진 위치 맞춰 보기)
+  const coverRef = useRef<HTMLDivElement>(null)
+  const [frameH, setFrameH] = useState<number | null>(null)
+  useEffect(() => {
+    if (!isPreview) return
+    let sc: HTMLElement | null = coverRef.current?.parentElement ?? null
+    while (sc && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.clientHeight > 0)) sc = sc.parentElement
+    if (!sc) return
+    const el = sc
+    // 폰 모양 틀(세로가 가로의 1.6배 넘음)일 때만 — 휴대폰 에디터의 위아래 나눈 미리보기 칸은 100vh(폰 화면) 그대로
+    const fit = () => setFrameH(el.clientHeight > el.clientWidth * 1.6 ? el.clientHeight : null)
+    const ro = new ResizeObserver(fit)
+    ro.observe(el); fit()
+    return () => ro.disconnect()
+  }, [isPreview])
   const coverImage = extractImageUrl(content?.media?.coverImage) || '/sample/cover.png'
   const miniAvatarImage = extractImageUrl(content?.media?.profileAvatar) || coverImage
   const miniAvatarSettings = content?.media?.profileAvatarSettings || null
@@ -566,8 +587,9 @@ function CoverSection({ content, invitation, displayId, audioRef, bgmEnabled, fo
 
   return (
     <div
+      ref={coverRef}
       className="relative w-full select-none"
-      style={{ height: '100vh', minHeight: 600 }}
+      style={{ height: frameH ? frameH : '100vh', minHeight: frameH ? undefined : 600 }}
       onClick={handleTap}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
@@ -624,6 +646,7 @@ function CoverSection({ content, invitation, displayId, audioRef, bgmEnabled, fo
               ref={(el) => { if (el && el.complete && el.naturalWidth > 0) setLoadedImgs((prev) => (prev[i] ? prev : { ...prev, [i]: true })) }}
               className="absolute inset-0 w-full h-full object-cover"
               style={{
+                objectPosition: coverFocusPos(content, img),
                 // 로드 완료 시 어둠에서 서서히 떠오르도록 페이드인 (탁 나타나는 느낌 제거, 줌 없음)
                 // 잠금화면 인트로를 거쳐 왔으면 첫 사진은 이미 보이던 그대로 (어두워졌다 다시 떠오르는 깜빡임 없게)
                 opacity: i === currentIndex && (loadedImgs[i] || (fromIntro && i === 0)) ? 1 : 0,
@@ -3601,14 +3624,14 @@ function InvitationClientExhibitContent({
 
               {/* 1. Cover (Story style) — 잠금화면 인트로가 있으면 연출까지 끝난 뒤 처음부터 (5초 넘김이 미리 흘러가지 않게) */}
               {introStage === 'done' ? (
-                <CoverSection content={content} invitation={invitation} displayId={displayId} audioRef={audioRef} bgmEnabled={bgmEnabled} fontFamily={fontFamily} onComplete={handleCoverComplete} fromIntro={!!phoneIntro?.enabled && !isPreview} />
+                <CoverSection content={content} invitation={invitation} displayId={displayId} audioRef={audioRef} bgmEnabled={bgmEnabled} fontFamily={fontFamily} onComplete={handleCoverComplete} fromIntro={!!phoneIntro?.enabled && !isPreview} isPreview={!!isPreview} />
               ) : (
                 // 잠금을 푸는 동안(하트 · '스토리로 이동 중') — 커버 첫 사진만 멈춰 두고, 연출이 끝나면 스토리를 처음부터
                 // 사진은 잠금화면을 보는 동안부터 미리 받아 둠 (잠금화면 사진과 다르면 열 때 처음 받느라 잠깐 검게 비던 것)
                 <div style={{ height: '100dvh', background: '#000' }}>
                   {extractImageUrl(content?.media?.coverImages?.[0] || content?.media?.coverImage || '') && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={extractImageUrl(content?.media?.coverImages?.[0] || content?.media?.coverImage || '')} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    <img src={extractImageUrl(content?.media?.coverImages?.[0] || content?.media?.coverImage || '')} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: coverFocusPos(content, extractImageUrl(content?.media?.coverImages?.[0] || content?.media?.coverImage || '')), display: 'block' }} />
                   )}
                 </div>
               )}

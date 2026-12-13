@@ -95,6 +95,8 @@ export interface FeedInvitationData {
     coverImages: string[]
     coverImageSettings?: ImageSettings
     coverImageSettingsArray?: ImageSettings[]
+    /** 커버 사진별 중심점 (사진 주소 → 0~100%) — 하객 화면이 폰 비율과 상관없이 이 점을 기준으로 자름. 없으면 가운데 */
+    coverImageFocus?: Record<string, { x: number; y: number }>
     profileAvatar?: string
     profileAvatarSettings?: ImageSettings
   }

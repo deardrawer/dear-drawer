@@ -177,15 +177,15 @@ export const feedSampleContent = {
     ]
   },
   "media": {
-    "coverImage": "/sample/feed2/b5fecb0f.webp",
+    "coverImage": "/sample/feed2/b5fecb0f.jpg",
     "infoImage": "/sample/info.png",
     "bgm": "",
     "coverImages": [
-      "/sample/feed2/b5fecb0f.webp",
-      "/sample/feed2/9888eddb.webp",
-      "/sample/feed2/675fd53f.webp"
+      "/sample/feed2/b5fecb0f.jpg",
+      "/sample/feed2/9888eddb.jpg",
+      "/sample/feed2/675fd53f.jpg"
     ],
-    "profileAvatar": "/sample/feed2/8aa46084.webp",
+    "profileAvatar": "/sample/feed2/8aa46084.jpg",
     "profileAvatarSettings": {
       "scale": 1,
       "positionX": 0,
@@ -347,9 +347,9 @@ export const feedSampleContent = {
         "caption": "2014.04 #1 💌\n\n스무 살, 설레던 새내기 시절\n서툴지만 용기 있던 지훈의 고백으로 시작된 우리.\n일 년 중 360일을 꼭 붙어 지내던\n풋풋한 스무 살의 너와 나."
       },
       {
-        "image": "/sample/feed2/fdd33129.webp",
+        "image": "/sample/feed2/fdd33129.jpg",
         "images": [
-          "/sample/feed2/fdd33129.webp"
+          "/sample/feed2/fdd33129.jpg"
         ],
         "caption": "2015~2016 #2 🪖\n\n21개월간의 군화와 곰신 시절.\n늘 붙어 지내던 우리가 잠시 떨어져 지내며\n함께하는 시간의 소중함을 배웠던,\n기다림마저 사랑이었던 우리."
       },
@@ -358,24 +358,24 @@ export const feedSampleContent = {
         "caption": "2017~2018 #3 🐨\n\n함께 아르바이트하며 차곡차곡 모은 돈으로\n떠난 호주 워킹홀리데이!\n처음 보는 풍경도, 처음 해보는 일도\n둘이라 더 즐거웠던 우리의 스물셋."
       },
       {
-        "image": "/sample/feed2/b236e6b2.webp",
+        "image": "/sample/feed2/b236e6b2.jpg",
         "images": [
-          "/sample/feed2/b236e6b2.webp"
+          "/sample/feed2/b236e6b2.jpg"
         ],
         "caption": "2019~2021 #4 🎓\n\n나란히 복학하며 다시 시작된 캠퍼스 라이프.\n같은 꿈을 향해 밤낮없이 노력하며\n서로에게 가장 든든한 응원군이 되어주었던 우리."
       },
       {
-        "image": "/sample/feed2/46f9ac47.webp",
+        "image": "/sample/feed2/46f9ac47.jpg",
         "images": [
-          "/sample/feed2/46f9ac47.webp"
+          "/sample/feed2/46f9ac47.jpg"
         ],
         "caption": "2022~2025 #5 💼\n\n나란히 취업하며 시작된 직장인 라이프!\n아무리 고단한 하루를 보내고도\n너를 만나야 비로소 피로가 풀리던\n여전히 서로가 제일 좋았던 우리."
       },
       {
-        "image": "/sample/feed2/dc839c80.webp",
+        "image": "/sample/feed2/dc839c80.jpg",
         "caption": "2026 #6\n\n“우리 평생 같이 있자.” 💍\nYES라고 해줘서 고마워.\n\n스무 살에 만나 어느덧 열세 번째 해,\n우리의 오랜 연애에 마침표를 찍고\n이제 부부로서 새로운 이야기를 시작하려 합니다.",
         "images": [
-          "/sample/feed2/dc839c80.webp"
+          "/sample/feed2/dc839c80.jpg"
         ]
       }
     ]
@@ -386,12 +386,12 @@ export const feedSampleContent = {
       "title": "In the Woods",
       "subtitle": "야외 로케이션",
       "images": [
-        "/sample/feed2/d3f6369f.webp",
-        "/sample/feed2/83793058.webp",
-        "/sample/feed2/f8efa5c4.webp",
-        "/sample/feed2/b472b4d7.webp",
-        "/sample/feed2/47e7fc28.webp",
-        "/sample/feed2/9725fef7.webp"
+        "/sample/feed2/d3f6369f.jpg",
+        "/sample/feed2/83793058.jpg",
+        "/sample/feed2/f8efa5c4.jpg",
+        "/sample/feed2/b472b4d7.jpg",
+        "/sample/feed2/47e7fc28.jpg",
+        "/sample/feed2/9725fef7.jpg"
       ],
       "imageSettings": [
         {
@@ -431,12 +431,12 @@ export const feedSampleContent = {
       "title": "In the Light",
       "subtitle": "스튜디오 촬영",
       "images": [
-        "/sample/feed2/25db0f3f.webp",
-        "/sample/feed2/2a3adcad.webp",
-        "/sample/feed2/382baade.webp",
-        "/sample/feed2/b4ef3c13.webp",
-        "/sample/feed2/0e880d4e.webp",
-        "/sample/feed2/c7a417c6.webp"
+        "/sample/feed2/25db0f3f.jpg",
+        "/sample/feed2/2a3adcad.jpg",
+        "/sample/feed2/382baade.jpg",
+        "/sample/feed2/b4ef3c13.jpg",
+        "/sample/feed2/0e880d4e.jpg",
+        "/sample/feed2/c7a417c6.jpg"
       ],
       "imageSettings": [
         {
@@ -484,12 +484,12 @@ export const feedSampleContent = {
       "title": "After Dark",
       "subtitle": "한복 촬영",
       "images": [
-        "/sample/feed2/610354d0.webp",
-        "/sample/feed2/4c850ef7.webp",
-        "/sample/feed2/afb945b1.webp",
-        "/sample/feed2/c39cbfcd.webp",
-        "/sample/feed2/ab1469c3.webp",
-        "/sample/feed2/75b3a65c.webp"
+        "/sample/feed2/610354d0.jpg",
+        "/sample/feed2/4c850ef7.jpg",
+        "/sample/feed2/afb945b1.jpg",
+        "/sample/feed2/c39cbfcd.jpg",
+        "/sample/feed2/ab1469c3.jpg",
+        "/sample/feed2/75b3a65c.jpg"
       ],
       "imageSettings": [
         {
@@ -561,8 +561,8 @@ export const feedSampleContent = {
   "meta": {
     "title": "지훈 ♥ 서연 결혼합니다",
     "description": "2026년 12월 26일 토요일 오후 2시\n더채플앳청담 그랜드볼룸",
-    "ogImage": "/sample/feed2/b5fecb0f.webp",
-    "kakaoThumbnail": "/sample/feed2/b5fecb0f.webp"
+    "ogImage": "/sample/feed2/b5fecb0f.jpg",
+    "kakaoThumbnail": "/sample/feed2/b5fecb0f.jpg"
   },
   "relationship": {
     "startDate": "2020-03-15",
@@ -686,7 +686,7 @@ export const feedSampleContent = {
   "invitation": "",
   "phoneIntro": {
     "enabled": false,
-    "wallpaper": "/sample/feed2/bed94312.webp",
+    "wallpaper": "/sample/feed2/bed94312.jpg",
     "wallpaperCrop": {
       "cropX": 0.2344679017664799,
       "cropY": 0.12328671328671326,

@@ -149,11 +149,11 @@ export default function FeedStep4Stories({
   const MoveButtons = ({ k }: { k: string }) => {
     const i = orderedInfo.indexOf(k)
     return (
-      <div className="flex items-center flex-shrink-0">
-        <button type="button" disabled={i <= 0} onClick={() => moveInfo(k, -1)} className="p-1.5 rounded hover:bg-gray-200 disabled:opacity-30" aria-label="위로 이동">
+      <div className="flex items-center flex-shrink-0 -ml-1">
+        <button type="button" disabled={i <= 0} onClick={() => moveInfo(k, -1)} className="p-1 rounded hover:bg-gray-200 disabled:opacity-30" aria-label="위로 이동">
           <ChevronUp className="w-4 h-4" />
         </button>
-        <button type="button" disabled={i >= orderedInfo.length - 1} onClick={() => moveInfo(k, 1)} className="p-1.5 rounded hover:bg-gray-200 disabled:opacity-30" aria-label="아래로 이동">
+        <button type="button" disabled={i >= orderedInfo.length - 1} onClick={() => moveInfo(k, 1)} className="p-1 rounded hover:bg-gray-200 disabled:opacity-30" aria-label="아래로 이동">
           <ChevronDown className="w-4 h-4" />
         </button>
       </div>
@@ -516,7 +516,7 @@ export default function FeedStep4Stories({
                       updateNestedData('wedding.directions.extraItems', newItems)
                     }}
                     placeholder="제목을 입력하세요"
-                    className="flex-1 text-sm font-medium px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[var(--ed-accent,#7A5A44)] focus:border-[var(--ed-accent,#7A5A44)]"
+                    className="flex-1 min-w-0 text-sm font-medium px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[var(--ed-accent,#7A5A44)] focus:border-[var(--ed-accent,#7A5A44)]"
                   />
                   <ToggleSwitch
                     checked={item.enabled}
@@ -610,7 +610,7 @@ export default function FeedStep4Stories({
                         updateNestedData('content.info.customItems', newItems)
                       }}
                       placeholder="제목을 입력하세요"
-                      className="flex-1 text-sm font-medium px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[var(--ed-accent,#7A5A44)] focus:border-[var(--ed-accent,#7A5A44)]"
+                      className="flex-1 min-w-0 text-sm font-medium px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[var(--ed-accent,#7A5A44)] focus:border-[var(--ed-accent,#7A5A44)]"
                     />
                     <ToggleSwitch
                       checked={item.enabled}

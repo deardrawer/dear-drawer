@@ -29,8 +29,15 @@ function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (v: b
   )
 }
 
-// 안내사항 항목 키 목록 (레코드와 동일)
-const INFO_KEYS = ['dressCode', 'photoBooth', 'photoShare', 'flowerGift', 'flowerChild', 'wreath', 'shuttle', 'reception'] as const
+// 안내사항 항목 키 목록 — 하객 화면(GuidancePost)의 기본 순서와 같게 (순서를 안 바꾼 청첩장은 지금 그대로 보임)
+const INFO_KEYS = ['dressCode', 'photoShare', 'photoBooth', 'flowerChild', 'flowerGift', 'wreath', 'shuttle', 'reception'] as const
+
+/** 안내사항 순서 — 저장된 itemOrder(기본 키 + 커스텀 항목 id) 앞에, 빠진 기본 항목 · 새 커스텀 항목은 뒤에 붙임 */
+function infoOrder(itemOrder: string[] | undefined, customIds: string[]): string[] {
+  const all = [...INFO_KEYS, ...customIds]
+  const kept = (itemOrder || []).filter((k) => all.includes(k))
+  return [...kept, ...all.filter((k) => !kept.includes(k))]
+}
 
 // 안내사항용 이모지 팔레트
 const INFO_EMOJIS = ['📋', '👗', '📸', '🌸', '💐', '🎀', '🚌', '🍽️', '🎵', '🎁', '💌', '🥂', '✨', '🎉', '💒', '🕊️', '🌿', '☕', '🧸', '💍', '🎶', '🪄', '📍', '⏰']
@@ -129,6 +136,30 @@ export default function FeedStep4Stories({
   }
 
   // --- Guidance helpers ---
+  const customIds = (info.customItems || []).map((c) => c.id)
+  const orderedInfo = infoOrder(info.itemOrder, customIds)
+  const moveInfo = (key: string, direction: -1 | 1) => {
+    const i = orderedInfo.indexOf(key)
+    const j = i + direction
+    if (i < 0 || j < 0 || j >= orderedInfo.length) return
+    const next = [...orderedInfo]
+    ;[next[i], next[j]] = [next[j], next[i]]
+    updateNestedData('content.info.itemOrder', next)
+  }
+  const MoveButtons = ({ k }: { k: string }) => {
+    const i = orderedInfo.indexOf(k)
+    return (
+      <div className="flex items-center flex-shrink-0">
+        <button type="button" disabled={i <= 0} onClick={() => moveInfo(k, -1)} className="p-1.5 rounded hover:bg-gray-200 disabled:opacity-30" aria-label="위로 이동">
+          <ChevronUp className="w-4 h-4" />
+        </button>
+        <button type="button" disabled={i >= orderedInfo.length - 1} onClick={() => moveInfo(k, 1)} className="p-1.5 rounded hover:bg-gray-200 disabled:opacity-30" aria-label="아래로 이동">
+          <ChevronDown className="w-4 h-4" />
+        </button>
+      </div>
+    )
+  }
+
   const toggleInfoItem = (key: string) => {
     const current = (info as unknown as Record<string, { enabled: boolean }>)[key]
     updateNestedData(`content.info.${key}.enabled`, !current.enabled)
@@ -553,14 +584,76 @@ export default function FeedStep4Stories({
         </h3>
 
         <div className="space-y-3">
-          {/* 8개 기본 항목 */}
-          {INFO_KEYS.map((key) => {
+          {/* 기본 항목 + 직접 추가한 항목 — 하나의 순서로 (위 · 아래 버튼으로 바꿈) */}
+          {orderedInfo.map((key) => {
+            const ci = (info.customItems || []).findIndex((c) => c.id === key)
+            if (ci >= 0) {
+              const item = info.customItems[ci]
+              const index = ci
+              return (
+                <div key={item.id} className="p-4 bg-gray-50 rounded-lg space-y-2">
+                  <div className="flex items-center gap-2">
+                    <MoveButtons k={item.id} />
+                    <EmojiPicker
+                      value={item.emoji || '📋'}
+                      onChange={(emoji) => {
+                        const newItems = [...(info.customItems || [])]
+                        newItems[index] = { ...newItems[index], emoji }
+                        updateNestedData('content.info.customItems', newItems)
+                      }}
+                    />
+                    <input
+                      value={item.title}
+                      onChange={(e) => {
+                        const newItems = [...(info.customItems || [])]
+                        newItems[index] = { ...newItems[index], title: e.target.value }
+                        updateNestedData('content.info.customItems', newItems)
+                      }}
+                      placeholder="제목을 입력하세요"
+                      className="flex-1 text-sm font-medium px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[var(--ed-accent,#7A5A44)] focus:border-[var(--ed-accent,#7A5A44)]"
+                    />
+                    <ToggleSwitch
+                      checked={item.enabled}
+                      onChange={(checked) => {
+                        const newItems = [...(info.customItems || [])]
+                        newItems[index] = { ...newItems[index], enabled: checked }
+                        updateNestedData('content.info.customItems', newItems)
+                      }}
+                    />
+                    <button
+                      onClick={() => {
+                        const newItems = (info.customItems || []).filter((_, i) => i !== index)
+                        updateNestedData('content.info.customItems', newItems)
+                        if (info.itemOrder) updateNestedData('content.info.itemOrder', info.itemOrder.filter((k) => k !== item.id))
+                      }}
+                      className="text-gray-400 hover:text-red-500 transition-colors flex-shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  {item.enabled && (
+                    <textarea
+                      value={item.content}
+                      onChange={(e) => {
+                        const newItems = [...(info.customItems || [])]
+                        newItems[index] = { ...newItems[index], content: e.target.value }
+                        updateNestedData('content.info.customItems', newItems)
+                      }}
+                      rows={3}
+                      placeholder="안내 내용을 입력해주세요."
+                      className={`${inputClass} resize-none`}
+                    />
+                  )}
+                </div>
+              )
+            }
             const item = (info as unknown as Record<string, { title: string; content: string; enabled: boolean; buttonText?: string; url?: string }>)[key]
             if (!item) return null
             return (
               <div key={key} className="p-4 bg-gray-50 rounded-lg space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-gray-700">{item.title}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <MoveButtons k={key} />
+                  <span className="flex-1 text-sm font-medium text-gray-700">{item.title}</span>
                   <ToggleSwitch
                     checked={item.enabled}
                     onChange={() => toggleInfoItem(key)}
@@ -596,62 +689,6 @@ export default function FeedStep4Stories({
               </div>
             )
           })}
-
-          {/* 커스텀 안내 항목들 */}
-          {info.customItems?.map((item, index) => (
-            <div key={item.id} className="p-4 bg-gray-50 rounded-lg space-y-2">
-              <div className="flex items-center gap-2">
-                <EmojiPicker
-                  value={item.emoji || '📋'}
-                  onChange={(emoji) => {
-                    const newItems = [...(info.customItems || [])]
-                    newItems[index] = { ...newItems[index], emoji }
-                    updateNestedData('content.info.customItems', newItems)
-                  }}
-                />
-                <input
-                  value={item.title}
-                  onChange={(e) => {
-                    const newItems = [...(info.customItems || [])]
-                    newItems[index] = { ...newItems[index], title: e.target.value }
-                    updateNestedData('content.info.customItems', newItems)
-                  }}
-                  placeholder="제목을 입력하세요"
-                  className="flex-1 text-sm font-medium px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[var(--ed-accent,#7A5A44)] focus:border-[var(--ed-accent,#7A5A44)]"
-                />
-                <ToggleSwitch
-                  checked={item.enabled}
-                  onChange={(checked) => {
-                    const newItems = [...(info.customItems || [])]
-                    newItems[index] = { ...newItems[index], enabled: checked }
-                    updateNestedData('content.info.customItems', newItems)
-                  }}
-                />
-                <button
-                  onClick={() => {
-                    const newItems = (info.customItems || []).filter((_, i) => i !== index)
-                    updateNestedData('content.info.customItems', newItems)
-                  }}
-                  className="text-gray-400 hover:text-red-500 transition-colors flex-shrink-0"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              {item.enabled && (
-                <textarea
-                  value={item.content}
-                  onChange={(e) => {
-                    const newItems = [...(info.customItems || [])]
-                    newItems[index] = { ...newItems[index], content: e.target.value }
-                    updateNestedData('content.info.customItems', newItems)
-                  }}
-                  rows={3}
-                  placeholder="안내 내용을 입력해주세요."
-                  className={`${inputClass} resize-none`}
-                />
-              )}
-            </div>
-          ))}
 
           <button
             onClick={() => {

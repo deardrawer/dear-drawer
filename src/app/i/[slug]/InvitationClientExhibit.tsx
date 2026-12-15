@@ -1908,23 +1908,32 @@ function GuidancePost({
   const info = content?.content?.info
   if (!info) return null
 
-  const items: { title: string; text: string; icon: string; buttonText?: string; url?: string }[] = []
-
-  if (info.dressCode?.enabled) items.push({ title: info.dressCode.title || '드레스코드', text: info.dressCode.content, icon: '👔' })
-  if (info.photoShare?.enabled) items.push({ title: info.photoShare.title || '사진 공유', text: info.photoShare.content, icon: '📸', buttonText: info.photoShare.buttonText, url: info.photoShare.url })
-  if (info.photoBooth?.enabled) items.push({ title: info.photoBooth.title || '포토부스', text: info.photoBooth.content, icon: '📷' })
-  if (info.flowerChild?.enabled) items.push({ title: info.flowerChild.title || '화동', text: info.flowerChild.content, icon: '🌸' })
-  if (info.flowerGift?.enabled) items.push({ title: info.flowerGift.title || '화환', text: info.flowerGift.content, icon: '💐' })
-  if (info.wreath?.enabled) items.push({ title: info.wreath.title || '화환', text: info.wreath.content, icon: '🎀' })
-  if (info.shuttle?.enabled) items.push({ title: info.shuttle.title || '셔틀버스', text: info.shuttle.content, icon: '🚌' })
-  if (info.reception?.enabled) items.push({ title: info.reception.title || '피로연', text: info.reception.content, icon: '🍽️' })
-
-  // Custom items
+  type GuideItem = { title: string; text: string; icon: string; buttonText?: string; url?: string }
+  // 항목 키 → 카드 (꺼진 항목은 null)
+  const byKey: Record<string, GuideItem | null> = {
+    dressCode: info.dressCode?.enabled ? { title: info.dressCode.title || '드레스코드', text: info.dressCode.content, icon: '👔' } : null,
+    photoShare: info.photoShare?.enabled ? { title: info.photoShare.title || '사진 공유', text: info.photoShare.content, icon: '📸', buttonText: info.photoShare.buttonText, url: info.photoShare.url } : null,
+    photoBooth: info.photoBooth?.enabled ? { title: info.photoBooth.title || '포토부스', text: info.photoBooth.content, icon: '📷' } : null,
+    flowerChild: info.flowerChild?.enabled ? { title: info.flowerChild.title || '화동', text: info.flowerChild.content, icon: '🌸' } : null,
+    flowerGift: info.flowerGift?.enabled ? { title: info.flowerGift.title || '화환', text: info.flowerGift.content, icon: '💐' } : null,
+    wreath: info.wreath?.enabled ? { title: info.wreath.title || '화환', text: info.wreath.content, icon: '🎀' } : null,
+    shuttle: info.shuttle?.enabled ? { title: info.shuttle.title || '셔틀버스', text: info.shuttle.content, icon: '🚌' } : null,
+    reception: info.reception?.enabled ? { title: info.reception.title || '피로연', text: info.reception.content, icon: '🍽️' } : null,
+  }
+  const baseKeys = Object.keys(byKey)
+  const customIds: string[] = []
   if (info.customItems && Array.isArray(info.customItems)) {
-    info.customItems.forEach((item: any) => {
-      if (item.enabled) items.push({ title: item.title, text: item.content, icon: item.emoji || '📋' })
+    info.customItems.forEach((item: any, i: number) => {
+      const id = item.id || `custom-index-${i}`
+      customIds.push(id)
+      byKey[id] = item.enabled ? { title: item.title, text: item.content, icon: item.emoji || '📋' } : null
     })
   }
+  // 순서 — 에디터에서 정한 itemOrder 먼저, 나머지는 기본 순서(기본 항목 → 직접 추가한 항목). itemOrder 가 없으면 기존과 같음
+  const all = [...baseKeys, ...customIds]
+  const saved: string[] = Array.isArray(info.itemOrder) ? info.itemOrder.filter((k: string) => all.includes(k)) : []
+  const order = [...saved, ...all.filter((k) => !saved.includes(k))]
+  const items = order.map((k) => byKey[k]).filter((x): x is GuideItem => !!x)
 
   const pastelBgs = ['#F0F7FF', '#FFF5F5', '#F5FFF0', '#FFF8E1', '#F3F0FF', '#FFF0F7', '#F0FFFA', '#FFFBF0']
   const { currentIndex: activeSlide, setCurrentIndex: setActiveSlide, style: guidanceSwipeStyle, handlers: guidanceHandlers, containerRef: guidanceContainerRef } = useSwipeCarousel(items.length || 1)

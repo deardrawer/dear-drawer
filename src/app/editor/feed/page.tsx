@@ -124,6 +124,7 @@ export interface FeedInvitationData {
       shuttle: { title: string; content: string; enabled: boolean }
       reception: { title: string; content: string; enabled: boolean }
       customItems: { id: string; emoji?: string; title: string; content: string; enabled: boolean }[]
+      itemOrder?: string[]  // 안내사항 순서 (기본 키 + 커스텀 항목 id) — 없으면 기본 순서
     }
     thankYou: {
       title: string

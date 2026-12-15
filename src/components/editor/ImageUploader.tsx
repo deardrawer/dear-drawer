@@ -277,12 +277,12 @@ function SortableImageItem({
 
   return (
     <div ref={setNodeRef} style={style} {...attributes} className="relative">
-      {/* 드래그 핸들 */}
+      {/* 드래그 핸들 — 모바일: touch-none 이어야 손가락으로 끌 때 화면 스크롤 대신 드래그가 됨 */}
       <div
         {...listeners}
-        className="absolute top-1 left-1 z-10 p-1 rounded bg-black/40 cursor-grab active:cursor-grabbing touch-manipulation"
+        className="absolute top-1 left-1 z-10 p-1.5 rounded bg-black/40 cursor-grab active:cursor-grabbing touch-none select-none"
       >
-        <GripVertical className="w-3.5 h-3.5 text-white" />
+        <GripVertical className="w-4 h-4 text-white" />
       </div>
       <ImageUploader
         value={img}

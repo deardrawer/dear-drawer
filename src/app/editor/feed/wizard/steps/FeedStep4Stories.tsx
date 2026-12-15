@@ -32,6 +32,12 @@ function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (v: b
 // 안내사항 항목 키 목록 — 하객 화면(GuidancePost)의 기본 순서와 같게 (순서를 안 바꾼 청첩장은 지금 그대로 보임)
 const INFO_KEYS = ['dressCode', 'photoShare', 'photoBooth', 'flowerChild', 'flowerGift', 'wreath', 'shuttle', 'reception'] as const
 
+// 기본 항목 제목 (입력칸을 비웠을 때 보이는 안내)
+const INFO_DEFAULT_TITLES: Record<string, string> = {
+  dressCode: '드레스코드', photoShare: '사진 공유', photoBooth: '포토부스', flowerChild: '화동 안내',
+  flowerGift: '꽃 답례품 안내', wreath: '화환 안내', shuttle: '셔틀버스 안내', reception: '피로연 안내',
+}
+
 /** 안내사항 순서 — 저장된 itemOrder(기본 키 + 커스텀 항목 id) 앞에, 빠진 기본 항목 · 새 커스텀 항목은 뒤에 붙임 */
 function infoOrder(itemOrder: string[] | undefined, customIds: string[]): string[] {
   const all = [...INFO_KEYS, ...customIds]
@@ -653,7 +659,13 @@ export default function FeedStep4Stories({
               <div key={key} className="p-4 bg-gray-50 rounded-lg space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <MoveButtons k={key} />
-                  <span className="flex-1 text-sm font-medium text-gray-700">{item.title}</span>
+                  {/* 기본 항목 제목도 직접 고칠 수 있음 — 비우면 하객 화면엔 기본 제목 */}
+                  <input
+                    value={item.title}
+                    onChange={(e) => updateNestedData(`content.info.${key}.title`, e.target.value)}
+                    placeholder={INFO_DEFAULT_TITLES[key] || '제목을 입력하세요'}
+                    className="flex-1 min-w-0 text-sm font-medium px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[var(--ed-accent,#7A5A44)] focus:border-[var(--ed-accent,#7A5A44)]"
+                  />
                   <ToggleSwitch
                     checked={item.enabled}
                     onChange={() => toggleInfoItem(key)}

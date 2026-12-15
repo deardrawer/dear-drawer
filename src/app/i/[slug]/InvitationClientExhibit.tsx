@@ -1915,7 +1915,7 @@ function GuidancePost({
     photoShare: info.photoShare?.enabled ? { title: info.photoShare.title || '사진 공유', text: info.photoShare.content, icon: '📸', buttonText: info.photoShare.buttonText, url: info.photoShare.url } : null,
     photoBooth: info.photoBooth?.enabled ? { title: info.photoBooth.title || '포토부스', text: info.photoBooth.content, icon: '📷' } : null,
     flowerChild: info.flowerChild?.enabled ? { title: info.flowerChild.title || '화동', text: info.flowerChild.content, icon: '🌸' } : null,
-    flowerGift: info.flowerGift?.enabled ? { title: info.flowerGift.title || '화환', text: info.flowerGift.content, icon: '💐' } : null,
+    flowerGift: info.flowerGift?.enabled ? { title: info.flowerGift.title || '꽃 답례품', text: info.flowerGift.content, icon: '💐' } : null,
     wreath: info.wreath?.enabled ? { title: info.wreath.title || '화환', text: info.wreath.content, icon: '🎀' } : null,
     shuttle: info.shuttle?.enabled ? { title: info.shuttle.title || '셔틀버스', text: info.shuttle.content, icon: '🚌' } : null,
     reception: info.reception?.enabled ? { title: info.reception.title || '피로연', text: info.reception.content, icon: '🍽️' } : null,

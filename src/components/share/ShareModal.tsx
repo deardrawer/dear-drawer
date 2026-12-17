@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { saveQrImage } from '@/lib/saveQrImage'
 import QRCode from 'qrcode'
 import {
   Dialog,
@@ -82,6 +83,19 @@ export default function ShareModal({
       setSlug(defaultSlug)
     }
   }, [groomName, brideName, weddingDate, slug])
+
+  // 방문자 수 — 창이 열릴 때마다 실제 기록을 불러옴 (전에는 불러오는 곳이 없어 늘 0명이었음)
+  useEffect(() => {
+    if (!open || !invitationId || invitationId === 'preview') return
+    let alive = true
+    fetch(`/api/invitations/${invitationId}/visitors`, { cache: 'no-store' })
+      .then((r) => (r.ok ? (r.json() as Promise<{ total?: number; today?: number }>) : null))
+      .then((d) => {
+        if (alive && d) setPageViews({ total: d.total || 0, today: d.today || 0 })
+      })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [open, invitationId])
 
   // Generate QR code when QR tab is active and canvas is available (QR은 항상 불변 id URL 사용)
   useEffect(() => {
@@ -173,12 +187,7 @@ export default function ShareModal({
   }
 
   const handleDownloadQR = () => {
-    if (qrCodeUrl) {
-      const link = document.createElement('a')
-      link.download = `qrcode-${slug || invitationId}.png`
-      link.href = qrCodeUrl
-      link.click()
-    }
+    if (qrCodeUrl) saveQrImage(qrCodeUrl, `qrcode-${slug || invitationId}.png`)
   }
 
   const handleKakaoShare = () => {

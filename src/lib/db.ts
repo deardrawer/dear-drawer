@@ -412,6 +412,25 @@ export async function getPageViewStats(invitationId: string): Promise<{
   };
 }
 
+// 방문자 수 (공유 창 표시용) — 같은 사람(IP + 브라우저)은 하루 한 번만 셈, '오늘'은 한국 시간 기준
+export async function getVisitorStats(invitationId: string): Promise<{
+  total: number;
+  today: number;
+}> {
+  const db = await getDB();
+  const who = "COALESCE(visitor_ip, '') || '|' || COALESCE(user_agent, '')";
+  const row = await db
+    .prepare(
+      `SELECT
+         COUNT(DISTINCT ${who} || '|' || date(viewed_at, '+9 hours')) as total,
+         COUNT(DISTINCT CASE WHEN date(viewed_at, '+9 hours') = date('now', '+9 hours') THEN ${who} END) as today
+       FROM page_views WHERE invitation_id = ?`
+    )
+    .bind(invitationId)
+    .first<{ total: number; today: number }>();
+  return { total: row?.total || 0, today: row?.today || 0 };
+}
+
 // RSVP 타입
 export interface RSVPResponse {
   id: string;

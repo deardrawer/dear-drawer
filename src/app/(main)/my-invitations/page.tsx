@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useMemo } from 'react'
+import { saveQrImage } from '@/lib/saveQrImage'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { isPostDrawerActiveKST, isWeddingArchivedKST } from '@/lib/weddingLifecycle'
 import Link from 'next/link'
@@ -157,6 +158,10 @@ const MI = { ink: '#1F1C19', ink2: '#5E5751', ink3: '#9A908C', line: 'rgba(31,28
 const MI_FONT = "'Inter', 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif"
 const MI_CSS = `
   .mi { -webkit-font-smoothing: antialiased; }
+  .mi-mtabs [role=tab] { flex: 0 0 auto; padding: 10px 0; margin-bottom: -1px; border-radius: 0; background: transparent !important; box-shadow: none !important; color: #9A908C; font-size: 13.5px; font-weight: 500; border: 0; border-bottom: 1.5px solid transparent; gap: 5px; }
+  .mi-tight { letter-spacing: -0.015em; line-height: 1.4; }
+  .mi-tight p, .mi-tight li, .mi-tight span { line-height: inherit; }
+  .mi-mtabs [role=tab][data-state=active] { color: #1F1C19; font-weight: 600; border-bottom-color: #1F1C19; }
   .mi a { color: inherit; text-decoration: none; }
   .mi a.mi-btn-ink { color: #FFF9F8; }
   .mi-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(12px, 1.8vw, 24px); }
@@ -287,6 +292,7 @@ export default function MyInvitationsPage() {
   const [rsvpData, setRsvpData] = useState<RSVPData[]>([])
   const [guestbookData, setGuestbookData] = useState<GuestbookMessage[]>([])
   const [isLoadingManageData, setIsLoadingManageData] = useState(false)
+  const [manageVisitors, setManageVisitors] = useState<{ total: number; today: number } | null>(null)
   const [deletingMessageId, setDeletingMessageId] = useState<string | null>(null)
   const [customSlug, setCustomSlug] = useState('')
   const [isUpdatingSlug, setIsUpdatingSlug] = useState(false)
@@ -397,6 +403,12 @@ export default function MyInvitationsPage() {
 
   const fetchManageData = async (invitationId: string) => {
     setIsLoadingManageData(true)
+    setManageVisitors(null)
+    // 방문자 수 — 따로 불러와서, 실패해도 RSVP · 방명록은 그대로
+    fetch(`/api/invitations/${invitationId}/visitors`, { cache: 'no-store' })
+      .then((r) => (r.ok ? (r.json() as Promise<{ total?: number; today?: number }>) : null))
+      .then((d) => { if (d) setManageVisitors({ total: d.total || 0, today: d.today || 0 }) })
+      .catch(() => {})
     try {
       const [rsvpRes, guestbookRes] = await Promise.all([
         fetch(`/api/rsvp?invitationId=${invitationId}`),
@@ -553,12 +565,7 @@ export default function MyInvitationsPage() {
   }
 
   const handleDownloadQR = () => {
-    if (qrCodeUrl && shareInvitation) {
-      const link = document.createElement('a')
-      link.download = `qrcode-${shareInvitation.slug || shareInvitation.id}.png`
-      link.href = qrCodeUrl
-      link.click()
-    }
+    if (qrCodeUrl && shareInvitation) saveQrImage(qrCodeUrl, `qrcode-${shareInvitation.slug || shareInvitation.id}.png`)
   }
 
   const handleKakaoShare = () => {
@@ -638,12 +645,7 @@ export default function MyInvitationsPage() {
   }
 
   const handleManageDownloadQR = () => {
-    if (manageQrCodeUrl && manageInvitation) {
-      const link = document.createElement('a')
-      link.download = `qrcode-${manageInvitation.slug || manageInvitation.id}.png`
-      link.href = manageQrCodeUrl
-      link.click()
-    }
+    if (manageQrCodeUrl && manageInvitation) saveQrImage(manageQrCodeUrl, `qrcode-${manageInvitation.slug || manageInvitation.id}.png`)
   }
 
   const fetchDeardrawerStatus = async (invitationId: string) => {
@@ -1290,17 +1292,26 @@ export default function MyInvitationsPage() {
 
       {/* 관리 모달 (탭) */}
       <Dialog open={!!manageInvitation} onOpenChange={() => setManageInvitation(null)}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
+        <DialogContent className="mi-tight max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
           <DialogHeader>
-            <DialogTitle>
-              {manageInvitation?.groom_name} & {manageInvitation?.bride_name} 청첩장 관리
+            <DialogTitle className="text-left" style={{ fontFamily: MI_FONT, color: MI.ink }}>
+              <span className="block text-[11px] font-medium tracking-[.14em] mb-1.5" style={{ color: MI.ink3 }}>청첩장 관리</span>
+              <span className="block text-[19px] font-semibold tracking-[-.02em]">{manageInvitation?.groom_name} · {manageInvitation?.bride_name}</span>
             </DialogTitle>
           </DialogHeader>
 
+          {/* 방문자 수 — 같은 사람은 하루 한 번만 셈 */}
+          <div className="flex items-baseline gap-2 pb-4" style={{ fontFamily: MI_FONT, borderBottom: `1px solid ${MI.line}` }}>
+            <span className="text-[12.5px]" style={{ color: MI.ink2 }}>청첩장을 본 사람</span>
+            <span className="text-[26px] font-semibold tabular-nums tracking-[-.03em] leading-none ml-auto" style={{ color: MI.ink }}>{manageVisitors ? manageVisitors.total : '–'}</span>
+            <span className="text-[12.5px]" style={{ color: MI.ink2 }}>명</span>
+            <span className="text-[12px] tabular-nums pl-2.5 ml-0.5" style={{ color: MI.ink3, borderLeft: `1px solid ${MI.line}` }}>오늘 {manageVisitors ? manageVisitors.today : '–'}</span>
+          </div>
+
           <Tabs defaultValue="rsvp" className="flex-1 overflow-hidden flex flex-col">
-            <TabsList className={`grid w-full ${manageInvitation?.is_paid ? 'grid-cols-3' : 'grid-cols-2'}`}>
-              <TabsTrigger value="rsvp">RSVP ({rsvpSummary.total})</TabsTrigger>
-              <TabsTrigger value="guestbook">방명록 ({guestbookData.length})</TabsTrigger>
+            <TabsList className="mi-mtabs w-full justify-start gap-5 h-auto p-0 bg-transparent rounded-none" style={{ fontFamily: MI_FONT, borderBottom: `1px solid ${MI.line}` }}>
+              <TabsTrigger value="rsvp">참석 여부 <span className="tabular-nums" style={{ color: MI.ink3 }}>{rsvpSummary.total}</span></TabsTrigger>
+              <TabsTrigger value="guestbook">방명록 <span className="tabular-nums" style={{ color: MI.ink3 }}>{guestbookData.length}</span></TabsTrigger>
               {!!manageInvitation?.is_paid && (
                 <TabsTrigger value="deardrawer">데이드로어</TabsTrigger>
               )}
@@ -1316,23 +1327,20 @@ export default function MyInvitationsPage() {
                 <TabsContent value="rsvp" className="flex-1 overflow-auto mt-4">
                   <div className="space-y-4">
                     {/* 요약 카드 */}
-                    <div className="grid grid-cols-4 gap-2 text-center">
-                      <div className="p-3 bg-green-50 rounded-lg">
-                        <p className="text-2xl font-bold text-green-600">{rsvpSummary.attending}</p>
-                        <p className="text-xs text-green-600">참석</p>
-                      </div>
-                      <div className="p-3 bg-red-50 rounded-lg">
-                        <p className="text-2xl font-bold text-red-600">{rsvpSummary.notAttending}</p>
-                        <p className="text-xs text-red-600">불참</p>
-                      </div>
-                      <div className="p-3 bg-yellow-50 rounded-lg">
-                        <p className="text-2xl font-bold text-yellow-600">{rsvpSummary.pending}</p>
-                        <p className="text-xs text-yellow-600">미정</p>
-                      </div>
-                      <div className="p-3 bg-rose-50 rounded-lg">
-                        <p className="text-2xl font-bold text-rose-600">{rsvpSummary.totalGuests}명</p>
-                        <p className="text-xs text-rose-600">식사인원</p>
-                      </div>
+                    <div className="grid grid-cols-4" style={{ fontFamily: MI_FONT }}>
+                      {([
+                        ['참석', rsvpSummary.attending, ''],
+                        ['불참', rsvpSummary.notAttending, ''],
+                        ['미정', rsvpSummary.pending, ''],
+                        ['식사 인원', rsvpSummary.totalGuests, '명'],
+                      ] as const).map(([label, n, unit], i) => (
+                        <div key={label} className="py-1" style={{ paddingLeft: i ? 14 : 0, borderLeft: i ? `1px solid ${MI.line}` : 'none' }}>
+                          <p className="text-[11.5px] mb-1" style={{ color: MI.ink3 }}>{label}</p>
+                          <p className="text-[22px] font-semibold tabular-nums tracking-[-.03em] leading-none" style={{ color: MI.ink }}>
+                            {n}<span className="text-[12px] font-normal ml-0.5" style={{ color: MI.ink2 }}>{unit}</span>
+                          </p>
+                        </div>
+                      ))}
                     </div>
 
                     {/* 참석률 프로그레스 바 */}
@@ -1346,10 +1354,10 @@ export default function MyInvitationsPage() {
                             {rsvpSummary.attending}/{rsvpSummary.total}
                           </span>
                         </div>
-                        <div className="w-full h-2 bg-gray-100 rounded-full">
+                        <div className="w-full h-[3px] rounded-full" style={{ background: MI.line }}>
                           <div
-                            className="h-full bg-green-500 rounded-full transition-all duration-500"
-                            style={{ width: `${(rsvpSummary.attending / rsvpSummary.total) * 100}%` }}
+                            className="h-full rounded-full transition-all duration-500"
+                            style={{ width: `${(rsvpSummary.attending / rsvpSummary.total) * 100}%`, background: MI.ink }}
                           />
                         </div>
                       </div>
@@ -1372,7 +1380,7 @@ export default function MyInvitationsPage() {
 
                     {/* 필터 탭 + CSV */}
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex gap-1 overflow-x-auto flex-1">
+                      <div className="flex gap-3 overflow-x-auto flex-1">
                         {([
                           { key: 'all' as const, label: '전체', count: rsvpData.length },
                           { key: 'attending' as const, label: '참석', count: rsvpSummary.attending },
@@ -1386,22 +1394,16 @@ export default function MyInvitationsPage() {
                           <button
                             key={tab.key}
                             onClick={() => setRsvpFilter(tab.key)}
-                            className={`flex-shrink-0 px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
-                              rsvpFilter === tab.key
-                                ? 'bg-gray-900 text-white'
-                                : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-                            }`}
+                            className="flex-shrink-0 px-1 py-1 text-[12.5px] transition-colors"
+                            style={{ fontFamily: MI_FONT, color: rsvpFilter === tab.key ? MI.ink : MI.ink3, fontWeight: rsvpFilter === tab.key ? 600 : 400, borderBottom: `1.5px solid ${rsvpFilter === tab.key ? MI.ink : 'transparent'}` }}
                           >
-                            {tab.label} {tab.count}
+                            {tab.label} <span className="tabular-nums">{tab.count}</span>
                           </button>
                         ))}
                       </div>
-                      <Button variant="outline" size="sm" onClick={handleExportRSVP} className="flex-shrink-0 h-7 px-2 text-xs">
-                        <svg className="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                        CSV
-                      </Button>
+                      <button type="button" onClick={handleExportRSVP} className="flex-shrink-0 text-[12px] underline underline-offset-2" style={{ fontFamily: MI_FONT, color: MI.ink2 }}>
+                        CSV 받기
+                      </button>
                     </div>
 
                     {/* 검색 + 정렬 */}
@@ -1418,13 +1420,15 @@ export default function MyInvitationsPage() {
                           placeholder="이름 검색"
                           value={rsvpSearch}
                           onChange={(e) => setRsvpSearch(e.target.value)}
-                          className="pl-8 h-8 text-xs"
+                          className="pl-8 h-9 text-[12.5px] rounded-lg shadow-none"
+                          style={{ borderColor: MI.line }}
                         />
                       </div>
                       <select
                         value={rsvpSort}
                         onChange={(e) => setRsvpSort(e.target.value as 'date' | 'name' | 'count')}
-                        className="h-8 px-2 text-xs border border-gray-200 rounded-md bg-white text-gray-600"
+                        className="h-9 px-2 text-[12.5px] border rounded-lg bg-white"
+                        style={{ borderColor: MI.line, color: MI.ink2 }}
                       >
                         <option value="date">최신순</option>
                         <option value="name">이름순</option>
@@ -1475,8 +1479,8 @@ export default function MyInvitationsPage() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-center text-gray-400 py-8">
-                        {rsvpSearch || rsvpFilter !== 'all' ? '검색 결과가 없습니다' : '아직 RSVP 응답이 없습니다'}
+                      <p className="text-center py-10 text-[13px]" style={{ fontFamily: MI_FONT, color: MI.ink3 }}>
+                        {rsvpSearch || rsvpFilter !== 'all' ? '검색 결과가 없어요' : '아직 참석 여부를 보낸 하객이 없어요'}
                       </p>
                     )}
                   </div>
@@ -1484,54 +1488,37 @@ export default function MyInvitationsPage() {
 
                 {/* 방명록 탭 */}
                 <TabsContent value="guestbook" className="flex-1 overflow-auto mt-4">
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center">
-                      <p className="text-sm text-gray-500">총 {guestbookData.length}개의 메시지</p>
-                      <Button variant="outline" size="sm" onClick={handleExportGuestbook}>
-                        <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                        CSV 내보내기
-                      </Button>
+                  <div className="space-y-3" style={{ fontFamily: MI_FONT }}>
+                    <div className="flex justify-between items-baseline">
+                      <p className="text-[12.5px]" style={{ color: MI.ink3 }}>메시지 <span className="tabular-nums" style={{ color: MI.ink }}>{guestbookData.length}</span>개</p>
+                      <button type="button" onClick={handleExportGuestbook} className="text-[12px] underline underline-offset-2" style={{ color: MI.ink2 }}>
+                        CSV 받기
+                      </button>
                     </div>
 
                     {guestbookData.length > 0 ? (
-                      <div className="overflow-x-auto max-h-[350px] overflow-y-auto">
-                        <table className="w-full text-sm">
-                          <thead className="sticky top-0 bg-white">
-                            <tr className="border-b">
-                              <th className="text-left py-2 px-2 font-medium">이름</th>
-                              <th className="text-left py-2 px-2 font-medium">메시지</th>
-                              <th className="text-left py-2 px-2 font-medium">등록일</th>
-                              <th className="text-left py-2 px-2 font-medium">관리</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {guestbookData.map((msg) => (
-                              <tr key={msg.id} className="border-b">
-                                <td className="py-2 px-2 font-medium">{msg.guest_name}</td>
-                                <td className="py-2 px-2 text-gray-700 max-w-[200px]">{msg.message}</td>
-                                <td className="py-2 px-2 text-gray-500 text-xs">
-                                  {new Date(msg.created_at).toLocaleDateString('ko-KR')}
-                                </td>
-                                <td className="py-2 px-2">
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => handleDeleteGuestbookMessage(msg.id)}
-                                    disabled={deletingMessageId === msg.id}
-                                    className="text-red-500 hover:text-red-600 hover:bg-red-50 h-7 px-2"
-                                  >
-                                    {deletingMessageId === msg.id ? '...' : '삭제'}
-                                  </Button>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
+                      <ul className="max-h-[380px] overflow-y-auto" style={{ borderTop: `1px solid ${MI.line}` }}>
+                        {guestbookData.map((msg) => (
+                          <li key={msg.id} className="py-3" style={{ borderBottom: `1px solid ${MI.line}` }}>
+                            <div className="flex items-baseline gap-2">
+                              <span className="text-[13.5px] font-semibold" style={{ color: MI.ink }}>{msg.guest_name}</span>
+                              <span className="text-[11.5px] tabular-nums" style={{ color: MI.ink3 }}>{new Date(msg.created_at).toLocaleDateString('ko-KR')}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteGuestbookMessage(msg.id)}
+                                disabled={deletingMessageId === msg.id}
+                                className="ml-auto text-[11.5px] disabled:opacity-40"
+                                style={{ color: MI.ink3 }}
+                              >
+                                {deletingMessageId === msg.id ? '지우는 중…' : '삭제'}
+                              </button>
+                            </div>
+                            <p className="text-[13px] mt-1 whitespace-pre-line break-keep" style={{ color: MI.ink2 }}>{msg.message}</p>
+                          </li>
+                        ))}
+                      </ul>
                     ) : (
-                      <p className="text-center text-gray-400 py-8">아직 방명록 메시지가 없습니다</p>
+                      <p className="text-center py-10 text-[13px]" style={{ color: MI.ink3 }}>아직 방명록 메시지가 없어요</p>
                     )}
                   </div>
                 </TabsContent>
@@ -1704,7 +1691,8 @@ export default function MyInvitationsPage() {
 
           <Link
             href={`/dashboard/${manageInvitation?.id}`}
-            className="flex items-center justify-center gap-2 w-full py-3 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors mt-3"
+            className="flex items-center justify-center gap-1.5 w-full py-3 text-[13px] font-medium rounded-lg transition-colors mt-3 hover:bg-black/[.03]"
+            style={{ fontFamily: MI_FONT, color: MI.ink, border: `1px solid ${MI.line}` }}
           >
             상세보기
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>

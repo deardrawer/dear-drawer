@@ -51,7 +51,12 @@ type GuestbookMessage = {
   created_at: string
 }
 
-const COLORS = ['#10B981', '#EF4444', '#F59E0B']
+const COLORS = ['#1F1C19', '#B9AFA9', '#E4DDD8']
+// 내 청첩장 · 관리 창과 같은 톤
+const D = { ink: '#1F1C19', ink2: '#5E5751', ink3: '#9A908C', line: 'rgba(31,28,25,.11)' }
+// 신랑 · 신부 색 — 신랑 Serenity(PANTONE 15-3919) · 신부 Rose Quartz(PANTONE 13-1520)
+const SIDE = { groom: '#92A8D1', bride: '#F7CAC9' } as const
+const D_FONT = "'Inter', 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif"
 
 export default function DashboardPage() {
   const params = useParams()
@@ -107,11 +112,17 @@ export default function DashboardPage() {
   const [guestbookPage, setGuestbookPage] = useState(1)
   const [deletingMessageId, setDeletingMessageId] = useState<string | null>(null)
   const [templateId, setTemplateId] = useState<string | null>(null)
+  const [visitors, setVisitors] = useState<{ total: number; today: number } | null>(null)
 
   useEffect(() => {
     fetchRSVPData()
     fetchGuestbookData()
     fetchTemplateId()
+    // 방문자 수 — 같은 사람은 하루 한 번만 셈
+    fetch(`/api/invitations/${invitationId}/visitors`, { cache: 'no-store' })
+      .then((r) => (r.ok ? (r.json() as Promise<{ total?: number; today?: number }>) : null))
+      .then((d) => { if (d) setVisitors({ total: d.total || 0, today: d.today || 0 }) })
+      .catch(() => {})
   }, [invitationId])
 
   const fetchTemplateId = async () => {
@@ -155,9 +166,9 @@ export default function DashboardPage() {
   }
 
   const chartData = [
-    { name: '참석', value: summary.attending, color: '#10B981' },
-    { name: '불참', value: summary.notAttending, color: '#EF4444' },
-    { name: '미정', value: summary.pending, color: '#F59E0B' },
+    { name: '참석', value: summary.attending, color: COLORS[0] },
+    { name: '불참', value: summary.notAttending, color: COLORS[1] },
+    { name: '미정', value: summary.pending, color: COLORS[2] },
   ].filter(item => item.value > 0)
 
   // Filter helpers
@@ -201,11 +212,8 @@ export default function DashboardPage() {
     }
   }
 
-  const getSideFilterColor = (key: string): string => {
-    if (key.startsWith('groom')) return 'bg-blue-100 text-blue-700 border-blue-300'
-    if (key.startsWith('bride')) return 'bg-pink-100 text-pink-700 border-pink-300'
-    return 'bg-gray-200 text-gray-700 border-gray-400'
-  }
+  // 소속 칩도 색 구분 없이 같은 톤 (선택 표시는 .dd-chip[data-active])
+  const getSideFilterColor = (): string => 'dd-chip-on'
 
   // Counts for chip badges
   const counts = {
@@ -406,10 +414,10 @@ export default function DashboardPage() {
 
   const getAttendanceColor = (attendance: string) => {
     switch (attendance) {
-      case 'attending': return 'bg-green-100 text-green-700'
-      case 'not_attending': return 'bg-red-100 text-red-700'
-      case 'pending': return 'bg-yellow-100 text-yellow-700'
-      default: return 'bg-gray-100 text-gray-700'
+      case 'attending': return 'dd-tag dd-tag-ink'
+      case 'not_attending': return 'dd-tag'
+      case 'pending': return 'dd-tag dd-tag-dash'
+      default: return 'dd-tag'
     }
   }
 
@@ -420,18 +428,12 @@ export default function DashboardPage() {
     <button
       type="button"
       onClick={onClick}
-      className={cn(
-        'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors active:scale-95',
-        isActive ? activeClass : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
-      )}
+      data-active={isActive ? '' : undefined}
+      data-tone={activeClass ? 'on' : undefined}
+      className="dd-chip inline-flex items-center gap-1 px-0.5 py-1 text-[12.5px] transition-colors"
     >
       {label}
-      <span className={cn(
-        'inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-[10px] font-semibold',
-        isActive ? 'bg-white/30 text-inherit' : 'bg-gray-100 text-gray-500'
-      )}>
-        {count}
-      </span>
+      <span className="tabular-nums">{count}</span>
     </button>
   )
 
@@ -444,15 +446,28 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-6 md:py-8">
-      {/* Header */}
-      <div className="mb-6 md:mb-8">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="container mx-auto px-4 py-6 md:py-8 max-w-5xl" style={{ fontFamily: D_FONT, letterSpacing: '-0.015em', lineHeight: 1.4 }}>
+      <style>{`
+        .dd-card { border: 0; border-top: 1px solid ${D.line}; border-radius: 0; box-shadow: none; background: transparent; }
+        .dd-flat { border-top: 0; }
+        .dd-card > div:first-child { padding-left: 0; padding-right: 0; }
+        .dd-card [data-slot=card-content], .dd-card > div:last-child { padding-left: 0; padding-right: 0; }
+        .dd-chip { color: ${D.ink3}; border-bottom: 1.5px solid transparent; }
+        .dd-chip[data-active] { color: ${D.ink}; font-weight: 600; border-bottom-color: ${D.ink}; }
+        .dd-tag { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: 11px; color: ${D.ink2}; border: 1px solid ${D.line}; background: transparent; }
+        .dd-tag-ink { color: #FFF9F8; background: ${D.ink}; border-color: ${D.ink}; }
+        .dd-tag-dash { border-style: dashed; color: ${D.ink3}; }
+        .dd-groom { background: ${SIDE.groom}40; border-color: transparent; color: ${D.ink}; }
+        .dd-bride { background: ${SIDE.bride}99; border-color: transparent; color: ${D.ink}; }
+      `}</style>
+      {/* 머리 */}
+      <div className="mb-7 md:mb-9" style={{ fontFamily: D_FONT }}>
+        <div className="flex items-end justify-between gap-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900">RSVP 대시보드</h1>
-            <p className="text-sm text-gray-500 mt-1">참석 응답을 확인하고 관리하세요</p>
+            <p className="text-[11px] font-medium tracking-[.14em] mb-1.5" style={{ color: D.ink3 }}>참석 여부 · 방명록</p>
+            <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-.025em]" style={{ color: D.ink }}>하객 응답</h1>
           </div>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-4 text-[12.5px] shrink-0">
             <Link href={
               templateId === 'narrative-parents' || templateId === 'parents'
                 ? `/editor/parents?id=${invitationId}`
@@ -469,89 +484,69 @@ export default function DashboardPage() {
                 : templateId === 'narrative-magazine' || templateId === 'narrative-film' || templateId === 'narrative-record'
                 ? `/editor/feed?id=${invitationId}`
                 : `/editor?id=${invitationId}`
-            }>
-              <Button variant="outline" size="sm" className="text-xs sm:text-sm">에디터로 돌아가기</Button>
-            </Link>
-            <Button onClick={handleExportCSV} size="sm" className="text-xs sm:text-sm">
-              <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              CSV
-            </Button>
+            } className="underline underline-offset-2" style={{ color: D.ink2 }}>에디터로</Link>
+            <button type="button" onClick={handleExportCSV} className="underline underline-offset-2" style={{ color: D.ink2 }}>CSV 받기</button>
           </div>
         </div>
       </div>
 
-      {/* Stats Cards — compact on mobile */}
-      <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-6 gap-2 sm:gap-4 mb-4 md:mb-8">
-        <Card className="p-0">
-          <CardContent className="p-3 sm:p-4">
-            <p className="text-[10px] sm:text-sm font-medium text-gray-500 truncate">총 응답</p>
-            <div className="text-xl sm:text-3xl font-bold mt-1">{summary.total}<span className="text-sm sm:text-lg font-normal text-gray-400">건</span></div>
-          </CardContent>
-        </Card>
-        <Card className="p-0">
-          <CardContent className="p-3 sm:p-4">
-            <p className="text-[10px] sm:text-sm font-medium text-green-600 truncate">참석</p>
-            <div className="text-xl sm:text-3xl font-bold text-green-600 mt-1">{summary.attending}<span className="text-sm sm:text-lg font-normal text-gray-400">건</span></div>
-          </CardContent>
-        </Card>
-        <Card className="p-0">
-          <CardContent className="p-3 sm:p-4">
-            <p className="text-[10px] sm:text-sm font-medium text-red-600 truncate">불참</p>
-            <div className="text-xl sm:text-3xl font-bold text-red-600 mt-1">{summary.notAttending}<span className="text-sm sm:text-lg font-normal text-gray-400">건</span></div>
-          </CardContent>
-        </Card>
-        <Card className="p-0">
-          <CardContent className="p-3 sm:p-4">
-            <p className="text-[10px] sm:text-sm font-medium text-gray-500 truncate">예상 참석</p>
-            <div className="text-xl sm:text-3xl font-bold text-rose-600 mt-1">{summary.totalGuests}<span className="text-sm sm:text-lg font-normal text-gray-400">명</span></div>
-          </CardContent>
-        </Card>
-        <Card className="p-0">
-          <CardContent className="p-3 sm:p-4">
-            <p className="text-[10px] sm:text-sm font-medium text-orange-600 truncate">식사</p>
-            <div className="text-xl sm:text-3xl font-bold text-orange-600 mt-1">{summary.mealYes}<span className="text-sm sm:text-lg font-normal text-gray-400">명</span></div>
-            <p className="text-[10px] text-gray-400 mt-0.5 hidden sm:block">안함 {summary.mealNo}명</p>
-          </CardContent>
-        </Card>
-        <Card className="p-0">
-          <CardContent className="p-3 sm:p-4">
-            <p className="text-[10px] sm:text-sm font-medium text-purple-600 truncate">버스</p>
-            <div className="text-xl sm:text-3xl font-bold text-purple-600 mt-1">{summary.shuttleYes}<span className="text-sm sm:text-lg font-normal text-gray-400">명</span></div>
-            <p className="text-[10px] text-gray-400 mt-0.5 hidden sm:block">미이용 {summary.shuttleNo}명</p>
-          </CardContent>
-        </Card>
-        <Card className="p-0">
-          <CardContent className="p-3 sm:p-4">
-            <p className="text-[10px] sm:text-sm font-medium text-teal-600 truncate">애프터파티</p>
-            <div className="text-xl sm:text-3xl font-bold text-teal-600 mt-1">{summary.afterPartyYes}<span className="text-sm sm:text-lg font-normal text-gray-400">명</span></div>
-            <p className="text-[10px] text-gray-400 mt-0.5 hidden sm:block">불참 {summary.afterPartyNo}명</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Side Stats Cards */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-4 mb-6 md:mb-8">
-        <Card className="p-0">
-          <CardContent className="p-3 sm:p-4">
-            <p className="text-[10px] sm:text-sm font-medium text-blue-600">신랑측 참석</p>
-            <div className="text-xl sm:text-3xl font-bold text-blue-600 mt-1">{summary.groomSideGuests}<span className="text-sm sm:text-lg font-normal text-gray-400 ml-0.5">명</span></div>
-            <p className="text-[10px] text-gray-400 mt-0.5">응답 {summary.groomSide}건</p>
-          </CardContent>
-        </Card>
-        <Card className="p-0">
-          <CardContent className="p-3 sm:p-4">
-            <p className="text-[10px] sm:text-sm font-medium text-pink-600">신부측 참석</p>
-            <div className="text-xl sm:text-3xl font-bold text-pink-600 mt-1">{summary.brideSideGuests}<span className="text-sm sm:text-lg font-normal text-gray-400 ml-0.5">명</span></div>
-            <p className="text-[10px] text-gray-400 mt-0.5">응답 {summary.brideSide}건</p>
-          </CardContent>
-        </Card>
-      </div>
+      {/* 숫자 */}
+      <section className="mb-7 md:mb-9" style={{ fontFamily: D_FONT }}>
+        <div className="flex items-baseline gap-2 pb-4" style={{ borderBottom: `1px solid ${D.line}` }}>
+          <span className="text-[12.5px]" style={{ color: D.ink2 }}>청첩장을 본 사람</span>
+          <span className="text-[28px] font-semibold tabular-nums tracking-[-.03em] leading-none ml-auto" style={{ color: D.ink }}>{visitors ? visitors.total : '–'}</span>
+          <span className="text-[12.5px]" style={{ color: D.ink2 }}>명</span>
+          <span className="text-[12px] tabular-nums pl-2.5 ml-0.5" style={{ color: D.ink3, borderLeft: `1px solid ${D.line}` }}>오늘 {visitors ? visitors.today : '–'}</span>
+        </div>
+        <div className="grid grid-cols-4 py-4" style={{ borderBottom: `1px solid ${D.line}` }}>
+          {([
+            ['참석', summary.attending, '건'],
+            ['불참', summary.notAttending, '건'],
+            ['미정', summary.pending, '건'],
+            ['예상 인원', summary.totalGuests, '명'],
+          ] as const).map(([label, n, unit], i) => (
+            <div key={label} style={{ paddingLeft: i ? 14 : 0, borderLeft: i ? `1px solid ${D.line}` : 'none' }}>
+              <p className="text-[11.5px] mb-1" style={{ color: D.ink3 }}>{label}</p>
+              <p className="text-[22px] sm:text-[26px] font-semibold tabular-nums tracking-[-.03em] leading-none" style={{ color: D.ink }}>
+                {n}<span className="text-[12px] font-normal ml-0.5" style={{ color: D.ink2 }}>{unit}</span>
+              </p>
+            </div>
+          ))}
+        </div>
+        {/* 신랑측 · 신부측 — 숫자 + 짧은 막대 */}
+        <div className="grid grid-cols-2 gap-6 py-4" style={{ borderBottom: `1px solid ${D.line}` }}>
+          {([
+            ['신랑측', summary.groomSideGuests, summary.groomSide, SIDE.groom],
+            ['신부측', summary.brideSideGuests, summary.brideSide, SIDE.bride],
+          ] as const).map(([label, guests, count, color]) => {
+            const max = Math.max(1, summary.groomSideGuests, summary.brideSideGuests)
+            return (
+              <div key={label}>
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[12.5px]" style={{ color: D.ink2 }}>{label}</span>
+                  <span className="text-[17px] font-semibold tabular-nums ml-auto" style={{ color: D.ink }}>{guests}<span className="text-[11.5px] font-normal ml-0.5" style={{ color: D.ink2 }}>명</span></span>
+                  <span className="text-[11.5px] tabular-nums" style={{ color: D.ink3 }}>· 응답 {count}</span>
+                </div>
+                <div className="h-[6px] mt-2 rounded-full" style={{ background: 'rgba(31,28,25,.06)' }}>
+                  <div className="h-full rounded-full" style={{ width: `${(guests / max) * 100}%`, background: color }} />
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        {/* 식사 · 버스 · 애프터파티 — 응답이 있을 때만 */}
+        {(summary.mealYes + summary.mealNo + summary.shuttleYes + summary.shuttleNo + summary.afterPartyYes + summary.afterPartyNo) > 0 && (
+          <div className="flex flex-wrap gap-x-6 gap-y-2 py-3.5 text-[12.5px]" style={{ borderBottom: `1px solid ${D.line}`, color: D.ink2 }}>
+            {(summary.mealYes + summary.mealNo) > 0 && <span>식사 <b className="font-semibold tabular-nums" style={{ color: D.ink }}>{summary.mealYes}</b>명 <span style={{ color: D.ink3 }}>· 안 함 {summary.mealNo}</span></span>}
+            {(summary.shuttleYes + summary.shuttleNo) > 0 && <span>버스 <b className="font-semibold tabular-nums" style={{ color: D.ink }}>{summary.shuttleYes}</b>명 <span style={{ color: D.ink3 }}>· 미이용 {summary.shuttleNo}</span></span>}
+            {(summary.afterPartyYes + summary.afterPartyNo) > 0 && <span>애프터파티 <b className="font-semibold tabular-nums" style={{ color: D.ink }}>{summary.afterPartyYes}</b>명 <span style={{ color: D.ink3 }}>· 불참 {summary.afterPartyNo}</span></span>}
+          </div>
+        )}
+      </section>
 
       {/* Filter Bar */}
-      <Card className="mb-6 md:mb-8">
-        <CardContent className="pt-4 pb-3 px-3 sm:pt-5 sm:pb-4 sm:px-4">
+      <Card className="dd-card dd-flat mb-7 md:mb-9">
+        <CardContent className="p-0">
           {/* Search + Reset row */}
           <div className="flex items-center gap-2 sm:gap-3 mb-3">
             <div className="relative flex-1">
@@ -562,7 +557,8 @@ export default function DashboardPage() {
                 placeholder="이름 검색..."
                 value={searchQuery}
                 onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1) }}
-                className="pl-8 h-9 text-sm"
+                className="pl-8 h-9 text-[12.5px] rounded-lg shadow-none"
+                style={{ borderColor: D.line }}
               />
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -582,13 +578,13 @@ export default function DashboardPage() {
           {/* Filter chip rows */}
           <div className="space-y-1.5 sm:space-y-2">
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <span className="w-8 sm:w-14 text-[10px] sm:text-xs font-medium text-gray-500 shrink-0">참석</span>
+              <span className="w-12 sm:w-14 text-[11.5px] shrink-0" style={{ color: D.ink3 }}>참석</span>
               <FilterChip label="참석" count={counts.attending} isActive={filterStatus === 'attending'} activeClass="bg-green-100 text-green-700 border-green-300" onClick={() => { setFilterStatus(prev => prev === 'attending' ? null : 'attending'); setCurrentPage(1) }} />
               <FilterChip label="불참" count={counts.not_attending} isActive={filterStatus === 'not_attending'} activeClass="bg-red-100 text-red-700 border-red-300" onClick={() => { setFilterStatus(prev => prev === 'not_attending' ? null : 'not_attending'); setCurrentPage(1) }} />
               <FilterChip label="미정" count={counts.pending} isActive={filterStatus === 'pending'} activeClass="bg-yellow-100 text-yellow-700 border-yellow-300" onClick={() => { setFilterStatus(prev => prev === 'pending' ? null : 'pending'); setCurrentPage(1) }} />
             </div>
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <span className="w-8 sm:w-14 text-[10px] sm:text-xs font-medium text-gray-500 shrink-0">소속</span>
+              <span className="w-12 sm:w-14 text-[11.5px] shrink-0" style={{ color: D.ink3 }}>소속</span>
               {sideFilterOrder
                 .filter(key => (sideFilterCounts[key] || 0) > 0)
                 .map(key => (
@@ -597,24 +593,24 @@ export default function DashboardPage() {
                     label={getSideFilterLabel(key)}
                     count={sideFilterCounts[key]}
                     isActive={filterSides.has(key)}
-                    activeClass={getSideFilterColor(key)}
+                    activeClass={getSideFilterColor()}
                     onClick={() => toggleSideFilter(key)}
                   />
                 ))
               }
             </div>
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <span className="w-8 sm:w-14 text-[10px] sm:text-xs font-medium text-gray-500 shrink-0">식사</span>
+              <span className="w-12 sm:w-14 text-[11.5px] shrink-0" style={{ color: D.ink3 }}>식사</span>
               <FilterChip label="식사" count={counts.mealYes} isActive={filterMeal === 'yes'} activeClass="bg-orange-100 text-orange-700 border-orange-300" onClick={() => { setFilterMeal(prev => prev === 'yes' ? null : 'yes'); setCurrentPage(1) }} />
               <FilterChip label="안함" count={counts.mealNo} isActive={filterMeal === 'no'} activeClass="bg-orange-50 text-orange-600 border-orange-200" onClick={() => { setFilterMeal(prev => prev === 'no' ? null : 'no'); setCurrentPage(1) }} />
             </div>
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <span className="w-8 sm:w-14 text-[10px] sm:text-xs font-medium text-gray-500 shrink-0">버스</span>
+              <span className="w-12 sm:w-14 text-[11.5px] shrink-0" style={{ color: D.ink3 }}>버스</span>
               <FilterChip label="이용" count={counts.shuttleYes} isActive={filterShuttle === 'yes'} activeClass="bg-purple-100 text-purple-700 border-purple-300" onClick={() => { setFilterShuttle(prev => prev === 'yes' ? null : 'yes'); setCurrentPage(1) }} />
               <FilterChip label="미이용" count={counts.shuttleNo} isActive={filterShuttle === 'no'} activeClass="bg-purple-50 text-purple-600 border-purple-200" onClick={() => { setFilterShuttle(prev => prev === 'no' ? null : 'no'); setCurrentPage(1) }} />
             </div>
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <span className="w-8 sm:w-14 text-[10px] sm:text-xs font-medium text-gray-500 shrink-0">애프터</span>
+              <span className="w-12 sm:w-14 text-[11.5px] shrink-0" style={{ color: D.ink3 }}>애프터</span>
               <FilterChip label="참석" count={counts.afterPartyYes} isActive={filterAfterParty === 'yes'} activeClass="bg-teal-100 text-teal-700 border-teal-300" onClick={() => { setFilterAfterParty(prev => prev === 'yes' ? null : 'yes'); setCurrentPage(1) }} />
               <FilterChip label="불참" count={counts.afterPartyNo} isActive={filterAfterParty === 'no'} activeClass="bg-teal-50 text-teal-600 border-teal-200" onClick={() => { setFilterAfterParty(prev => prev === 'no' ? null : 'no'); setCurrentPage(1) }} />
             </div>
@@ -625,9 +621,9 @@ export default function DashboardPage() {
       {/* Chart and Table */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
         {/* Pie Chart */}
-        <Card className="lg:col-span-1">
+        <Card className="dd-card lg:col-span-1">
           <CardHeader className="pb-2 sm:pb-4">
-            <CardTitle className="text-base sm:text-lg">참석 현황</CardTitle>
+            <CardTitle className="text-[15px] font-semibold tracking-[-.02em]" style={{ color: D.ink }}>참석 현황</CardTitle>
           </CardHeader>
           <CardContent>
             {chartData.length > 0 ? (
@@ -651,18 +647,16 @@ export default function DashboardPage() {
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-[200px] flex items-center justify-center text-gray-400 text-sm">
-                아직 응답이 없습니다
-              </div>
+              <p className="py-6 text-[13px]" style={{ color: D.ink3 }}>아직 참석 여부를 보낸 하객이 없어요</p>
             )}
           </CardContent>
         </Card>
 
         {/* Response List */}
-        <Card className="lg:col-span-2">
+        <Card className="dd-card lg:col-span-2">
           <CardHeader className="pb-2 sm:pb-4">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base sm:text-lg">응답 목록</CardTitle>
+              <CardTitle className="text-[15px] font-semibold tracking-[-.02em]" style={{ color: D.ink }}>응답 목록</CardTitle>
               {hasActiveFilters && (
                 <span className="text-xs sm:text-sm text-gray-500">필터 적용: {filteredResponses.length}건</span>
               )}
@@ -672,20 +666,20 @@ export default function DashboardPage() {
             {paginatedResponses.length > 0 ? (
               <>
                 {/* Mobile: Card layout */}
-                <div className="md:hidden space-y-3">
+                <div className="md:hidden">
                   {paginatedResponses.map((r) => (
-                    <div key={r.id} className="border border-gray-100 rounded-lg p-3">
+                    <div key={r.id} className="py-3" style={{ borderBottom: `1px solid ${D.line}` }}>
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
                           <span className="font-medium text-sm">{r.guest_name}</span>
                           {r.side === 'groom' ? (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] bg-blue-100 text-blue-700">{r.side_detail ? getSideWithDetail(r.side, r.side_detail).replace('신랑측 ', '') : '신랑'}</span>
+                            <span className="dd-tag dd-groom">{r.side_detail ? getSideWithDetail(r.side, r.side_detail).replace('신랑측 ', '') : '신랑'}</span>
                           ) : r.side === 'bride' ? (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] bg-pink-100 text-pink-700">{r.side_detail ? getSideWithDetail(r.side, r.side_detail).replace('신부측 ', '') : '신부'}</span>
+                            <span className="dd-tag dd-bride">{r.side_detail ? getSideWithDetail(r.side, r.side_detail).replace('신부측 ', '') : '신부'}</span>
                           ) : null}
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] ${getAttendanceColor(r.attendance)}`}>
+                          <span className={getAttendanceColor(r.attendance)}>
                             {getAttendanceLabel(r.attendance)}
                           </span>
                           <button
@@ -714,17 +708,17 @@ export default function DashboardPage() {
                           <span className="text-gray-600">{r.guest_count}명</span>
                         )}
                         {r.attendance === 'attending' && r.meal_attendance && (
-                          <span className={`px-1.5 py-0.5 rounded ${r.meal_attendance === 'yes' ? 'bg-orange-50 text-orange-600' : 'bg-gray-50 text-gray-500'}`}>
+                          <span className={`${r.meal_attendance === 'yes' ? 'dd-tag' : 'dd-tag dd-tag-dash'}`}>
                             {r.meal_attendance === 'yes' ? '식사' : '식사안함'}
                           </span>
                         )}
                         {r.attendance === 'attending' && r.shuttle_bus && (
-                          <span className={`px-1.5 py-0.5 rounded ${r.shuttle_bus === 'yes' ? 'bg-purple-50 text-purple-600' : 'bg-gray-50 text-gray-500'}`}>
+                          <span className={`${r.shuttle_bus === 'yes' ? 'dd-tag' : 'dd-tag dd-tag-dash'}`}>
                             {r.shuttle_bus === 'yes' ? '버스이용' : '버스미이용'}
                           </span>
                         )}
                         {r.attendance === 'attending' && r.after_party && (
-                          <span className={`px-1.5 py-0.5 rounded ${r.after_party === 'yes' ? 'bg-teal-50 text-teal-600' : 'bg-gray-50 text-gray-500'}`}>
+                          <span className={`${r.after_party === 'yes' ? 'dd-tag' : 'dd-tag dd-tag-dash'}`}>
                             {r.after_party === 'yes' ? '애프터참석' : '애프터불참'}
                           </span>
                         )}
@@ -883,7 +877,7 @@ export default function DashboardPage() {
               <div className="py-12 text-center text-gray-400 text-sm">
                 {searchQuery || hasActiveFilters
                   ? '검색 결과가 없습니다'
-                  : '아직 응답이 없습니다'}
+                  : '아직 참석 여부를 보낸 하객이 없어요'}
               </div>
             )}
           </CardContent>
@@ -892,11 +886,11 @@ export default function DashboardPage() {
 
       {/* Guestbook Section */}
       <div className="mt-6 md:mt-8">
-        <Card>
+        <Card className="dd-card">
           <CardHeader className="pb-2 sm:pb-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
-                <CardTitle className="text-base sm:text-lg">방명록 관리</CardTitle>
+                <CardTitle className="text-[15px] font-semibold tracking-[-.02em]" style={{ color: D.ink }}>방명록 관리</CardTitle>
                 <p className="text-xs sm:text-sm text-gray-500 mt-0.5">총 {guestbookMessages.length}개의 메시지</p>
               </div>
               <div className="flex gap-2">
@@ -907,14 +901,12 @@ export default function DashboardPage() {
                     setGuestbookSearchQuery(e.target.value)
                     setGuestbookPage(1)
                   }}
-                  className="flex-1 sm:w-40 h-9 text-sm"
+                  className="flex-1 sm:w-48 h-9 text-[12.5px] rounded-lg shadow-none"
+                  style={{ borderColor: D.line }}
                 />
-                <Button onClick={handleExportGuestbookCSV} variant="outline" size="sm" className="shrink-0 text-xs sm:text-sm">
-                  <svg className="w-4 h-4 sm:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
-                  <span className="hidden sm:inline">CSV</span>
-                </Button>
+                <button type="button" onClick={handleExportGuestbookCSV} className="shrink-0 text-[12.5px] underline underline-offset-2 px-1" style={{ color: D.ink2 }}>
+                  CSV 받기
+                </button>
               </div>
             </div>
           </CardHeader>
@@ -922,9 +914,9 @@ export default function DashboardPage() {
             {paginatedGuestbookMessages.length > 0 ? (
               <>
                 {/* Mobile: Card layout */}
-                <div className="md:hidden space-y-3">
+                <div className="md:hidden">
                   {paginatedGuestbookMessages.map((msg) => (
-                    <div key={msg.id} className="border border-gray-100 rounded-lg p-3">
+                    <div key={msg.id} className="py-3" style={{ borderBottom: `1px solid ${D.line}` }}>
                       <div className="flex items-center justify-between mb-1.5">
                         <span className="font-medium text-sm">{msg.guest_name}</span>
                         <div className="flex items-center gap-2">
@@ -1021,7 +1013,7 @@ export default function DashboardPage() {
               <div className="py-12 text-center text-gray-400 text-sm">
                 {guestbookSearchQuery
                   ? '검색 결과가 없습니다'
-                  : '아직 방명록 메시지가 없습니다'}
+                  : '아직 방명록 메시지가 없어요'}
               </div>
             )}
           </CardContent>

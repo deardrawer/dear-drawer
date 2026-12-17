@@ -47,7 +47,8 @@ interface RespItem {
 const PRETENDARD = "'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif"
 
 // 신랑측·신부측 구분색 — 파랑 / 분홍 (기존 blue-500 / rose-400)
-const SIDE_COLOR = { groom: '#3B82F6', bride: '#FB7185' } as const
+// 신랑 Serenity(PANTONE 15-3919) · 신부 Rose Quartz(PANTONE 13-1520) — 하객 응답(대시보드)과 같은 색
+const SIDE_COLOR = { groom: '#92A8D1', bride: '#F0B4B3' } as const
 
 const ATTEND = {
   attending: { label: '참석', dot: 'bg-slate-600', soft: 'bg-slate-100 text-slate-700' },

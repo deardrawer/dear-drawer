@@ -181,7 +181,10 @@ export interface ParentsInvitationData {
 
   // 타임라인
   timelineEnabled: boolean
-  timelineTitle?: string  // 타임라인 제목 (비우면 기본 문구)
+  timelineTitle?: string  // 타임라인 제목 — 한 번도 안 건드리면(undefined) 기본 문구, 지우면('') 안 보임
+  timelineCaption?: string  // 타임라인 제목 위 작은 문구 — 같은 규칙 (기본 '우리 가족의 시간')
+  timelineStyle?: 'list' | 'frame'  // 가족 스토리 모양 — 기본(사진 + 글 목록) / 액자(스크롤하면 액자 안에서 한 장씩)
+  timelineRibbon?: boolean  // 액자 아래 리본 (기본 켬)
   timeline: TimelineItem[]
 
   // 메인 이미지 (크롭 정보 포함)

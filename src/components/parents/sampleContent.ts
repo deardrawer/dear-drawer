@@ -176,17 +176,15 @@ export function fillParentsPreview<T extends PreviewFillable>(data: T): T {
   if (blank(d.wedding.venue.address)) d.wedding.venue.address = S.wedding.venue.address
   // 첫 화면 사진 (글자만을 고르지 않았을 때)
   if (!d.envelope.textOnly && blank(d.envelope.backgroundImage)) d.envelope.backgroundImage = S.envelope.backgroundImage
-  // 타임라인: 비어 있는 연도 · 사진만 채움
+  // 타임라인: 아무것도 안 넣은 칸만 샘플로 — 연도 · 설명 중 하나라도 직접 쓰거나 사진을 넣었으면
+  // 비운 글은 그대로 비워 둠 (하객 화면과 같게)
   if (d.timeline) {
     d.timeline = d.timeline.map((t, i) => {
       const st = PARENTS_SAMPLE_TIMELINE[i % PARENTS_SAMPLE_TIMELINE.length]
       const hasImg = !blank(t.image?.url) || !blank(t.imageUrl)
-      return {
-        ...t,
-        year: blank(t.year) ? st.year : t.year,
-        description: blank(t.description) ? st.description : t.description,
-        ...(hasImg ? {} : { imageUrl: st.imageUrl, image: undefined }),
-      }
+      const untouched = blank(t.year) && blank(t.description) && !hasImg
+      if (!untouched) return t
+      return { ...t, year: st.year, description: st.description, imageUrl: st.imageUrl, image: undefined }
     })
   }
   // 갤러리

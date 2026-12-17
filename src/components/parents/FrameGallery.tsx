@@ -1,0 +1,166 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import CroppedImageDiv from '@/components/ui/CroppedImageDiv'
+import { C_TXT_SUB, C_SERIF, cCaption } from './cStyle'
+
+interface FramePhoto {
+  id: number
+  url: string
+  year?: string
+  text?: string
+  cropX?: number
+  cropY?: number
+  cropWidth?: number
+  cropHeight?: number
+}
+
+// 실제 필름 액자 이미지 (사용자 제공 Minimal Polaroid — 사진 칸을 투명하게 뚫음, 847×679) · 사진 칸 위치(%)
+export const POLAROID_SRC = '/parents/polaroid-frame.png'
+const POLAROID = { aspect: 847 / 679, win: { l: 4.723, t: 8.837, w: 90.437, h: 71.281 } }
+/** 이 액자 사진 칸의 가로:세로 — 에디터 크롭 비율도 이것에 맞춤 */
+export const POLAROID_PHOTO_ASPECT = 766 / 484
+
+// 폴라로이드 종이 — 따뜻한 미색 + 아주 옅은 섬유 질감
+const PAPER_NOISE = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .4  0 0 0 0 .34  0 0 0 .09 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`
+
+/** 리본 — 가는 선 리본 (사용자: 이전 버전이 나음) */
+function Ribbon({ bottom, style }: { bottom?: number | string; style?: React.CSSProperties }) {
+  return (
+    <svg width="34" height="18" viewBox="0 0 34 18" aria-hidden style={{ position: 'absolute', left: '50%', bottom, transform: 'translateX(-50%)', ...style }}>
+      <g fill="none" stroke="#8E1F2A" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M17 8 C12 2, 4 2, 4 7 C4 11, 11 10, 17 8 Z" />
+        <path d="M17 8 C22 2, 30 2, 30 7 C30 11, 23 10, 17 8 Z" />
+        <path d="M16 9 L11 16" />
+        <path d="M18 9 L23 16" />
+      </g>
+      <circle cx="17" cy="8.3" r="1.7" fill="#8E1F2A" />
+    </svg>
+  )
+}
+
+/** 가장 가까운 세로 스크롤 상자 (에디터 미리보기 휴대폰 틀) — 없으면 창 */
+function findScrollParent(el: HTMLElement | null): HTMLElement | null {
+  let p = el?.parentElement || null
+  while (p) {
+    const oy = getComputedStyle(p).overflowY
+    if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight + 1) return p
+    p = p.parentElement
+  }
+  return null
+}
+
+/**
+ * 액자형 — 액자는 화면에 멈춰 있고(position: sticky, 브라우저가 직접 처리해 버벅이지 않음),
+ * 스크롤이 다음 사진 구간에 들어서면 사진이 '딱' 한 장씩 넘어감 (스냅)
+ * (사용자 레퍼런스의 '동작 방식'만 참고 — 디자인은 폴라로이드 흰 테두리 + 리본)
+ */
+export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4', frameWidth = '68%', maxWidth = 300, realFrame = false, ribbon = true }: {
+  photos: FramePhoto[]
+  onOpen?: (index: number) => void
+  heading?: React.ReactNode  // 액자 위 제목 (없으면 '갤러리')
+  aspect?: string            // 사진 비율 — 세로 '3 / 4', 가로 '4 / 3'
+  frameWidth?: string
+  maxWidth?: number
+  realFrame?: boolean        // 실제 필름 액자 이미지 사용 (가로)
+  ribbon?: boolean           // 아래 여백 리본 (옵션)
+}) {
+  const sectionRef = useRef<HTMLDivElement>(null)
+  const [viewH, setViewH] = useState(0)
+  const [current, setCurrent] = useState(0)
+  const n = photos.length
+
+  useEffect(() => {
+    const el = sectionRef.current
+    if (!el) return
+    const sp = findScrollParent(el)
+    const target: HTMLElement | Window = sp || window
+    let raf = 0
+    const measure = () => {
+      raf = 0
+      const h = sp ? sp.clientHeight : window.innerHeight
+      setViewH((v) => (v === h ? v : h))
+      const top = el.getBoundingClientRect().top - (sp ? sp.getBoundingClientRect().top : 0)
+      const travel = el.offsetHeight - h
+      const pr = travel > 0 ? Math.min(1, Math.max(0, -top / travel)) : 0
+      // 사진이 바뀔 때만 다시 그림 (스크롤마다 그리지 않음)
+      const idx = Math.min(n - 1, Math.round(pr * (n - 1)))
+      setCurrent((c) => (c === idx ? c : idx))
+    }
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(measure) }
+    measure()
+    target.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => { target.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (raf) cancelAnimationFrame(raf) }
+  }, [n])
+
+  if (n === 0) return null
+  const h = viewH || 700
+  // 사진 한 장당 화면 0.75만큼 스크롤
+  const sectionH = h + Math.max(0, n - 1) * h * 0.75
+
+  return (
+    <div ref={sectionRef} style={{ position: 'relative', height: sectionH }}>
+      <div style={{ position: 'sticky', top: 0, height: h, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 22 }}>
+        {heading ?? <p style={{ ...cCaption, margin: 0 }}>갤러리</p>}
+        {realFrame ? (
+          /* 실제 필름 액자 — 사진은 액자 이미지 뒤, 투명하게 뚫린 칸으로 보임 */
+          <div style={{ position: 'relative', width: frameWidth, maxWidth, aspectRatio: `${POLAROID.aspect}`, filter: 'drop-shadow(0 10px 18px rgba(40,30,20,.16)) drop-shadow(0 2px 3px rgba(40,30,20,.10))' }}>
+            <div
+              style={{ position: 'absolute', left: `${POLAROID.win.l}%`, top: `${POLAROID.win.t}%`, width: `${POLAROID.win.w}%`, height: `${POLAROID.win.h}%`, overflow: 'hidden', background: '#1E1B18', cursor: onOpen ? 'pointer' : undefined }}
+              onClick={() => onOpen?.(current)}
+            >
+              <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: `${n * 100}%`, transform: `translateY(${-(current / n) * 100}%)`, transition: 'transform .7s cubic-bezier(.22, 1, .36, 1)', willChange: 'transform' }}>
+                {photos.map((p) => (
+                  <CroppedImageDiv key={p.id} src={p.url} crop={{ cropX: p.cropX, cropY: p.cropY, cropWidth: p.cropWidth, cropHeight: p.cropHeight }} style={{ width: '100%', height: `${100 / n}%` }} />
+                ))}
+              </div>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={POLAROID_SRC} alt="" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', userSelect: 'none' }} />
+            {ribbon && <Ribbon bottom="6.5%" />}
+          </div>
+        ) : (
+        /* 액자 — 폴라로이드처럼 아래 여백이 넓은 흰 테두리 + 작은 리본 (사용자 레퍼런스) */
+        <div style={{
+          position: 'relative', width: frameWidth, maxWidth, padding: '11px 11px 44px', transform: 'rotate(-1.2deg)',
+          backgroundColor: '#FBF8F2', backgroundImage: `${PAPER_NOISE}, linear-gradient(160deg, #FFFDF9 0%, #F6F1E8 100%)`,
+          borderRadius: 2,
+          boxShadow: '0 0.5px 0 rgba(255,255,255,.9) inset, 0 0 0 0.5px rgba(60,48,34,.10), 0 1px 2px rgba(40,30,20,.10), 0 6px 12px -2px rgba(40,30,20,.12), 0 22px 40px -12px rgba(40,30,20,.22)',
+        }}>
+          <div
+            style={{ position: 'relative', width: '100%', aspectRatio: aspect, overflow: 'hidden', cursor: onOpen ? 'pointer' : undefined, background: '#2A2622' }}
+            onClick={() => onOpen?.(current)}
+          >
+            {/* 사진 띠 — 한 장씩 '딱' 넘어감 */}
+            <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: `${n * 100}%`, transform: `translateY(${-(current / n) * 100}%)`, transition: 'transform .7s cubic-bezier(.22, 1, .36, 1)', willChange: 'transform' }}>
+              {photos.map((p) => (
+                <CroppedImageDiv
+                  key={p.id}
+                  src={p.url}
+                  crop={{ cropX: p.cropX, cropY: p.cropY, cropWidth: p.cropWidth, cropHeight: p.cropHeight }}
+                  style={{ width: '100%', height: `${100 / n}%` }}
+                />
+              ))}
+            </div>
+            <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', boxShadow: 'inset 0 0 0 0.5px rgba(0,0,0,.18), inset 0 1px 6px rgba(0,0,0,.18)', background: 'linear-gradient(125deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,0) 38%, rgba(255,255,255,0) 70%, rgba(255,255,255,.06) 100%)' }} />
+          </div>
+          {ribbon && <Ribbon bottom={11} />}
+        </div>
+        )}
+        {photos.some((p) => p.year || p.text) ? (
+          /* 스토리 — 지금 액자에 걸린 사진의 연도 · 설명 */
+          <div key={current} style={{ minHeight: 62, textAlign: 'center', padding: '0 28px', animation: 'frameCap .5s ease both' }}>
+            <style>{`@keyframes frameCap { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }`}</style>
+            {photos[current]?.year && <p style={{ margin: 0, fontFamily: C_SERIF, fontSize: 28, lineHeight: 1, color: C_TXT_SUB }}>{photos[current].year}</p>}
+            {photos[current]?.text && <p style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.55, color: C_TXT_SUB, wordBreak: 'keep-all' }}>{photos[current].text}</p>}
+          </div>
+        ) : (
+          <p style={{ margin: 0, fontFamily: C_SERIF, fontSize: 15, letterSpacing: '.08em', color: C_TXT_SUB, fontVariantNumeric: 'tabular-nums' }}>
+            {String(current + 1).padStart(2, '0')} <span style={{ opacity: 0.5 }}>/ {String(n).padStart(2, '0')}</span>
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}

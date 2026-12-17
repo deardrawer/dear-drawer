@@ -321,7 +321,7 @@ export default function ParentsInvitationView({
       {/* 전체 화면 배경색 (max-w-[390px] 바깥 영역 커버) */}
       <div style={{ backgroundColor: baseBg, minHeight: '100vh' }}>
       <div
-        className="relative max-w-[390px] mx-auto min-h-screen overflow-hidden"
+        className="relative max-w-[390px] mx-auto min-h-screen overflow-x-clip"
         style={{
           ...sectionTone(baseBg),
           ['--parents-title-light' as string]: data.titleColor || C_INK,
@@ -480,7 +480,7 @@ export default function ParentsInvitationView({
               <div id="preview-timeline">
                 <SectionDivider />
                 <SectionTint tinted={secTinted('timeline')} tintColor={tintBg} baseBackground={baseBg} tintedText={data.tintedTextColor}>
-                  <TimelineSection items={data.timeline} title={data.timelineTitle} />
+                  <TimelineSection items={data.timeline} title={data.timelineTitle} caption={data.timelineCaption} layout={data.timelineStyle === 'frame' ? 'frame' : 'list'} ribbon={data.timelineRibbon !== false} />
                 </SectionTint>
               </div>
             )}
@@ -549,7 +549,6 @@ export default function ParentsInvitationView({
                     brideNameEn={brideEn}
                     groomName={data.coupleShowLastName ? `${(data.groom.lastName || '').trim()}${(data.groom.firstName || '').trim()}` || '지훈' : ((data.groom.firstName || '').trim() || '지훈')}
                     brideName={data.coupleShowLastName ? `${(data.bride.lastName || '').trim()}${(data.bride.firstName || '').trim()}` || '서연' : ((data.bride.firstName || '').trim() || '서연')}
-                    coupleConnector={data.coupleConnector}
                     groomParents={groomParentsText}
                     brideParents={brideParentsText}
                     isPreview={isPreview}

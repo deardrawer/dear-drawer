@@ -464,8 +464,8 @@ export default function DashboardPage() {
       <div className="mb-7 md:mb-9" style={{ fontFamily: D_FONT }}>
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] font-medium tracking-[.14em] mb-1.5" style={{ color: D.ink3 }}>참석 여부 · 방명록</p>
-            <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-.025em]" style={{ color: D.ink }}>하객 응답</h1>
+            <p className="text-[11px] font-medium tracking-[.14em] mb-1.5" style={{ color: D.ink3 }}>방문 통계 · 참석 여부 · 방명록</p>
+            <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-.025em]" style={{ color: D.ink }}>청첩장 현황</h1>
           </div>
           <div className="flex items-center gap-4 text-[12.5px] shrink-0">
             <Link href={
@@ -493,9 +493,9 @@ export default function DashboardPage() {
       {/* 숫자 */}
       <section className="mb-7 md:mb-9" style={{ fontFamily: D_FONT }}>
         <div className="flex items-baseline gap-2 pb-4" style={{ borderBottom: `1px solid ${D.line}` }}>
-          <span className="text-[12.5px]" style={{ color: D.ink2 }}>청첩장을 본 사람</span>
+          <span className="text-[12.5px]" style={{ color: D.ink2 }}>조회수</span>
           <span className="text-[28px] font-semibold tabular-nums tracking-[-.03em] leading-none ml-auto" style={{ color: D.ink }}>{visitors ? visitors.total : '–'}</span>
-          <span className="text-[12.5px]" style={{ color: D.ink2 }}>명</span>
+          <span className="text-[12.5px]" style={{ color: D.ink2 }}>회</span>
           <span className="text-[12px] tabular-nums pl-2.5 ml-0.5" style={{ color: D.ink3, borderLeft: `1px solid ${D.line}` }}>오늘 {visitors ? visitors.today : '–'}</span>
         </div>
         <div className="grid grid-cols-4 py-4" style={{ borderBottom: `1px solid ${D.line}` }}>

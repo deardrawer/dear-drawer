@@ -11,6 +11,9 @@ import { Switch } from '@/components/ui/switch'
 import { Plus, X, GripVertical } from 'lucide-react'
 import { SortableList, SortableItem } from '@/components/ui/sortable-list'
 import ImageCropEditor from '@/components/parents/ImageCropEditor'
+import { uploadImage } from '@/lib/imageUpload'
+import { DEFAULT_TIMELINE_TITLE, DEFAULT_TIMELINE_CAPTION } from '@/components/parents/cStyle'
+import { POLAROID_PHOTO_ASPECT } from '@/components/parents/FrameGallery'
 
 // C안 사진 모양 선택지 (기본 = 저장값 없음)
 const PHOTO_SHAPES: { id: 'basic' | 'bleed' | 'arch' | 'mat'; label: string }[] = [
@@ -45,7 +48,6 @@ function SortableGalleryCard({
   onDelete,
   onChange,
   invitationId,
-  galleryIndex,
   hdOption = false,
 }: {
   id: string
@@ -104,14 +106,11 @@ function SortableGalleryCard({
       <ImageCropEditor
         value={img}
         onChange={onChange}
-        aspectRatio={galleryIndex === 0 ? 16/10 : 1}
+        aspectRatio={3/4}
         containerWidth={240}
         invitationId={invitationId}
         label=""
       />
-      {galleryIndex === 0 && (
-        <p className="text-[10px] text-gray-400">첫 번째 사진은 가로형(16:10)으로 표시됩니다.</p>
-      )}
     </div>
   )
 }
@@ -212,6 +211,36 @@ export default function ParentsStep3Content({
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
   )
 
+  // 갤러리 — 사진 여러 장을 한 번에 골라 올리기 (전에는 빈 칸을 하나씩 만들어 한 장씩만 가능했음)
+  const galleryFileRef = useRef<HTMLInputElement>(null)
+  const [galleryUploading, setGalleryUploading] = useState<{ done: number; total: number } | null>(null)
+  const handleGalleryFiles = async (fileList: FileList | null) => {
+    // FileList 는 input 을 비우면 같이 비워지므로 먼저 배열로 복사
+    const files = Array.from(fileList || [])
+    if (galleryFileRef.current) galleryFileRef.current.value = ''
+    const current = data.gallery?.images || []
+    // 비어 있는 칸(이미지 추가만 누르고 사진은 안 넣은 칸)은 먼저 채우고, 나머지는 뒤에 붙임 — 최대 30장
+    const emptyIdx = current.map((img, i) => (img?.url ? -1 : i)).filter((i) => i >= 0)
+    const room = emptyIdx.length + Math.max(0, 30 - current.length)
+    const pick = files.slice(0, room)
+    if (pick.length === 0) return
+    setGalleryUploading({ done: 0, total: pick.length })
+    const urls: (string | null)[] = []
+    for (const f of pick) {
+      const res = await uploadImage(f, { invitationId: invitationId || 'temp' })
+      urls.push(res.success && res.webUrl ? res.webUrl : null)
+      setGalleryUploading({ done: urls.length, total: pick.length })
+    }
+    const ok = urls.filter((u): u is string => !!u)
+    const next = [...current]
+    let k = 0
+    for (const i of emptyIdx) { if (k >= ok.length) break; next[i] = { url: ok[k++], cropX: 0, cropY: 0, cropWidth: 1, cropHeight: 1 } }
+    while (k < ok.length) next.push({ url: ok[k++], cropX: 0, cropY: 0, cropWidth: 1, cropHeight: 1 })
+    updateNestedData('gallery.images', next)
+    setGalleryUploading(null)
+    if (ok.length < pick.length) alert(`${pick.length - ok.length}장은 올리지 못했어요. JPG · PNG · WebP 파일인지 확인해 주세요.`)
+  }
+
   // 결혼식 안내 항목 사진 (선택, 16:10) — 컴포넌트가 아닌 함수로 그려 입력 중 다시 만들어지지 않게 함
   const renderInfoPhoto = (path: string, image?: { url: string; cropX: number; cropY: number; cropWidth: number; cropHeight: number }) => (
     <div className="space-y-1.5 pt-1">
@@ -306,16 +335,51 @@ export default function ParentsStep3Content({
 
         {data.timelineEnabled !== false && (
           <>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-gray-600">스토리 모양</span>
+              <div className="flex gap-1">
+                {([{ v: 'list', l: '기본' }, { v: 'frame', l: '액자' }] as const).map((o) => (
+                  <button
+                    key={o.v}
+                    type="button"
+                    onClick={() => { updateData({ timelineStyle: o.v }); setActiveSection?.('timeline') }}
+                    className={`px-3 py-1 rounded-md text-xs border transition-colors ${
+                      (data.timelineStyle || 'list') === o.v
+                        ? 'border-[var(--ed-accent,#7A5A44)] text-[var(--ed-accent,#7A5A44)] bg-[var(--ed-accent,#7A5A44)]/5'
+                        : 'border-gray-200 text-gray-500 hover:border-gray-300'
+                    }`}
+                  >
+                    {o.l}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {data.timelineStyle === 'frame' && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-gray-600">액자 리본</span>
+                <Switch checked={data.timelineRibbon !== false} onCheckedChange={(v) => { updateData({ timelineRibbon: v }); setActiveSection?.('timeline') }} />
+              </div>
+            )}
             <div className="space-y-1.5">
-              <Label className="text-xs">타임라인 제목 (선택)</Label>
+              <Label className="text-xs">작은 문구</Label>
               <Input
-                value={data.timelineTitle || ''}
-                onChange={(e) => updateData({ timelineTitle: e.target.value })}
+                value={data.timelineCaption ?? DEFAULT_TIMELINE_CAPTION}
+                onChange={(e) => updateData({ timelineCaption: e.target.value })}
                 onFocus={() => setActiveSection?.('timeline')}
-                placeholder="저희 가족이 걸어온 날들"
+                placeholder={DEFAULT_TIMELINE_CAPTION}
                 className="text-sm"
               />
-              <p className="text-[11px]" style={{ color: 'var(--ed-text-muted)' }}>비워 두면 기본 문구가 표시됩니다.</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">타임라인 제목</Label>
+              <Input
+                value={data.timelineTitle ?? DEFAULT_TIMELINE_TITLE}
+                onChange={(e) => updateData({ timelineTitle: e.target.value })}
+                onFocus={() => setActiveSection?.('timeline')}
+                placeholder={DEFAULT_TIMELINE_TITLE}
+                className="text-sm"
+              />
+              <p className="text-[11px]" style={{ color: 'var(--ed-text-muted)' }}>비워 두면 하객 화면에 표시되지 않습니다.</p>
             </div>
             {data.timeline?.map((item, index) => (
               <div key={index} className="border rounded-lg p-3 space-y-3 bg-white">
@@ -376,7 +440,7 @@ export default function ParentsStep3Content({
                       }
                       updateData({ timeline: newTimeline })
                     }}
-                    aspectRatio={4/3}
+                    aspectRatio={data.timelineStyle === 'frame' ? POLAROID_PHOTO_ASPECT : 4/3}
                     containerWidth={220}
                     invitationId={invitationId || undefined}
                     label=""
@@ -482,25 +546,6 @@ export default function ParentsStep3Content({
               className="scale-75 origin-right"
             />
           </label>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-gray-600">이름 사이</span>
-            <div className="flex gap-1">
-              {([{ v: 'and', l: 'and' }, { v: 'heart', l: '♥' }] as const).map((o) => (
-                <button
-                  key={o.v}
-                  type="button"
-                  onClick={() => updateData({ coupleConnector: o.v })}
-                  className={`px-3 py-1 rounded-md text-xs border transition-colors ${
-                    (data.coupleConnector || 'and') === o.v
-                      ? 'border-teal-500 bg-teal-50 text-teal-600'
-                      : 'border-gray-200 text-gray-500 hover:border-gray-300'
-                  }`}
-                >
-                  {o.l}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
 
         {/* 양가 부모님 정보 - 메인 사진 아래에 함께 표시되는 영역 */}
@@ -703,7 +748,6 @@ export default function ParentsStep3Content({
 
           if (images.length < 2) {
             return images.map((img, index) => {
-              const gIdx = getGalleryIndex(index)
               return (
               <div key={index} className="border rounded-lg p-3 space-y-3">
                 <div className="flex items-center justify-between">
@@ -744,14 +788,11 @@ export default function ParentsStep3Content({
                     newImages[index] = cropData
                     updateNestedData('gallery.images', newImages)
                   }}
-                  aspectRatio={gIdx === 0 ? 16/10 : gIdx < 0 ? 3/4 : 1}
+                  aspectRatio={3/4}
                   containerWidth={240}
                   invitationId={invitationId || undefined}
                   label=""
                 />
-                {gIdx === 0 && (
-                  <p className="text-[10px] text-gray-400">갤러리 첫 번째 사진은 가로형(16:10)으로 표시됩니다.</p>
-                )}
               </div>
             )})
           }
@@ -785,18 +826,26 @@ export default function ParentsStep3Content({
         })()}
 
         {(data.gallery?.images?.length || 0) < 30 && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              const newImages = [...(data.gallery?.images || []), { url: '', cropX: 0, cropY: 0, cropWidth: 1, cropHeight: 1 }]
-              updateNestedData('gallery.images', newImages)
-            }}
-            className="w-full"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            이미지 추가
-          </Button>
+          <>
+            <input
+              ref={galleryFileRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              className="hidden"
+              onChange={(e) => handleGalleryFiles(e.target.files)}
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!!galleryUploading}
+              onClick={() => galleryFileRef.current?.click()}
+              className="w-full"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              {galleryUploading ? `올리는 중 ${galleryUploading.done}/${galleryUploading.total}` : '이미지 추가 (여러 장 선택 가능)'}
+            </Button>
+          </>
         )}
       </section>
 

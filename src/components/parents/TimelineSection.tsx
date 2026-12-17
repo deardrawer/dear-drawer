@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSectionHighlight } from './SectionHighlightContext'
 import CroppedImageDiv from '@/components/ui/CroppedImageDiv'
-import { C_FIELD, C_POINT, C_SERIF, C_TXT_SUB, C_BODY_FONT, DEFAULT_TIMELINE_TITLE, cCaption, cStagger, cTitle } from './cStyle'
+import FrameGallery from './FrameGallery'
+import { C_FIELD, C_POINT, C_SERIF, C_TXT_SUB, C_BODY_FONT, DEFAULT_TIMELINE_TITLE, DEFAULT_TIMELINE_CAPTION, cCaption, cStagger, cTitle } from './cStyle'
 
 interface TimelineItem {
   year: string
@@ -20,7 +21,10 @@ interface TimelineItem {
 
 interface TimelineSectionProps {
   items?: TimelineItem[]
-  title?: string  // 타임라인 제목 (비우면 기본 문구)
+  title?: string  // 타임라인 제목 — undefined 면 기본 문구, '' 면 안 보임
+  caption?: string  // 제목 위 작은 문구 — 같은 규칙
+  layout?: 'list' | 'frame'  // 기본(사진 + 글 목록) / 액자(가로 폴라로이드, 스크롤하면 한 장씩)
+  ribbon?: boolean  // 액자 아래 리본 (기본 켬)
 }
 
 /** 항목 하나 — 기존 FamilyTimeline과 같은 등장 · 활성 강조 · 사진 확대 움직임 */
@@ -61,6 +65,8 @@ function TimelineRow({
     <div
       ref={ref}
       style={{
+        // 사진 · 글을 조금 좁게 가운데로 (액자 모양과 같은 느낌)
+        width: '86%', margin: '0 auto',
         opacity: showItem ? (isItemActive ? 1 : 0.3) : 0,
         transform: showItem ? 'translateY(0)' : 'translateY(28px)',
         filter: showItem ? (isItemActive ? 'blur(0px) grayscale(0%)' : 'blur(0px) grayscale(30%)') : 'blur(6px) grayscale(0%)',
@@ -70,7 +76,7 @@ function TimelineRow({
     >
       <div
         style={{
-          width: '100%', aspectRatio: '3 / 2', borderRadius: 4, overflow: 'hidden', backgroundColor: C_FIELD,
+          width: '100%', aspectRatio: '4 / 3', borderRadius: 4, overflow: 'hidden', backgroundColor: C_FIELD,
           transform: isPressed ? 'scale(0.97)' : (isItemActive ? 'scale(1)' : 'scale(0.96)'),
           transition: 'transform 0.5s',
         }}
@@ -118,7 +124,13 @@ export default function TimelineSection({
     { year: '2025', description: '평생의 반쪽을 만나다', imageUrl: '/samples/parents/timeline/story4.jpg' },
   ],
   title,
+  caption,
+  layout = 'list',
+  ribbon = true,
 }: TimelineSectionProps) {
+  // 한 번도 안 건드린 청첩장(undefined)은 기존처럼 기본 문구, 직접 지운 경우('')는 숨김
+  const captionText = caption === undefined ? DEFAULT_TIMELINE_CAPTION : caption.trim()
+  const titleText = title === undefined ? DEFAULT_TIMELINE_TITLE : title.trim()
   const { ref, hasAppeared } = useSectionHighlight('timeline')
 
   // 제목 등장 (기존과 같이 제목이 절반 이상 보일 때)
@@ -142,15 +154,45 @@ export default function TimelineSection({
     if (maxRatio > 0) setActiveIndex(maxIndex)
   }, [])
 
+  // 액자 모양 — 사진이 있는 스토리만, 가로 폴라로이드 안에서 한 장씩 (연도 · 설명은 액자 아래)
+  const framePhotos = items
+    .map((it, i) => {
+      const url = it.image?.url || it.imageUrl
+      return url ? { id: i, url, cropX: it.image?.cropX, cropY: it.image?.cropY, cropWidth: it.image?.cropWidth, cropHeight: it.image?.cropHeight, year: it.year, text: it.description } : null
+    })
+    .filter((x): x is NonNullable<typeof x> => !!x)
+  if (layout === 'frame' && framePhotos.length > 0) {
+    return (
+      <section ref={ref as React.RefObject<HTMLDivElement>} style={{ backgroundColor: 'transparent', padding: '24px 0' }}>
+        <FrameGallery
+          photos={framePhotos}
+          realFrame
+          ribbon={ribbon}
+          frameWidth="72%"
+          maxWidth={310}
+          heading={(captionText || titleText) ? (
+            <div style={{ padding: '0 28px', textAlign: 'center' }}>
+              {captionText && <p style={{ ...cCaption, margin: 0 }}>{captionText}</p>}
+              {titleText && <h2 style={{ ...cTitle(21, 10), whiteSpace: 'pre-line' }}>{titleText}</h2>}
+            </div>
+          ) : <span />}
+        />
+      </section>
+    )
+  }
+
   return (
     <section
       ref={ref as React.RefObject<HTMLDivElement>}
       style={{ backgroundColor: 'transparent', padding: '72px 28px 80px' }}
     >
-      <p ref={titleRef} style={{ ...cCaption, ...cStagger(titleAppeared, 0) }}>우리 가족의 시간</p>
-      <h2 style={{ ...cTitle(23, 12), whiteSpace: 'pre-line', ...cStagger(titleAppeared, 0.15) }}>{(title || '').trim() || DEFAULT_TIMELINE_TITLE}</h2>
+      {/* 제목 등장 감지용 — 두 문구를 다 지워도 남겨 둠 · 사진과 왼쪽 줄을 맞춤 */}
+      <div ref={titleRef} style={{ width: '86%', margin: '0 auto' }}>
+        {captionText && <p style={{ ...cCaption, ...cStagger(titleAppeared, 0) }}>{captionText}</p>}
+        {titleText && <h2 style={{ ...cTitle(23, 12), whiteSpace: 'pre-line', ...cStagger(titleAppeared, 0.15) }}>{titleText}</h2>}
+      </div>
 
-      <div style={{ marginTop: 36, display: 'flex', flexDirection: 'column', gap: 34 }}>
+      <div style={{ marginTop: captionText || titleText ? 36 : 0, display: 'flex', flexDirection: 'column', gap: 34 }}>
         {items.map((item, index) => (
           <TimelineRow
             key={`${item.year}-${index}`}

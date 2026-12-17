@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { useSectionHighlight } from './SectionHighlightContext'
 import { C_FIELD, C_TXT, C_KSERIF, C_HAIR, C_SERIF, C_TXT_SUB, cCaption, cPill, cStagger } from './cStyle'
 import ZoomableImage from '@/components/invitation/ZoomableImage'
+import CroppedImageDiv from '@/components/ui/CroppedImageDiv'
 
 interface PhotoWithCrop {
   id: number
@@ -35,7 +36,6 @@ interface MainPhotoSectionProps {
   mainImageFrame?: string
   galleryBg?: string  // 갤러리 영역 배경 (틴트에서 제외해 흰 배경 유지용)
   coupleHeadline?: string  // 이름 위 커스텀 문구
-  coupleConnector?: 'and' | 'heart'  // 이름 사이 연결 (and / 하트)
   isPreview?: boolean
   zoomEnabled?: boolean  // 라이트박스 핀치/더블탭 확대 허용 (기본 true)
   part?: 'all' | 'couple' | 'gallery'  // C안: 대표사진·이름 / 갤러리를 따로 배치할 때 사용 (기본 all)
@@ -394,10 +394,12 @@ export default function MainPhotoSection({
                   onPointerUp={() => !isPreview && setPressedIndex(null)}
                   onPointerLeave={() => !isPreview && setPressedIndex(null)}
                 >
-                  <div
+                  {/* 에디터 크롭 범위 그대로 (전에는 가운데 위치만 쓰고 크기는 무시해서 편집한 모습과 달랐음) */}
+                  <CroppedImageDiv
+                    src={photo.url}
+                    crop={{ cropX: photo.cropX, cropY: photo.cropY, cropWidth: photo.cropWidth, cropHeight: photo.cropHeight }}
                     className="w-full h-full"
                     style={{
-                      ...getCropStyle(photo),
                       transform: isPressed ? 'scale(1.1)' : 'scale(1)',
                       transition: 'transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
                     }}

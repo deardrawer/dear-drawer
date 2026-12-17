@@ -368,13 +368,13 @@ export default function ShareModal({
 
             <div className="flex gap-4 p-3 bg-gray-50 rounded-lg">
               <div className="flex-1 text-center">
-                <p className="text-xs text-gray-500">총 방문자</p>
-                <p className="text-lg font-semibold">{pageViews.total}명</p>
+                <p className="text-xs text-gray-500">총 조회수</p>
+                <p className="text-lg font-semibold">{pageViews.total}회</p>
               </div>
               <div className="w-px bg-gray-200" />
               <div className="flex-1 text-center">
-                <p className="text-xs text-gray-500">오늘 방문자</p>
-                <p className="text-lg font-semibold">{pageViews.today}명</p>
+                <p className="text-xs text-gray-500">오늘 조회수</p>
+                <p className="text-lg font-semibold">{pageViews.today}회</p>
               </div>
             </div>
 

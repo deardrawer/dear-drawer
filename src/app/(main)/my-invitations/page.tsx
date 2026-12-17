@@ -98,6 +98,9 @@ function parseInvitationContent(content?: string) {
       introSubTitle: parsed.intro?.subTitle || '',
       senderSide: parsed.sender?.side || '', // groom or bride (혼주용 템플릿)
       envelopeTheme, // 혼주용 봉투 테마 컬러 (hex)
+      // 혼주용 첫 화면(C안) 사진 · 영문 이름 — 카드 미리보기용
+      parentsCover: extractImageUrl(parsed.envelope?.backgroundImage) || extractImageUrl(parsed.mainImage) || extractImageUrl(parsed.gallery?.images?.[0]) || '',
+      parentsNames: [parsed.groom?.nameEn, parsed.bride?.nameEn].every((n: unknown) => typeof n === 'string' && n.trim()) ? `${parsed.groom.nameEn.trim()} & ${parsed.bride.nameEn.trim()}` : '',
       shareTitle: parsed.meta?.title || '',
       shareDescription: parsed.meta?.description || '',
       // POST DRAWER 장기보관 신청 여부 (서버 postDrawerLongTermOf 와 같은 기준). 미신청이면 예식+30일 후 서랍이 잠긴다
@@ -157,7 +160,7 @@ function getTemplateDisplayName(templateId: string, senderSide?: string) {
 const MI = { ink: '#1F1C19', ink2: '#5E5751', ink3: '#9A908C', line: 'rgba(31,28,25,.11)', img: '#F0E5E3', warn: '#B4533A', keep: '#7A5C45' }
 const MI_FONT = "'Inter', 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif"
 const MI_CSS = `
-  .mi { -webkit-font-smoothing: antialiased; }
+  .mi { -webkit-font-smoothing: antialiased; letter-spacing: -0.015em; line-height: 1.45; }
   .mi-mtabs [role=tab] { flex: 0 0 auto; padding: 10px 0; margin-bottom: -1px; border-radius: 0; background: transparent !important; box-shadow: none !important; color: #9A908C; font-size: 13.5px; font-weight: 500; border: 0; border-bottom: 1.5px solid transparent; gap: 5px; }
   .mi-tight { letter-spacing: -0.015em; line-height: 1.4; }
   .mi-tight p, .mi-tight li, .mi-tight span { line-height: inherit; }
@@ -191,13 +194,13 @@ const MI_CSS = `
   @media (min-width: 1080px) { .mi-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .mi-img img { transition: transform 1.2s cubic-bezier(.2,.7,.2,1); }
   .mi-card:hover .mi-img img { transform: scale(1.025); }
-  .mi-btn { display: inline-flex; align-items: center; justify-content: center; height: 42px; border-radius: 2px; font-size: 13px; font-weight: 500; letter-spacing: -.01em; cursor: pointer; font-family: inherit; transition: background .2s, border-color .2s; }
+  .mi-btn { display: inline-flex; align-items: center; justify-content: center; height: 42px; border-radius: 2px; font-size: 13px; font-weight: 500; letter-spacing: -.02em; cursor: pointer; font-family: inherit; transition: background .2s, border-color .2s; }
   .mi-btn-ink { background: ${MI.ink}; color: #FFF9F8; border: 1px solid ${MI.ink}; }
   .mi-btn-ink:hover { background: #3A342F; }
   .mi-btn-line { background: transparent; color: ${MI.ink}; border: 1px solid ${MI.line}; }
   .mi-btn-line:hover { border-color: rgba(31,28,25,.3); }
   .mi-sub { display: flex; border-top: 1px solid ${MI.line}; margin-top: 12px; }
-  .mi-sub button { flex: 1; padding: 12px 0 0; background: none; border: 0; cursor: pointer; font-family: inherit; font-size: 12.5px; color: ${MI.ink2}; letter-spacing: -.01em; }
+  .mi-sub button { flex: 1; padding: 12px 0 0; background: none; border: 0; cursor: pointer; font-family: inherit; font-size: 12.5px; color: ${MI.ink2}; letter-spacing: -.02em; }
   .mi-sub button:hover { color: ${MI.ink}; }
   .mi-sub button + button { border-left: 1px solid ${MI.line}; }
   .mi-link { background-image: linear-gradient(currentColor, currentColor); background-size: 100% 1px; background-repeat: no-repeat; background-position: 0 100%; padding-bottom: 2px; transition: background-size .3s ease; }
@@ -939,7 +942,7 @@ export default function MyInvitationsPage() {
         <section className="mi-grid" style={{ paddingTop: 'clamp(44px, 7vw, 88px)', paddingBottom: 'clamp(28px, 4vw, 44px)', rowGap: 20, borderBottom: `1px solid ${MI.line}`, animation: 'miIn .8s ease both' }}>
           <div className="mi-head-title">
             <h1 style={{ margin: 0, fontSize: 'clamp(26px, 3vw, 36px)', lineHeight: 1.25, letterSpacing: '-.035em', fontWeight: 600 }}>내 청첩장</h1>
-            <p style={{ margin: '12px 0 0', fontSize: 13.5, color: MI.ink2, letterSpacing: '-.01em', fontVariantNumeric: 'tabular-nums' }}>
+            <p style={{ margin: '12px 0 0', fontSize: 13.5, color: MI.ink2, letterSpacing: '-.02em', fontVariantNumeric: 'tabular-nums' }}>
               {stats.total === 0 ? '아직 만든 청첩장이 없어요' : <>
                 <span style={{ color: MI.ink, fontWeight: 600 }}>{stats.total}</span>개
                 <span style={{ color: MI.ink3, margin: '0 10px' }}>/</span>결제완료 <span style={{ color: MI.ink, fontWeight: 600 }}>{stats.paid}</span>
@@ -958,7 +961,7 @@ export default function MyInvitationsPage() {
           /* 비어 있을 때: 세 단계 + 시작 */
           <section className="mi-grid" style={{ paddingTop: 'clamp(48px, 8vw, 96px)', rowGap: 32 }}>
             <div className="mi-head-title">
-              <p style={{ margin: 0, fontSize: 'clamp(22px, 2.4vw, 28px)', lineHeight: 1.4, letterSpacing: '-.035em', fontWeight: 300 }}>
+              <p style={{ margin: 0, fontSize: 'clamp(22px, 2.4vw, 28px)', lineHeight: 1.32, letterSpacing: '-.04em', fontWeight: 300 }}>
                 세상에 하나뿐인<br /><span style={{ fontWeight: 600 }}>우리의 이야기를 담아보세요.</span>
               </p>
             </div>
@@ -967,7 +970,7 @@ export default function MyInvitationsPage() {
                 <li key={t} className="mi-grid" style={{ padding: '22px 0', borderBottom: `1px solid ${MI.line}`, alignItems: 'baseline', rowGap: 6 }}>
                   <span style={{ gridColumn: 'span 1', fontSize: 12, color: MI.ink3, fontVariantNumeric: 'tabular-nums' }}>0{i + 1}</span>
                   <span style={{ gridColumn: 'span 4', fontSize: 16, fontWeight: 600, letterSpacing: '-.02em' }}>{t}</span>
-                  <span style={{ gridColumn: 'span 7', fontSize: 14, lineHeight: 1.7, color: MI.ink2, letterSpacing: '-.015em', wordBreak: 'keep-all' }}>{d}</span>
+                  <span style={{ gridColumn: 'span 7', fontSize: 14, lineHeight: 1.55, color: MI.ink2, letterSpacing: '-.02em', wordBreak: 'keep-all' }}>{d}</span>
                 </li>
               ))}
             </ol>
@@ -987,7 +990,7 @@ export default function MyInvitationsPage() {
             <div className="mi-cards">
               {filteredInvitations.map((invitation, idx) => {
                 const daysInfo = calculateDaysLeft(invitation)
-                const { coverImage, introTitle, introSubTitle, senderSide, envelopeTheme, postDrawerLongTerm, publicAutoClose } = parseInvitationContent(invitation.content)
+                const { coverImage, introTitle, introSubTitle, senderSide, postDrawerLongTerm, publicAutoClose, parentsCover, parentsNames } = parseInvitationContent(invitation.content)
                 const displayImage = coverImage || invitation.main_image
                 const templateName = getTemplateDisplayName(invitation.template_id, senderSide)
                 const isParentsTemplate = invitation.template_id === 'narrative-parents' || invitation.template_id === 'parents' || invitation.template_id === 'parents-formal'
@@ -1041,16 +1044,15 @@ export default function MyInvitationsPage() {
                       style={{ position: 'relative', aspectRatio: '9 / 16', borderRadius: 3, overflow: 'hidden', background: MI.img, outline: `1px solid ${MI.line}`, outlineOffset: -1, cursor: 'pointer' }}
                     >
                       {isParentsTemplate ? (
-                        /* 혼주용 템플릿: 항상 봉투 스타일 미리보기 */
-                        <div className="absolute inset-0 flex flex-col items-center justify-center" style={{ backgroundColor: envelopeTheme || '#722F37' }}>
-                          <div className="w-[66%] aspect-[3/4] bg-gradient-to-b from-[#F7F4EF] to-[#EDE9E3] flex flex-col items-center justify-center relative">
-                            {/* 실링 왁스 장식 */}
-                            <div className="mi-seal absolute top-[8%] left-1/2 -translate-x-1/2 w-[22%] aspect-square">
-                              <img src="/images/shilling2.png" alt="" className="w-full h-full object-contain" />
-                            </div>
-                            <div className="w-[28%] h-px bg-[#C9A962] mb-[9%] mt-[22%]" />
-                            <p className="mi-env-text text-[#2C2C2C] tracking-wide">소중한분께</p>
-                            <div className="w-[28%] h-px bg-[#C9A962] mt-[9%]" />
+                        /* 혼주용(C안): 첫 화면처럼 사진 위 · 아래로 흰빛 · 영문 이름 */
+                        <div className="absolute inset-0" style={{ background: '#FFFFFF' }}>
+                          {parentsCover && <img src={parentsCover} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+                          <div className="absolute inset-x-0 bottom-0" style={{ height: '48%', background: 'linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.88) 52%, #FFFFFF 100%)' }} />
+                          <div className="absolute inset-x-0 text-center" style={{ bottom: '9%', padding: '0 8%' }}>
+                            <p style={{ margin: 0, fontFamily: "'Instrument Serif', 'EB Garamond', serif", fontSize: 'clamp(13px, 1.5vw, 19px)', lineHeight: 1.1, letterSpacing: '-.01em', color: '#1F1D1A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {parentsNames || `${invitation.groom_name} & ${invitation.bride_name}`}
+                            </p>
+                            {invitation.wedding_date && <p style={{ margin: '5px 0 0', fontSize: 9.5, color: '#8A8378', fontVariantNumeric: 'tabular-nums' }}>{formatDate(invitation.wedding_date)}</p>}
                           </div>
                         </div>
                       ) : displayImage ? (
@@ -1125,17 +1127,17 @@ export default function MyInvitationsPage() {
                         {/* 장기보관을 신청한 결제 청첩장은 '결제완료' 대신 '서랍 보관 중' (은은한 브라운으로 구분) */}
                         <span style={{ fontSize: 12, fontWeight: 500, color: !invitation.is_paid ? MI.warn : postDrawerLongTerm ? MI.keep : MI.ink, whiteSpace: 'nowrap' }}>{!invitation.is_paid ? '미결제' : postDrawerLongTerm ? '서랍 보관 중' : '결제완료'}</span>
                       </div>
-                      <p style={{ margin: '6px 0 0', fontSize: 12, color: MI.ink3, letterSpacing: '-.01em', fontVariantNumeric: 'tabular-nums' }}>
+                      <p style={{ margin: '6px 0 0', fontSize: 12, color: MI.ink3, letterSpacing: '-.02em', fontVariantNumeric: 'tabular-nums' }}>
                         수정 {new Date(invitation.updated_at).toLocaleDateString('ko-KR')}
                         {rsvpCount > 0 && <> · 참석 응답 <span style={{ color: MI.ink2, fontWeight: 500 }}>{rsvpCount}명</span></>}
                       </p>
                       {/* 모바일: 사진 옆 한 줄 안내 */}
                       {!isDrawerMode && daysText && (
-                        <p className="mi-short" style={{ margin: '10px 0 0', fontSize: 11.5, lineHeight: 1.55, color: invitation.is_paid ? MI.ink3 : MI.warn, letterSpacing: '-.015em' }}>
+                        <p className="mi-short" style={{ margin: '10px 0 0', fontSize: 11.5, lineHeight: 1.45, color: invitation.is_paid ? MI.ink3 : MI.warn, letterSpacing: '-.02em' }}>
                           {invitation.is_paid ? daysText : `${days}일 후 자동 삭제돼요`}
                         </p>
                       )}
-                      <p className="mi-note" style={{ margin: '10px 0 0', fontSize: 11.5, lineHeight: 1.6, color: MI.ink3, letterSpacing: '-.015em', wordBreak: 'keep-all' }}>
+                      <p className="mi-note" style={{ margin: '10px 0 0', fontSize: 11.5, lineHeight: 1.45, color: MI.ink3, letterSpacing: '-.02em', wordBreak: 'keep-all' }}>
                         {!invitation.is_paid
                           ? '결제하지 않은 청첩장은 만든 날로부터 7일 후 자동 삭제돼요.'
                           : postDrawerLongTerm
@@ -1302,9 +1304,9 @@ export default function MyInvitationsPage() {
 
           {/* 방문자 수 — 같은 사람은 하루 한 번만 셈 */}
           <div className="flex items-baseline gap-2 pb-4" style={{ fontFamily: MI_FONT, borderBottom: `1px solid ${MI.line}` }}>
-            <span className="text-[12.5px]" style={{ color: MI.ink2 }}>청첩장을 본 사람</span>
+            <span className="text-[12.5px]" style={{ color: MI.ink2 }}>조회수</span>
             <span className="text-[26px] font-semibold tabular-nums tracking-[-.03em] leading-none ml-auto" style={{ color: MI.ink }}>{manageVisitors ? manageVisitors.total : '–'}</span>
-            <span className="text-[12.5px]" style={{ color: MI.ink2 }}>명</span>
+            <span className="text-[12.5px]" style={{ color: MI.ink2 }}>회</span>
             <span className="text-[12px] tabular-nums pl-2.5 ml-0.5" style={{ color: MI.ink3, borderLeft: `1px solid ${MI.line}` }}>오늘 {manageVisitors ? manageVisitors.today : '–'}</span>
           </div>
 

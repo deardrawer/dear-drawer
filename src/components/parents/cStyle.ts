@@ -204,6 +204,7 @@ export function childCallName(name: string): string {
 /** 고객이 비워 둔 경우 쓰는 기본 제목 */
 export const DEFAULT_GREETING_TITLE = '귀한 걸음 하시어\n축복해 주시면 감사하겠습니다'
 export const DEFAULT_TIMELINE_TITLE = '저희 가족이 걸어온 날들'
+export const DEFAULT_TIMELINE_CAPTION = '우리 가족의 시간'
 
 // ── 기존 PARENTS 섹션 애니메이션 (원본과 같은 값) ──
 /** 처음 화면에 들어올 때 아래에서 떠오르며 선명해지는 순차 등장 */

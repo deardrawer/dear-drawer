@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { C_BG, C_INK, C_KSERIF, C_SANS, C_SUB, cCaption, cPill, cTitle, onPointColor, C_WHITE_ISLAND } from './cStyle'
+import { C_BG, C_INK, C_KSERIF, C_SANS, C_SUB, cCaption, cPill, cTitle, onPointColor, C_WHITE_ISLAND, DEFAULT_RSVP_CAPTION, DEFAULT_RSVP_TITLE } from './cStyle'
 import { useTheme } from './ThemeContext'
 
 const C_BORDER = 'rgba(31,29,26,0.16)'
@@ -25,9 +25,13 @@ interface RsvpModalProps {
   rsvpSideDetailOptions?: { groomSelf?: boolean; groomFather?: boolean; groomMother?: boolean; brideSelf?: boolean; brideFather?: boolean; brideMother?: boolean }
   rsvpMessagePlaceholder?: string
   senderSide?: 'groom' | 'bride'
+  rsvpCaption?: string  // 창 위 작은 문구 — undefined 면 기본, '' 면 숨김
+  rsvpTitle?: string  // 창 제목 — 같은 규칙
 }
 
-export default function RsvpModal({ onSubmit, isPreview = false, invitationId, rsvpMealOption = false, rsvpShuttleOption = false, rsvpAfterPartyOption = false, rsvpNotice, rsvpPhoneOption = false, rsvpSideDetail = false, rsvpSideDetailOptions, rsvpMessagePlaceholder, senderSide }: RsvpModalProps) {
+export default function RsvpModal({ onSubmit, isPreview = false, invitationId, rsvpMealOption = false, rsvpShuttleOption = false, rsvpAfterPartyOption = false, rsvpNotice, rsvpPhoneOption = false, rsvpSideDetail = false, rsvpSideDetailOptions, rsvpMessagePlaceholder, senderSide, rsvpCaption, rsvpTitle }: RsvpModalProps) {
+  const captionText = rsvpCaption === undefined ? DEFAULT_RSVP_CAPTION : rsvpCaption.trim()
+  const titleText = rsvpTitle === undefined ? DEFAULT_RSVP_TITLE : rsvpTitle.trim()
   const ref = useRef<HTMLDivElement>(null)
   // 포인트 색 (고객이 고르지 않았으면 먹색)
   const P = useTheme().point || C_INK
@@ -612,14 +616,12 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
             }}
           >
             <div style={{ width: 40, height: 4, borderRadius: 999, backgroundColor: 'rgba(31,29,26,0.14)', margin: '0 auto 26px' }} />
-            <div style={{ textAlign: 'center', marginBottom: 26 }}>
-              <p style={cCaption}>참석 여부</p>
-              <h3 style={cTitle(21, 10)}>
-                함께해 주실 수 있는지
-                <br />
-                알려 주세요
-              </h3>
-            </div>
+            {(captionText || titleText) && (
+              <div style={{ textAlign: 'center', marginBottom: 26 }}>
+                {captionText && <p style={cCaption}>{captionText}</p>}
+                {titleText && <h3 style={{ ...cTitle(21, 10), whiteSpace: 'pre-line' }}>{titleText}</h3>}
+              </div>
+            )}
             {formContent}
           </div>
         </div>

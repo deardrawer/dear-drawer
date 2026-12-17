@@ -12,7 +12,7 @@ import { Plus, X, GripVertical } from 'lucide-react'
 import { SortableList, SortableItem } from '@/components/ui/sortable-list'
 import ImageCropEditor from '@/components/parents/ImageCropEditor'
 import { uploadImage } from '@/lib/imageUpload'
-import { DEFAULT_TIMELINE_TITLE, DEFAULT_TIMELINE_CAPTION } from '@/components/parents/cStyle'
+import { DEFAULT_TIMELINE_TITLE, DEFAULT_TIMELINE_CAPTION, DEFAULT_RSVP_CAPTION, DEFAULT_RSVP_TITLE } from '@/components/parents/cStyle'
 import { POLAROID_PHOTO_ASPECT } from '@/components/parents/FrameGallery'
 
 // C안 사진 모양 선택지 (기본 = 저장값 없음)
@@ -361,7 +361,7 @@ export default function ParentsStep3Content({
               </div>
             )}
             <div className="space-y-1.5">
-              <Label className="text-xs">작은 문구</Label>
+              <Label className="text-xs">부제목</Label>
               <Input
                 value={data.timelineCaption ?? DEFAULT_TIMELINE_CAPTION}
                 onChange={(e) => updateData({ timelineCaption: e.target.value })}
@@ -371,7 +371,7 @@ export default function ParentsStep3Content({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">타임라인 제목</Label>
+              <Label className="text-xs">제목</Label>
               <Input
                 value={data.timelineTitle ?? DEFAULT_TIMELINE_TITLE}
                 onChange={(e) => updateData({ timelineTitle: e.target.value })}
@@ -1779,6 +1779,26 @@ export default function ParentsStep3Content({
                 ))}
               </div>
             )}
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">참석 여부 창 부제목</Label>
+              <input
+                className="w-full px-3 py-2 rounded-md border text-sm outline-none"
+                value={data.rsvpCaption ?? DEFAULT_RSVP_CAPTION}
+                onChange={(e) => updateData({ rsvpCaption: e.target.value })}
+                placeholder={DEFAULT_RSVP_CAPTION}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">참석 여부 창 제목</Label>
+              <Textarea
+                value={data.rsvpTitle ?? DEFAULT_RSVP_TITLE}
+                onChange={(e) => updateData({ rsvpTitle: e.target.value })}
+                placeholder={DEFAULT_RSVP_TITLE}
+                rows={2}
+                className="resize-none"
+              />
+              <p className="text-[11px]" style={{ color: 'var(--ed-text-muted)' }}>비워 두면 하객 화면에 표시되지 않습니다.</p>
+            </div>
             <div className="space-y-1.5">
               <Label className="text-sm font-medium">축하 메시지 안내 문구</Label>
               <input

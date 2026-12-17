@@ -306,6 +306,8 @@ export interface ParentsInvitationData {
   rsvpSideDetail?: boolean
   rsvpSideDetailOptions?: { groomSelf?: boolean; groomFather?: boolean; groomMother?: boolean; brideSelf?: boolean; brideFather?: boolean; brideMother?: boolean }
   rsvpMessagePlaceholder?: string
+  rsvpCaption?: string  // 참석 여부 창 작은 문구 — undefined 면 기본, '' 면 숨김
+  rsvpTitle?: string  // 참석 여부 창 제목 — 같은 규칙 (줄바꿈 가능)
   rsvpNotice?: string
 
   // 디자인

@@ -357,7 +357,7 @@ export default function EnvelopeScreen({
               animation: 'parentsHintPulse 2s ease-in-out infinite',
             }}
           >
-            눌러서 열어 보세요
+            화면을 누르면 초대장이 열립니다.
           </div>
         </div>
         )}

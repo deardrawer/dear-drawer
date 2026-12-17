@@ -66,7 +66,10 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
   ribbon?: boolean           // 아래 여백 리본 (옵션)
 }) {
   const sectionRef = useRef<HTMLDivElement>(null)
-  const [viewH, setViewH] = useState(0)
+  const stickyRef = useRef<HTMLDivElement>(null)
+  // 에디터 미리보기(스크롤 상자 안)일 때만 상자 높이(px)를 씀. 실제 휴대폰 화면은 CSS 100svh —
+  // 주소창 · 도구막대가 접히며 창 높이가 바뀌어도 다시 계산하지 않아 화면이 튀지 않음
+  const [boxH, setBoxH] = useState<number | null>(null)
   const [current, setCurrent] = useState(0)
   const n = photos.length
 
@@ -76,10 +79,10 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
     const sp = findScrollParent(el)
     const target: HTMLElement | Window = sp || window
     let raf = 0
+    if (sp) setBoxH(sp.clientHeight)
     const measure = () => {
       raf = 0
-      const h = sp ? sp.clientHeight : window.innerHeight
-      setViewH((v) => (v === h ? v : h))
+      const h = stickyRef.current?.offsetHeight || (sp ? sp.clientHeight : window.innerHeight)
       const top = el.getBoundingClientRect().top - (sp ? sp.getBoundingClientRect().top : 0)
       const travel = el.offsetHeight - h
       const pr = travel > 0 ? Math.min(1, Math.max(0, -top / travel)) : 0
@@ -90,18 +93,21 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(measure) }
     measure()
     target.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll)
-    return () => { target.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (raf) cancelAnimationFrame(raf) }
+    // 에디터 미리보기 상자 크기가 바뀔 때만 높이를 다시 잡음 (휴대폰 창 크기 변화는 무시)
+    const ro = sp ? new ResizeObserver(() => { setBoxH(sp.clientHeight); onScroll() }) : null
+    if (sp && ro) ro.observe(sp)
+    return () => { target.removeEventListener('scroll', onScroll); ro?.disconnect(); if (raf) cancelAnimationFrame(raf) }
   }, [n])
 
   if (n === 0) return null
-  const h = viewH || 700
   // 사진 한 장당 화면 0.75만큼 스크롤
-  const sectionH = h + Math.max(0, n - 1) * h * 0.75
+  const steps = Math.max(0, n - 1) * 0.75
+  const stickyH: string | number = boxH ?? '100svh'
+  const sectionH: string | number = boxH != null ? boxH * (1 + steps) : `calc(100svh * ${1 + steps})`
 
   return (
     <div ref={sectionRef} style={{ position: 'relative', height: sectionH }}>
-      <div style={{ position: 'sticky', top: 0, height: h, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 22 }}>
+      <div ref={stickyRef} style={{ position: 'sticky', top: 0, height: stickyH, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 22 }}>
         {heading ?? <p style={{ ...cCaption, margin: 0 }}>갤러리</p>}
         {realFrame ? (
           /* 실제 필름 액자 — 사진은 액자 이미지 뒤, 투명하게 뚫린 칸으로 보임 */

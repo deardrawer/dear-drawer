@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, Suspense, useRef } from 'react'
+import { animate, type AnimationPlaybackControls } from 'framer-motion'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useAuth } from '@/components/providers/AuthProvider'
@@ -287,6 +288,8 @@ function FeedEditorContent() {
   const editId = searchParams.get('id')
   const urlSlug = searchParams.get('slug') // 템플릿 시작 시 설정한 커스텀 URL
   const isAdminMode = searchParams.get('admin') === 'true'
+  // 애플 디자인 시안 (시험) — 주소에 ?look=apple 붙였을 때만, 휴대폰 화면에서
+  const appleLook = searchParams.get('look') === 'apple'
 
   // Admin 모드 헤더 구성
   const getAdminHeaders = (): Record<string, string> => {
@@ -319,36 +322,89 @@ function FeedEditorContent() {
   const splitMoved = useRef(false)
   const splitBefore = useRef(45)
   const [splitAnim, setSplitAnim] = useState(false)
+  // ↓ 애플 디자인 시안(?look=apple)일 때만 — 누르는 순간 반응 · 스프링 · 관성 · 고무줄 · 도중에 잡기. 평소엔 기존 동작 그대로
+  const appleLookRef = useRef(appleLook)
+  appleLookRef.current = appleLook
+  const [splitPressed, setSplitPressed] = useState(false)  // 손잡이를 누르는 순간 바로 반응
+  const splitRatioRef = useRef(45)
+  splitRatioRef.current = splitRatio
+  const splitAnimRef = useRef<AnimationPlaybackControls | null>(null)
+  const splitHistory = useRef<{ y: number; t: number }[]>([])
+  const splitCaught = useRef(false)  // 움직이던 중에 잡았는지 — 그냥 놓으면 그 자리에 둠 (접기/펴기 아님)
+  /** 스프링으로 목표 높이까지 — 지금 화면 값에서 출발, 손가락 속도(%/s)를 이어받음, 도중에 다시 잡을 수 있음 */
+  const springSplitTo = (target: number, velocity = 0, bounce = 0) => {
+    splitAnimRef.current?.stop()
+    splitAnimRef.current = animate(splitRatioRef.current, target, {
+      type: 'spring', bounce, duration: 0.35, velocity,
+      onUpdate: (v) => setSplitRatio(v),
+    })
+  }
   useEffect(() => {
+    // 끝(20% 위 · 100% 아래)을 넘으면 딱 멈추지 않고 점점 무겁게 따라옴 (고무줄)
+    const rubber = (over: number) => (over * 100 * 0.55) / (100 + 0.55 * Math.abs(over))
     const onMove = (clientY: number) => {
       if (!splitDragging.current) return
       if (Math.abs(clientY - splitStartY.current) > 6) splitMoved.current = true
       if (!splitMoved.current) return
-      const delta = ((clientY - splitStartY.current) / window.innerHeight) * 100
-      setSplitRatio(Math.min(100, Math.max(20, splitStartRatio.current + delta)))
+      if (!appleLookRef.current) {
+        const delta = ((clientY - splitStartY.current) / window.innerHeight) * 100
+        setSplitRatio(Math.min(100, Math.max(20, splitStartRatio.current + delta)))
+        return
+      }
+      const now = performance.now()
+      splitHistory.current.push({ y: clientY, t: now })
+      while (splitHistory.current.length > 2 && now - splitHistory.current[0].t > 100) splitHistory.current.shift()
+      const raw = splitStartRatio.current + ((clientY - splitStartY.current) / window.innerHeight) * 100
+      const v = raw < 20 ? 20 - rubber(20 - raw) : raw > 100 ? 100 + rubber(raw - 100) : raw
+      setSplitRatio(v)
     }
-    // 끝 가까이(85% 넘게) 내리면 편집 칸이 완전히 내려감 — 손잡이는 맨 아래에 남아 다시 끌어 올림
     const onEnd = () => {
       if (!splitDragging.current) return
       splitDragging.current = false
-      if (!splitMoved.current) {
-        // 탭 — 내리기 ↔ 올리기 (부드럽게)
-        setSplitAnim(true)
-        setTimeout(() => setSplitAnim(false), 320)
-        setSplitRatio(r => { if (r >= 100) return splitBefore.current; splitBefore.current = r; return 100 })
+      setSplitPressed(false)
+      if (!appleLookRef.current) {
+        // 기존 동작 — 탭: 내리기 ↔ 올리기 (CSS 전환) / 끝 가까이(85% 넘게) 내리면 완전히 내려감
+        if (!splitMoved.current) {
+          setSplitAnim(true)
+          setTimeout(() => setSplitAnim(false), 320)
+          setSplitRatio(r => { if (r >= 100) return splitBefore.current; splitBefore.current = r; return 100 })
+          return
+        }
+        setSplitRatio(r => { if (r > 85) { splitBefore.current = splitStartRatio.current >= 100 ? 45 : splitStartRatio.current; return 100 } return r })
         return
       }
-      setSplitRatio(r => { if (r > 85) { splitBefore.current = splitStartRatio.current >= 100 ? 45 : splitStartRatio.current; return 100 } return r })
+      if (!splitMoved.current) {
+        if (splitCaught.current) return
+        // 탭 — 내리기 ↔ 올리기 (튀지 않는 스프링)
+        const r = splitRatioRef.current
+        if (r >= 99) springSplitTo(splitBefore.current)
+        else { splitBefore.current = r; springSplitTo(100) }
+        return
+      }
+      // 놓는 순간의 속도(%/s) → 멈출 곳을 미리 내다보고(관성) 가까운 자리로
+      const h = splitHistory.current
+      const a = h[0], b = h[h.length - 1]
+      // 멈췄다가 놓으면(마지막 움직임이 80ms 넘게 전) 속도 0 — 그 자리에 그대로
+      const vel = a && b && b.t > a.t && performance.now() - b.t < 80 ? (((b.y - a.y) / (b.t - a.t)) * 1000 / window.innerHeight) * 100 : 0
+      const cur = splitRatioRef.current
+      const projected = cur + (vel / 1000) * 0.995 / (1 - 0.995)
+      // 놓은 뒤에도 던진 만큼 조금 더 미끄러져 멈춤 · 끝 가까이(85% 넘게) 가면 편집 칸이 완전히 내려감
+      let target = Math.min(85, Math.max(20, projected))
+      if (projected > 85) { splitBefore.current = splitStartRatio.current >= 100 ? 45 : splitStartRatio.current; target = 100 }
+      // 휙 던졌을 때만 살짝 튕김
+      springSplitTo(target, vel, Math.abs(vel) > 60 ? 0.15 : 0)
     }
     const tm = (e: TouchEvent) => { if (!splitDragging.current) return; e.preventDefault(); onMove(e.touches[0].clientY) }
     const mm = (e: MouseEvent) => onMove(e.clientY)
     document.addEventListener('touchmove', tm, { passive: false })
     document.addEventListener('touchend', onEnd)
+    document.addEventListener('touchcancel', onEnd)
     document.addEventListener('mousemove', mm)
     document.addEventListener('mouseup', onEnd)
     return () => {
       document.removeEventListener('touchmove', tm)
       document.removeEventListener('touchend', onEnd)
+      document.removeEventListener('touchcancel', onEnd)
       document.removeEventListener('mousemove', mm)
       document.removeEventListener('mouseup', onEnd)
     }
@@ -358,10 +414,15 @@ function FeedEditorContent() {
   const startSplitDrag = (clientY: number, touch = false) => {
     if (touch) splitLastTouch.current = Date.now()
     else if (Date.now() - splitLastTouch.current < 800) return
+    // 움직이는 중에 다시 잡으면 그 자리에서 멈추고 손가락을 따라옴
+    splitCaught.current = !!splitAnimRef.current && splitAnimRef.current.state === 'running'
+    splitAnimRef.current?.stop()
     splitDragging.current = true
     splitMoved.current = false
     splitStartY.current = clientY
-    splitStartRatio.current = splitRatio
+    splitStartRatio.current = splitRatioRef.current
+    splitHistory.current = [{ y: clientY, t: performance.now() }]
+    if (appleLookRef.current) setSplitPressed(true)
   }
   const [previewKey, setPreviewKey] = useState(0)
   const [isExitModalOpen, setIsExitModalOpen] = useState(false)
@@ -625,7 +686,33 @@ function FeedEditorContent() {
   }
 
   return (
-    <div className="ed-ui h-screen flex flex-col theme-neu">
+    <div className={`ed-ui ed-feed h-screen flex flex-col theme-neu${appleLook && isMobile ? ' ed-apple' : ''}`}>
+      {/* 애플 디자인 시안(?look=apple) — 평소 화면엔 영향 없음 */}
+      {appleLook && <style>{`
+        /* 누르는 순간 바로 살짝 눌림 (손을 뗄 때가 아니라) */
+        .ed-apple button, .ed-apple a { -webkit-tap-highlight-color: transparent; }
+        .ed-apple button:not(:disabled):not(.ed-preview *) { transition: transform 160ms cubic-bezier(.2,.8,.2,1), color .15s, background-color .15s, border-color .15s, opacity .15s, box-shadow .15s; }
+        .ed-apple button:not(:disabled):not(.ed-preview *):active { transform: scale(0.97); transition-duration: 60ms; }
+        /* 에디터 기본 스타일(globals.css)과 같은 층에 넣어야 덮어써짐 */
+        @layer components {
+          /* ── 애플 디자인 시안 (?look=apple) — 위: 옅은 바탕 위에 미리보기가 떠 있고, 아래: 편집 칸이 흰 시트로 올라옴 */
+          .ed-apple { background: #F3F1EE; }
+          .ed-apple.theme-neu .editor-header { background: rgba(243,241,238,.82) !important; border-bottom: none !important; }
+          .ed-apple .ed-canvas { background: #F3F1EE; }
+          .ed-apple .ed-canvas .ed-preview { border-color: transparent !important; box-shadow: 0 1px 2px rgba(44,40,36,.06), 0 10px 30px -6px rgba(44,40,36,.16) !important; }
+          .ed-apple .ed-grabber { background: #fff !important; border: none !important; box-shadow: 0 -6px 20px -8px rgba(44,40,36,.14); position: relative; z-index: 2; }
+          .ed-apple .ed-grabber > div { height: 5px !important; }
+          .ed-apple .ed-sheet { background: #fff; position: relative; z-index: 1; }
+          /* 탭 아래 딱딱한 선 대신 — 내용이 탭 밑으로 들어가는 자리만 살짝 흐려짐 */
+          .ed-apple.theme-neu .wizard-sticky-header { border-bottom: none !important; position: relative; z-index: 3; background: #fff !important; }
+          .ed-apple.theme-neu .wizard-sticky-header::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 14px; pointer-events: none; background: linear-gradient(#fff, rgba(255,255,255,0)); }
+          /* 글자 — 작은 글자는 자간 0, 큰 제목은 조이고 행간 좁게 */
+          .ed-apple.theme-neu .neu-tab { letter-spacing: 0 !important; font-size: 12.5px !important; }
+          .ed-apple .ed-sheet h2 { letter-spacing: -0.03em !important; line-height: 1.2 !important; }
+          .ed-apple .ed-sheet label { letter-spacing: -0.01em !important; }
+          .ed-apple .ed-guide-box { display: none; }
+        }
+      `}</style>}
       {/* Header */}
       <header className="h-12 sm:h-14 editor-header flex items-center justify-between px-3 sm:px-6 shrink-0">
         <div className="flex items-center gap-2 sm:gap-4">
@@ -739,7 +826,7 @@ function FeedEditorContent() {
 
             {/* 모바일: 미리보기 모드 (항상 마운트, CSS로 숨김) */}
             {isMobile && (
-              <div className="w-full flex flex-col items-center relative overflow-hidden" style={{ height: splitRatio >= 100 ? 'calc(100% - 20px)' : `${splitRatio}%`, flexShrink: 0, transform: 'translateZ(0)', transition: splitAnim ? 'height 0.3s cubic-bezier(0.32, 0.72, 0, 1)' : undefined }}>
+              <div className="ed-canvas w-full flex flex-col items-center relative overflow-hidden" style={{ height: appleLook ? `calc(${Math.min(splitRatio, 100)}% - ${(Math.min(splitRatio, 100) / 100) * 20}px)` : splitRatio >= 100 ? 'calc(100% - 20px)' : `${splitRatio}%`, flexShrink: 0, transform: 'translateZ(0)', transition: !appleLook && splitAnim ? 'height 0.3s cubic-bezier(0.32, 0.72, 0, 1)' : undefined }}>
                 <button
                   onClick={() => setPreviewKey(k => k + 1)}
                   className="absolute top-3 right-3 z-10 p-1.5 rounded-full bg-black/5 hover:bg-black/10 active:bg-black/15 transition-colors"
@@ -787,17 +874,19 @@ function FeedEditorContent() {
                 {/* 모바일: 분할 드래그 핸들 */}
                 {isMobile && (
                   <div
-                    className="w-full flex items-center justify-center bg-gray-100 border-y border-gray-200 cursor-row-resize touch-none select-none"
+                    className="ed-grabber w-full flex items-center justify-center bg-gray-100 border-y border-gray-200 cursor-row-resize touch-none select-none"
                     style={{ height: '20px', flexShrink: 0 }}
                     onTouchStart={(e) => startSplitDrag(e.touches[0].clientY, true)}
                     onMouseDown={(e) => startSplitDrag(e.clientY)}
                   >
-                    <div className="w-10 h-1 rounded-full bg-gray-400" />
+                    {appleLook
+                      ? <div className="h-1 rounded-full" style={{ width: splitPressed ? 52 : 40, background: splitPressed ? '#6B7280' : '#9CA3AF', transition: 'width 120ms ease-out, background-color 120ms ease-out' }} />
+                      : <div className="w-10 h-1 rounded-full bg-gray-400" />}
                   </div>
                 )}
 
             {/* Edit Panel - 오른쪽 (데스크탑) / 전체 (모바일 편집 모드) */}
-            <div className={`${isMobile ? 'w-full' : 'flex-1 flex flex-col overflow-hidden editor-panel m-4 ml-3.5'}`} style={isMobile ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' as const, overflow: 'hidden' } : { height: 'calc(100vh - 88px)' }}>
+            <div className={`${isMobile ? 'ed-sheet w-full' : 'flex-1 flex flex-col overflow-hidden editor-panel m-4 ml-3.5'}`} style={isMobile ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' as const, overflow: 'hidden' } : { height: 'calc(100vh - 88px)' }}>
                 <FeedWizardEditor
                   data={data}
                   updateData={updateData}

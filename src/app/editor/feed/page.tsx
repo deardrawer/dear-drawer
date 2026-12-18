@@ -288,8 +288,8 @@ function FeedEditorContent() {
   const editId = searchParams.get('id')
   const urlSlug = searchParams.get('slug') // 템플릿 시작 시 설정한 커스텀 URL
   const isAdminMode = searchParams.get('admin') === 'true'
-  // 애플 디자인 시안 (시험) — 주소에 ?look=apple 붙였을 때만, 휴대폰 화면에서
-  const appleLook = searchParams.get('look') === 'apple'
+  // 애플 디자인 (휴대폰 에디터 기본) — 주소에 ?look=classic 붙이면 이전 화면 · 동작 (비교 · 되돌리기용)
+  const appleLook = searchParams.get('look') !== 'classic'
 
   // Admin 모드 헤더 구성
   const getAdminHeaders = (): Record<string, string> => {
@@ -322,7 +322,7 @@ function FeedEditorContent() {
   const splitMoved = useRef(false)
   const splitBefore = useRef(45)
   const [splitAnim, setSplitAnim] = useState(false)
-  // ↓ 애플 디자인 시안(?look=apple)일 때만 — 누르는 순간 반응 · 스프링 · 관성 · 고무줄 · 도중에 잡기. 평소엔 기존 동작 그대로
+  // ↓ 애플 디자인 — 누르는 순간 반응 · 스프링 · 관성 · 고무줄 · 도중에 잡기 (?look=classic 이면 이전 동작)
   const appleLookRef = useRef(appleLook)
   appleLookRef.current = appleLook
   const [splitPressed, setSplitPressed] = useState(false)  // 손잡이를 누르는 순간 바로 반응
@@ -687,7 +687,7 @@ function FeedEditorContent() {
 
   return (
     <div className={`ed-ui ed-feed h-screen flex flex-col theme-neu${appleLook && isMobile ? ' ed-apple' : ''}`}>
-      {/* 애플 디자인 시안(?look=apple) — 평소 화면엔 영향 없음 */}
+      {/* 애플 디자인 (휴대폰 에디터) — ?look=classic 이면 꺼짐 */}
       {appleLook && <style>{`
         /* 누르는 순간 바로 살짝 눌림 (손을 뗄 때가 아니라) */
         .ed-apple button, .ed-apple a { -webkit-tap-highlight-color: transparent; }
@@ -695,7 +695,7 @@ function FeedEditorContent() {
         .ed-apple button:not(:disabled):not(.ed-preview *):active { transform: scale(0.97); transition-duration: 60ms; }
         /* 에디터 기본 스타일(globals.css)과 같은 층에 넣어야 덮어써짐 */
         @layer components {
-          /* ── 애플 디자인 시안 (?look=apple) — 위: 옅은 바탕 위에 미리보기가 떠 있고, 아래: 편집 칸이 흰 시트로 올라옴 */
+          /* ── 애플 디자인 — 위: 옅은 바탕 위에 미리보기가 떠 있고, 아래: 편집 칸이 흰 시트로 올라옴 */
           .ed-apple { background: #F3F1EE; }
           .ed-apple.theme-neu .editor-header { background: rgba(243,241,238,.82) !important; border-bottom: none !important; }
           .ed-apple .ed-canvas { background: #F3F1EE; }

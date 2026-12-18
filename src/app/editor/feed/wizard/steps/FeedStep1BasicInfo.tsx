@@ -121,7 +121,7 @@ export default function FeedStep1BasicInfo({
 
   return (
     <div className="pb-4">
-      {/* 안내 가이드 (애플 디자인 시안 ?look=apple 에서는 숨김) */}
+      {/* 안내 가이드 (휴대폰 에디터에선 숨김 — ?look=classic 이면 보임) */}
       <div className="ed-guide-box px-6 pt-6 pb-4">
         <div className="p-4 rounded-lg" style={{ background: 'var(--ed-surface-2)', border: '1px solid var(--ed-border)' }}>
           <p className="text-sm font-medium" style={{ color: 'var(--ed-text)' }}>디자인 설정</p>

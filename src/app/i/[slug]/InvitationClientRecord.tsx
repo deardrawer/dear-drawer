@@ -1175,7 +1175,7 @@ function TrackOurJourney({ invitation, fonts, tc, trackRef, bgOverride, trackNum
           <button
             onClick={() => scrollToCard(Math.max(0, activeIdx - 1))}
             style={{
-              background: 'none', border: `1px solid ${tc.divider}`, borderRadius: '50%',
+              background: 'none', border: 'none', padding: 0, // 동그라미 테두리 없이 화살표만 (사용자: 어색)
               width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center',
               cursor: activeIdx === 0 ? 'default' : 'pointer', opacity: activeIdx === 0 ? 0.3 : 0.7,
             }}>
@@ -1197,7 +1197,7 @@ function TrackOurJourney({ invitation, fonts, tc, trackRef, bgOverride, trackNum
           <button
             onClick={() => scrollToCard(Math.min(interviews.length - 1, activeIdx + 1))}
             style={{
-              background: 'none', border: `1px solid ${tc.divider}`, borderRadius: '50%',
+              background: 'none', border: 'none', padding: 0, // 동그라미 테두리 없이 화살표만 (사용자: 어색)
               width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center',
               cursor: activeIdx === interviews.length - 1 ? 'default' : 'pointer', opacity: activeIdx === interviews.length - 1 ? 0.3 : 0.7,
             }}>

@@ -39,6 +39,36 @@ function Ribbon({ bottom, style }: { bottom?: number | string; style?: React.CSS
   )
 }
 
+/**
+ * 연도 같은 글자 — 바뀐 자리만 굴러감. 아래로 넘기면(dir 1) 새 글자가 아래에서 올라오고 예전 글자는 위로,
+ * 위로 넘기면 반대. 글자 수가 달라지면(1994 → 2010.03 등) 통째로 살짝 떠오르며 바뀜
+ */
+function RollingText({ text, dir }: { text: string; dir: 1 | -1 }) {
+  const [st, setSt] = useState({ cur: text, prev: text, ver: 0, dir })
+  if (st.cur !== text) setSt({ cur: text, prev: st.cur, ver: st.ver + 1, dir })
+  // 모든 자리를 처음부터 같은 틀에 — 굴러간 자리와 안 바뀐 자리의 높이가 맞고, 처음 굴러갈 때 줄 높이가 바뀌지 않음
+  const cell: React.CSSProperties = { position: 'relative', display: 'inline-block', overflow: 'hidden', lineHeight: 1.15, marginBlock: '-0.075em', paddingBlock: '0.075em', verticalAlign: 'top' }
+  const roll = st.ver > 0 && st.prev.length === st.cur.length
+  const up = st.dir > 0
+  const ease = 'cubic-bezier(0.22, 1, 0.36, 1)'
+  let k = 0
+  return (
+    <span key={roll ? 'roll' : st.ver} aria-label={st.cur} style={{ display: 'inline-flex', ...(st.ver > 0 && !roll ? { animation: 'frameCap .5s ease both' } : null) }}>
+      {st.cur.split('').map((ch, i) => {
+        const old = st.prev[i]
+        if (!roll || old === ch) return <span key={i} aria-hidden style={cell}>{ch}</span>
+        const delay = `${(k++) * 0.06}s`
+        return (
+          <span key={`${i}-${st.ver}`} aria-hidden style={cell}>
+            <span style={{ position: 'absolute', left: 0, top: '0.075em', animation: `rollOut .55s ${ease} ${delay} both`, ['--to' as string]: up ? '-0.9em' : '0.9em' } as React.CSSProperties}>{old}</span>
+            <span style={{ display: 'inline-block', animation: `rollIn .55s ${ease} ${delay} both`, ['--from' as string]: up ? '0.9em' : '-0.9em' } as React.CSSProperties}>{ch}</span>
+          </span>
+        )
+      })}
+    </span>
+  )
+}
+
 /** 가장 가까운 세로 스크롤 상자 (에디터 미리보기 휴대폰 틀) — 없으면 창 */
 function findScrollParent(el: HTMLElement | null): HTMLElement | null {
   let p = el?.parentElement || null
@@ -72,6 +102,10 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
   const [boxH, setBoxH] = useState<number | null>(null)
   const [current, setCurrent] = useState(0)
   const n = photos.length
+  // 넘긴 방향 — 연도 숫자가 굴러가는 방향 (1: 다음 사진 · 위로, -1: 이전 사진 · 아래로)
+  const [nav, setNav] = useState({ cur: 0, dir: 1 as 1 | -1 })
+  if (nav.cur !== current) setNav({ cur: current, dir: current > nav.cur ? 1 : -1 })
+  const dir = nav.dir
   // 처음 화면에 들어올 때 — 제목 · 액자 · 설명이 다른 섹션처럼 차례로 떠오르고, 사진은 즉석사진처럼 옅게 시작해 색이 차오름
   const [appeared, setAppeared] = useState(false)
   useEffect(() => {
@@ -172,10 +206,13 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
         <div style={{ ...cStagger(appeared, 0.45), width: '100%', display: 'flex', justifyContent: 'center' }}>
         {photos.some((p) => p.year || p.text) ? (
           /* 스토리 — 지금 액자에 걸린 사진의 연도 · 설명 */
-          <div key={current} style={{ minHeight: 62, textAlign: 'center', padding: '0 28px', animation: 'frameCap .5s ease both' }}>
-            <style>{`@keyframes frameCap { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }`}</style>
-            {photos[current]?.year && <p style={{ margin: 0, fontFamily: C_SERIF, fontSize: 28, lineHeight: 1, color: C_TXT_SUB }}>{photos[current].year}</p>}
-            {photos[current]?.text && <p style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.55, color: C_TXT_SUB, wordBreak: 'keep-all' }}>{photos[current].text}</p>}
+          <div style={{ minHeight: 62, textAlign: 'center', padding: '0 28px' }}>
+            <style>{`@keyframes frameCap { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+@keyframes rollIn { from { transform: translateY(var(--from)); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes rollOut { from { transform: none; opacity: 1 } to { transform: translateY(var(--to)); opacity: 0 } }`}</style>
+            {/* 연도 — 바뀐 자리 숫자만 굴러감 (아래로 넘기면 위로, 위로 넘기면 아래로) */}
+            {photos[current]?.year && <p style={{ margin: 0, fontFamily: C_SERIF, fontSize: 28, lineHeight: 1, color: C_TXT_SUB }}><RollingText text={photos[current].year!} dir={dir} /></p>}
+            {photos[current]?.text && <p key={current} style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.55, color: C_TXT_SUB, wordBreak: 'keep-all', animation: 'frameCap .5s ease both' }}>{photos[current].text}</p>}
           </div>
         ) : (
           <p style={{ margin: 0, fontFamily: C_SERIF, fontSize: 15, letterSpacing: '.08em', color: C_TXT_SUB, fontVariantNumeric: 'tabular-nums' }}>

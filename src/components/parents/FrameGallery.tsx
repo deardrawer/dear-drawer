@@ -69,6 +69,10 @@ function RollingText({ text, dir }: { text: string; dir: 1 | -1 }) {
   )
 }
 
+// 사진 한 장당 스크롤(화면 높이 배수) · 마지막 사진에 머무는 스크롤
+const STEP = 0.75
+const HOLD = 0.75
+
 /** 가장 가까운 세로 스크롤 상자 (에디터 미리보기 휴대폰 틀) — 없으면 창 */
 function findScrollParent(el: HTMLElement | null): HTMLElement | null {
   let p = el?.parentElement || null
@@ -134,7 +138,9 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
       const travel = el.offsetHeight - h
       const pr = travel > 0 ? Math.min(1, Math.max(0, -top / travel)) : 0
       // 사진이 바뀔 때만 다시 그림 (스크롤마다 그리지 않음)
-      const idx = Math.min(n - 1, Math.round(pr * (n - 1)))
+      // 사진 넘기는 구간 뒤에 마지막 사진에 머무는 구간(HOLD) — 마지막 사진이 나온 뒤 한 번 더 내려야 다음 섹션으로
+      const photoPart = n > 1 ? (n - 1) * STEP / ((n - 1) * STEP + HOLD) : 1
+      const idx = Math.min(n - 1, Math.round(Math.min(1, pr / photoPart) * (n - 1)))
       setCurrent((c) => (c === idx ? c : idx))
     }
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(measure) }
@@ -147,8 +153,8 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
   }, [n])
 
   if (n === 0) return null
-  // 사진 한 장당 화면 0.75만큼 스크롤
-  const steps = Math.max(0, n - 1) * 0.75
+  // 사진 한 장당 화면 0.75만큼 스크롤 + 마지막 사진에 머무는 0.75
+  const steps = n > 1 ? (n - 1) * STEP + HOLD : 0
   const stickyH: string | number = boxH ?? '100svh'
   const sectionH: string | number = boxH != null ? boxH * (1 + steps) : `calc(100svh * ${1 + steps})`
 

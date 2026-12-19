@@ -12,6 +12,10 @@ import InlineCropEditor from '@/components/editor/InlineCropEditor'
 import { uploadImage } from '@/lib/imageUpload'
 import { X, Plus, ChevronUp, ChevronDown } from 'lucide-react'
 
+import { isLoneLast, type WideCrop } from '@/lib/loneWide'
+import type { ImageSettings } from '@/store/editorStore'
+// 갤러리 사진 설정 + 마지막 한 장일 때 가로용 자르기 (공용 타입은 다른 에디터가 숫자만 있다고 가정해 따로 둠)
+type ImageSettingsWithWide = ImageSettings & { wide?: WideCrop }
 const SAMPLE_RECORD_GREETING = '서로 다른 길을 걷던 두 사람이\n같은 방향을 바라보게 되었습니다.\n\n저희의 새로운 시작을\n함께 축하해 주시겠어요?'
 
 interface Step3RecordProps {
@@ -606,22 +610,28 @@ export default function Step3Record({}: Step3RecordProps) {
             <div className="grid grid-cols-3 gap-2">
               {invitation.gallery.images.map((imageUrl, imgIndex) => {
                 const settings = invitation.gallery.imageSettings?.[imgIndex] || { scale: 1.0, positionX: 0, positionY: 0 }
+                // 첫 사진 아래 2칸 격자에서 마지막 줄에 혼자 남는 사진 — 하객 화면에서 첫 사진처럼 가로(16:10)로 보이므로 가로 범위를 정함
+                const lone = imgIndex > 0 && isLoneLast(imgIndex - 1, invitation.gallery.images.length - 1)
                 return (
-                  <div key={imgIndex}>
+                  <div key={imgIndex} className={lone ? 'col-span-3' : undefined}>
                     <p className="text-[8px] text-gray-400 mb-1">{imgIndex + 1}</p>
                     <InlineCropEditor
+                      key={lone ? 'wide' : 'tall'}
                       imageUrl={imageUrl}
-                      settings={settings}
+                      settings={lone ? ((settings as { wide?: WideCrop }).wide || {}) : settings}
                       onUpdate={(newSettings) => {
                         const currentSettings = [...(invitation.gallery.imageSettings || [])]
                         while (currentSettings.length <= imgIndex) {
                           currentSettings.push({ scale: 1.0, positionX: 0, positionY: 0 })
                         }
-                        currentSettings[imgIndex] = { ...currentSettings[imgIndex], ...newSettings }
+                        const cur = currentSettings[imgIndex] as ImageSettingsWithWide
+                        currentSettings[imgIndex] = (lone
+                          ? { ...cur, wide: { cropX: 0, cropY: 0, cropWidth: 1, cropHeight: 1, ...cur.wide, ...newSettings } as WideCrop }
+                          : { ...cur, ...newSettings }) as typeof currentSettings[number]
                         updateNestedField('gallery.imageSettings', currentSettings)
                       }}
-                      aspectRatio={imgIndex === 0 ? 16/10 : 1}
-                      containerWidth={90}
+                      aspectRatio={imgIndex === 0 || lone ? 16/10 : 1}
+                      containerWidth={lone ? 200 : 90}
                     />
                   </div>
                 )

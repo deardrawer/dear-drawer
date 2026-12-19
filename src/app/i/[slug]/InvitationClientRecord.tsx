@@ -19,6 +19,7 @@ import { parseDateOnly } from '@/lib/dateOnly'
 import { preloadOpeningImage, usePrefetchAfter } from '@/lib/imageLoading'
 
 import { bodyTracking } from '@/lib/fontTracking'
+import { isLoneLast } from '@/lib/loneWide'
 // Preview context - skip scroll reveal animations in editor preview
 const PreviewModeContext = createContext(false)
 
@@ -1248,16 +1249,19 @@ function CdBookletGrid({ images, invitation, fonts, tc, onOpenLightbox }: {
         {gridImages.map((img: string, i: number) => {
           const actualIdx = i + 1
           const isLast = showExpand && !expanded && i === gridImages.length - 1
+          // 마지막 줄에 혼자 남은 사진 — 첫 사진과 같은 전체 폭 가로(16:10), 에디터에서 정한 가로 범위로
+          const lone = !isLast && isLoneLast(i, gridImages.length)
+          const st = invitation.gallery?.imageSettings?.[actualIdx] || {}
           return (
             <div key={i} onClick={() => isLast ? setExpanded(true) : onOpenLightbox(actualIdx)} style={{
-              aspectRatio: '1/1', borderRadius: '10px', overflow: 'hidden',
+              aspectRatio: lone ? '16/10' : '1/1', ...(lone ? { gridColumn: '1 / -1' } : null), borderRadius: '10px', overflow: 'hidden',
               cursor: 'pointer',
               border: `1px solid ${tc.divider}30`,
               position: 'relative',
               opacity: 0,
               ...(gridVisible ? { animation: `${actualIdx % 2 === 0 ? 'rec-photoScale' : 'rec-photoScaleAlt'} 1s cubic-bezier(0.22,1,0.36,1) ${0.4 + i * 0.15}s both` } : {}),
             }}>
-              <CroppedImageDiv src={img} crop={invitation.gallery?.imageSettings?.[actualIdx] || {}} className="w-full h-full" />
+              <CroppedImageDiv src={img} crop={lone && st.wide ? st.wide : st} className="w-full h-full" />
               {isLast && remainCount > 0 && (
                 <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.4)' }}>
                   <span style={{ fontFamily: fonts.display, fontSize: '14px', color: '#fff', letterSpacing: '1px' }}>+{remainCount}</span>

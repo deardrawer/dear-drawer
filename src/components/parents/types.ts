@@ -8,6 +8,7 @@ export interface ImageCropData {
   cropY: number
   cropWidth: number
   cropHeight: number
+  wide?: { cropX: number; cropY: number; cropWidth: number; cropHeight: number } // 갤러리 마지막 한 장일 때 가로(3:2)용 자르기
 }
 
 // 폰트 스타일 타입 (한글 중심)
@@ -272,6 +273,7 @@ export interface ImageCropData {
   cropY: number      // 크롭 영역 Y 시작점 (0~1)
   cropWidth: number  // 크롭 영역 너비 (0~1)
   cropHeight: number // 크롭 영역 높이 (0~1)
+  wide?: { cropX: number; cropY: number; cropWidth: number; cropHeight: number } // 갤러리 마지막 한 장일 때 가로(3:2)용 자르기
 }
 
 // 지하철 노선 정보
@@ -394,6 +396,7 @@ export interface ParentsInvitationContent {
   timelineCaption?: string  // 타임라인 제목 위 작은 문구 — 같은 규칙 (기본 '우리 가족의 시간')
   timelineStyle?: 'list' | 'frame'  // 가족 스토리 모양 — 기본(사진 + 글 목록) / 액자(스크롤하면 액자 안에서 한 장씩)
   timelineRibbon?: boolean  // 액자 아래 리본 (기본 켬)
+  defaultFontSize?: 'normal' | 'large' | 'xlarge'  // 하객 화면 처음 글자 크기 (하객이 글자 크기 버튼으로 바꾸면 그 하객은 바꾼 크기로)
   timeline?: TimelineItem[]
 
   // 메인 이미지

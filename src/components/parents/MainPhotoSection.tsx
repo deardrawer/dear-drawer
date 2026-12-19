@@ -7,6 +7,7 @@ import { C_FIELD, C_TXT, C_KSERIF, C_HAIR, C_SERIF, C_TXT_SUB, cCaption, cPill, 
 import ZoomableImage from '@/components/invitation/ZoomableImage'
 import CroppedImageDiv from '@/components/ui/CroppedImageDiv'
 
+import { cropOf, isLoneLast, LONE_ASPECT_CSS, type WideCrop } from '@/lib/loneWide'
 interface PhotoWithCrop {
   id: number
   url: string
@@ -14,6 +15,7 @@ interface PhotoWithCrop {
   cropY?: number
   cropWidth?: number
   cropHeight?: number
+  wide?: WideCrop // 마지막 한 장일 때 가로용 자르기
 }
 
 interface MainPhotoSectionProps {
@@ -366,12 +368,14 @@ export default function MainPhotoSection({
               // 더보기로 새로 보이는 사진 / 처음 사진은 좌우 교차로 등장 (기존과 같은 타이밍)
               const isNewlyExpanded = index >= INITIAL_COUNT && gridExpanded
               const enterX = index % 2 === 1 ? 30 : -30
+              // 마지막 줄에 혼자 남은 사진 — 전체 폭 가로(3:2), 에디터에서 정한 가로 범위로
+              const lone = isLoneLast(index, displayPhotos.length)
               return (
                 <div
                   key={`gallery-${photo.id}`}
                   className="cursor-pointer"
                   style={{
-                    aspectRatio: '3 / 4', borderRadius: 4, overflow: 'hidden', backgroundColor: C_FIELD,
+                    aspectRatio: lone ? LONE_ASPECT_CSS : '3 / 4', ...(lone ? { gridColumn: '1 / -1' } : null), borderRadius: 4, overflow: 'hidden', backgroundColor: C_FIELD,
                     ...(isNewlyExpanded
                       ? {
                           animation: 'parentsGalleryReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) both',
@@ -397,7 +401,7 @@ export default function MainPhotoSection({
                   {/* 에디터 크롭 범위 그대로 (전에는 가운데 위치만 쓰고 크기는 무시해서 편집한 모습과 달랐음) */}
                   <CroppedImageDiv
                     src={photo.url}
-                    crop={{ cropX: photo.cropX, cropY: photo.cropY, cropWidth: photo.cropWidth, cropHeight: photo.cropHeight }}
+                    crop={cropOf(photo, lone)}
                     className="w-full h-full"
                     style={{
                       transform: isPressed ? 'scale(1.1)' : 'scale(1)',

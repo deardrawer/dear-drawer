@@ -1431,6 +1431,9 @@ function ChapterThree({ invitation, fonts, tc, onOpenLightbox, bgOverride }: {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '3px' }}>
                 {visibleGridImages.map((img: string, i: number) => {
                   const imgSettings = (invitation.gallery as any)?.imageSettings?.[i] || {}
+                  // 가로로 넓힌 마지막 사진(1장 남음: 한 줄 전체 3:2 · 2장 남음: 두 칸) — 에디터에서 정한 가로 범위로
+                  const wideLast = i === lastIdx && gridRem !== 0
+                  const crop = wideLast && imgSettings.wide ? imgSettings.wide : imgSettings
                   return (
                     <div key={i} className="relative overflow-hidden" style={{
                       ...(i === lastIdx && gridRem === 1 ? { gridColumn: '1 / -1', aspectRatio: '3/2' } : i === lastIdx && gridRem === 2 ? { gridColumn: 'span 2' } : { aspectRatio: '3/4' }),
@@ -1439,7 +1442,7 @@ function ChapterThree({ invitation, fonts, tc, onOpenLightbox, bgOverride }: {
                       ...(isVisible ? { animation: `${i % 2 === 0 ? 'film-photoScale' : 'film-photoScaleAlt'} 1s cubic-bezier(0.22,1,0.36,1) ${0.3 + i * 0.15}s both` } : {}),
                     }}
                       onClick={() => onOpenLightbox(i)}>
-                      <CroppedImageDiv src={img} crop={imgSettings} className="w-full h-full" />
+                      <CroppedImageDiv src={img} crop={crop} className="w-full h-full" />
                       {hasMoreGrid && i === 5 && (
                         <div
                           className="absolute inset-0 bg-black/40 flex items-center justify-center cursor-pointer"

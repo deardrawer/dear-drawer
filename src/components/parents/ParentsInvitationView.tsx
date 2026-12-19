@@ -80,7 +80,12 @@ export default function ParentsInvitationView({
 }: ParentsInvitationViewProps) {
   const [isEnvelopeOpen, setIsEnvelopeOpen] = useState(isPreview)
   const [isPlaying, setIsPlaying] = useState(false)
-  const [fontSize, setFontSize] = useState<FontSizeLevel>('normal')
+  // 처음 글자 크기 — 에디터에서 정한 기본값 (하객이 이 청첩장에서 직접 바꾼 적 있으면 그 크기)
+  const defaultFontSize: FontSizeLevel = data.defaultFontSize && FONT_SIZE_ORDER.includes(data.defaultFontSize) ? data.defaultFontSize : 'normal'
+  const [fontSize, setFontSize] = useState<FontSizeLevel>(defaultFontSize)
+  // 에디터 미리보기 — 기본 글자 크기를 바꾸면 바로 반영
+  useEffect(() => { if (isPreview) setFontSize(defaultFontSize) }, [isPreview, defaultFontSize])
+  const fontSizeKey = `parents-invitation-font-size${invitationId ? `:${invitationId}` : ''}`
   const [showFontSizeToast, setShowFontSizeToast] = useState(false)
   const [fontSizeToastMessage, setFontSizeToastMessage] = useState('')
   const audioRef = useRef<HTMLAudioElement>(null)
@@ -136,7 +141,7 @@ export default function ParentsInvitationView({
   // localStorage에서 글자 크기 설정 불러오기 + 첫 방문 안내
   useEffect(() => {
     if (typeof window !== 'undefined' && !isPreview) {
-      const saved = localStorage.getItem('parents-invitation-font-size')
+      const saved = localStorage.getItem(fontSizeKey)
       const hasSeenGuide = localStorage.getItem('parents-font-size-guide-seen')
 
       if (saved && FONT_SIZE_ORDER.includes(saved as FontSizeLevel)) {
@@ -173,7 +178,7 @@ export default function ParentsInvitationView({
     setFontSize(nextSize)
 
     if (typeof window !== 'undefined') {
-      localStorage.setItem('parents-invitation-font-size', nextSize)
+      localStorage.setItem(fontSizeKey, nextSize)
     }
 
     // 변경 알림 토스트
@@ -263,6 +268,7 @@ export default function ParentsInvitationView({
           cropY: typeof img === 'string' ? 0 : img.cropY,
           cropWidth: typeof img === 'string' ? 1 : img.cropWidth,
           cropHeight: typeof img === 'string' ? 1 : img.cropHeight,
+          wide: typeof img === 'string' ? undefined : img.wide,
         }))
     : [
         { id: 1, url: '/samples/parents/1.png' },

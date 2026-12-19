@@ -25,13 +25,14 @@ const PHOTO_SHAPES: { id: 'basic' | 'bleed' | 'arch' | 'mat'; label: string }[] 
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import type { ParentsInvitationData, TimelineItem } from '../../page'
+import type { ImageCropData, ParentsInvitationData, TimelineItem } from '../../page'
 import {
   SVG_ICON_KEYS, SVG_ICON_LABELS, renderSvgIcon, type SvgIconKey,
   BusIcon, SubwayIcon, ExpressBusIcon, TrainIcon, ParkingIcon,
 } from '@/components/parents/icons'
 import SharedRsvpLinkField from '@/components/editor/SharedRsvpLinkField'
 
+import { LONE_ASPECT, wideEditValue } from '@/lib/loneWide'
 interface ParentsStep3ContentProps {
   data: ParentsInvitationData
   updateData: (updates: Partial<ParentsInvitationData>) => void
@@ -49,12 +50,14 @@ function SortableGalleryCard({
   onChange,
   invitationId,
   hdOption = false,
+  lone = false,
 }: {
   id: string
-  img: { url: string; cropX: number; cropY: number; cropWidth: number; cropHeight: number }
+  img: ImageCropData
   index: number
   onDelete: () => void
-  onChange: (cropData: { url: string; cropX: number; cropY: number; cropWidth: number; cropHeight: number }) => void
+  onChange: (cropData: ImageCropData) => void
+  lone?: boolean // 하객 화면에서 마지막 줄에 혼자 남는 사진 — 가로(3:2)로 보이므로 가로 범위를 정함
   invitationId?: string
   galleryIndex: number
   hdOption?: boolean // 사진 확대 허용 시 '고화질로 다시 올리기'
@@ -103,14 +106,27 @@ function SortableGalleryCard({
           <X className="w-4 h-4" />
         </button>
       </div>
-      <ImageCropEditor
-        value={img}
-        onChange={onChange}
-        aspectRatio={3/4}
-        containerWidth={240}
-        invitationId={invitationId}
-        label=""
-      />
+      {lone ? (
+        <ImageCropEditor
+          key="wide"
+          value={wideEditValue(img)}
+          onChange={(d) => onChange({ ...img, url: d.url || img.url, wide: { cropX: d.cropX, cropY: d.cropY, cropWidth: d.cropWidth, cropHeight: d.cropHeight } })}
+          aspectRatio={LONE_ASPECT}
+          containerWidth={240}
+          invitationId={invitationId}
+          label=""
+        />
+      ) : (
+        <ImageCropEditor
+          key="tall"
+          value={img}
+          onChange={(d) => onChange({ ...d, ...(img.wide ? { wide: img.wide } : null) })}
+          aspectRatio={3/4}
+          containerWidth={240}
+          invitationId={invitationId}
+          label=""
+        />
+      )}
     </div>
   )
 }
@@ -745,6 +761,10 @@ export default function ParentsStep3Content({
           // 갤러리 인덱스 계산: mainImage가 설정되면 gallery[0]이 갤러리 첫 번째, 아니면 gallery[0]은 히어로이므로 gallery[1]이 갤러리 첫 번째
           const hasMainImage = data.mainImage?.url && data.mainImage.url.trim() !== ''
           const getGalleryIndex = (idx: number) => hasMainImage ? idx : idx - 1
+          // 하객 화면 갤러리(2칸)에서 마지막 줄에 혼자 남는 사진 — 이 사진만 가로(3:2)로 자름
+          const filled = images.map((im, i) => (im.url && im.url.trim() ? i : -1)).filter((i) => i >= 0)
+          const galleryCount = hasMainImage ? filled.length : filled.length - 1
+          const loneIndex = galleryCount > 0 && galleryCount % 2 === 1 ? filled[filled.length - 1] : -1
 
           if (images.length < 2) {
             return images.map((img, index) => {
@@ -782,13 +802,16 @@ export default function ParentsStep3Content({
                   </button>
                 </div>
                 <ImageCropEditor
-                  value={img}
+                  key={index === loneIndex ? 'wide' : 'tall'}
+                  value={index === loneIndex ? wideEditValue(img) : img}
                   onChange={(cropData) => {
                     const newImages = [...images]
-                    newImages[index] = cropData
+                    newImages[index] = index === loneIndex
+                      ? { ...img, url: cropData.url || img.url, wide: { cropX: cropData.cropX, cropY: cropData.cropY, cropWidth: cropData.cropWidth, cropHeight: cropData.cropHeight } }
+                      : { ...cropData, ...(img.wide ? { wide: img.wide } : null) }
                     updateNestedData('gallery.images', newImages)
                   }}
-                  aspectRatio={3/4}
+                  aspectRatio={index === loneIndex ? LONE_ASPECT : 3/4}
                   containerWidth={240}
                   invitationId={invitationId || undefined}
                   label=""
@@ -807,6 +830,7 @@ export default function ParentsStep3Content({
                     img={img}
                     index={index}
                     galleryIndex={getGalleryIndex(index)}
+                    lone={index === loneIndex}
                     onDelete={() => {
                       const newImages = images.filter((_, i) => i !== index)
                       updateNestedData('gallery.images', newImages)

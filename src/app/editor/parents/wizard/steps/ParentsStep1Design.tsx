@@ -682,6 +682,36 @@ export default function ParentsStep1Design({
       </section>
 
 
+      {/* 글자 크기 — 하객 화면이 처음 열릴 때 크기 (하객이 글자 크기 버튼으로 바꾸면 그 하객은 바꾼 크기로) */}
+      <section className="space-y-3">
+        <h3 className="text-base font-semibold" style={{ color: 'var(--ed-text)' }}>
+          글자 크기
+        </h3>
+        <p className="text-xs" style={{ color: 'var(--ed-text-muted)' }}>청첩장이 처음 열릴 때의 글자 크기를 설정해 주세요. 하객은 상단 버튼을 눌러 원하는 크기로 조절할 수 있습니다.</p>
+        <div className="grid grid-cols-3 gap-2">
+          {([['normal', '기본', 15], ['large', '크게', 17], ['xlarge', '아주 크게', 19]] as const).map(([id, label, px]) => {
+            const isSelected = (data.defaultFontSize || 'normal') === id
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => updateData({ defaultFontSize: id })}
+                className="h-14 flex flex-col items-center justify-center gap-0.5 transition-all"
+                style={{
+                  borderRadius: 'var(--ed-radius-sm)',
+                  border: `1.5px solid ${isSelected ? 'var(--ed-accent)' : 'var(--ed-border)'}`,
+                  backgroundColor: isSelected ? 'var(--ed-accent-weak)' : 'var(--ed-surface)',
+                  color: 'var(--ed-text)',
+                }}
+              >
+                <span style={{ fontSize: px, lineHeight: 1, fontWeight: 600 }}>가</span>
+                <span className="text-[11px]" style={{ color: isSelected ? 'var(--ed-text)' : 'var(--ed-text-muted)' }}>{label}</span>
+              </button>
+            )
+          })}
+        </div>
+      </section>
+
       {/* 배경음악 */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">

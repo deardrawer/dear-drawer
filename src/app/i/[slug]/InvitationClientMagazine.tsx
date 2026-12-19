@@ -19,6 +19,7 @@ import ZoomableImage from '@/components/invitation/ZoomableImage'
 import { parseDateOnly } from '@/lib/dateOnly'
 import { preloadOpeningImage, usePrefetchAfter } from '@/lib/imageLoading'
 
+import { bodyTracking } from '@/lib/fontTracking'
 // ===== Types =====
 type ColorTheme = 'classic-rose' | 'modern-black' | 'romantic-blush' | 'nature-green' | 'luxury-navy' | 'sunset-coral'
 interface ColorConfig { primary: string; secondary: string; accent: string; background: string; sectionBg: string; cardBg: string; divider: string; text: string; gray: string; highlight?: string; buttonText?: string; buttonBg?: string; buttonOnText?: string }
@@ -3014,8 +3015,8 @@ function InvitationErrorFallback({ resetError }: { resetError: () => void }) {
 export default function InvitationClientMagazine(props: InvitationClientProps) {
   return (
     <ErrorBoundary fallback={<InvitationErrorFallback resetError={() => window.location.reload()} />}>
-      {/* 글자 간격 — 본문 한글을 살짝 좁게 (애플 원칙: 작은 글씨는 거의 그대로, 큰 글씨일수록 좁게). 따로 정한 곳은 그대로 · display: contents 라 배치엔 영향 없음 */}
-      <div style={{ display: 'contents', letterSpacing: '-0.01em' }}>
+      {/* 글자 간격 — 고딕 글꼴일 때만 본문을 살짝 좁게(명조 · 손글씨는 그대로). 따로 정한 곳은 그대로 · display: contents 라 배치엔 영향 없음 */}
+      <div style={{ display: 'contents', letterSpacing: bodyTracking(props.overrideFontStyle || props.content?.fontStyle, 'modern') }}>
         <InvitationClientMagazineContent {...props} />
       </div>
     </ErrorBoundary>

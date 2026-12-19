@@ -14,6 +14,7 @@ import { YouTubeLite } from '@/components/invitation/YouTubeLite'
 import ZoomableImage from '@/components/invitation/ZoomableImage'
 import { parseDateOnly } from '@/lib/dateOnly'
 
+import { bodyTracking } from '@/lib/fontTracking'
 // ============================================================
 // Types
 // ============================================================
@@ -187,8 +188,8 @@ const globalStyles = `
   /* 핀치 줌 비활성화(페이지) — 스크롤·가로 스와이프는 허용 */
   html, body { touch-action: pan-x pan-y; -webkit-touch-callout: none; }
 
-  /* 글자 간격 — 본문은 살짝 좁게(애플 원칙: 큰 글씨일수록 좁게, 작은 글씨는 거의 그대로). 따로 정한 곳(날짜 · 영문 등)은 그대로 */
-  .ig-container { letter-spacing: -0.01em; }
+  /* 글자 간격 — 고딕 글꼴일 때만 본문을 살짝 좁게(명조 · 손글씨는 원래 촘촘해서 그대로). 따로 정한 곳(날짜 · 영문 등)은 그대로 */
+  .ig-container.ig-tight { letter-spacing: -0.01em; }
 
   /* Story progress bar animation */
   @keyframes storyProgress {
@@ -675,8 +676,8 @@ function CoverSection({ content, invitation, displayId, audioRef, bgmEnabled, fo
       <div className={`absolute bottom-0 left-0 right-0 z-10 px-5 pb-16${fromIntro ? ' cv-in-bottom' : ''}`}>
         <h1
           className="text-[26px] font-light text-white mb-2"
-          // 큰 글씨 — 자간을 좁혀 단정하게 (예전: 넓힘)
-          style={{ fontFamily: fontFamily || "-apple-system, BlinkMacSystemFont, 'Pretendard', sans-serif", letterSpacing: '-0.02em' }}
+          // 큰 글씨 — 넓히던 자간을 없애고, 고딕이면 살짝 좁혀 단정하게 (명조 · 손글씨는 그대로)
+          style={{ fontFamily: fontFamily || "-apple-system, BlinkMacSystemFont, 'Pretendard', sans-serif", letterSpacing: !fontFamily || /Pretendard|Suit|NanumSquareRound/.test(fontFamily) ? '-0.02em' : undefined }}
         >
           {groomName} & {brideName}
         </h1>
@@ -3611,7 +3612,7 @@ function InvitationClientExhibitContent({
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: globalStyles }} />
-      <div className="ig-container">
+      <div className={`ig-container${bodyTracking(overrideFontStyle || content?.fontStyle, 'modern') ? ' ig-tight' : ''}`}>
         {!isPaid && !isPreview && (
           <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '10px 16px', backgroundColor: 'rgba(0,0,0,0.9)' }}>
             <span style={{ color: 'rgba(255,255,255,0.95)', fontSize: '13px', fontWeight: 500 }}>결제 후 워터마크가 제거됩니다</span>

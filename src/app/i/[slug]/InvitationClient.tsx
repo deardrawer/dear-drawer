@@ -27,6 +27,7 @@ import WaveLayers from '@/components/invitation/WaveLayers'
 import '@/components/dday/dday-popup.css'
 import { parseDateOnly } from '@/lib/dateOnly'
 
+import { bodyTracking } from '@/lib/fontTracking'
 // Music Toggle Component
 function MusicToggle({
   audioRef,
@@ -6000,8 +6001,8 @@ export default function InvitationClient(props: InvitationClientProps) {
     <ErrorBoundary
       fallback={<InvitationErrorFallback resetError={() => window.location.reload()} />}
     >
-      {/* 글자 간격 — 본문 한글을 살짝 좁게 (애플 원칙: 작은 글씨는 거의 그대로, 큰 글씨일수록 좁게). 따로 정한 곳은 그대로 · display: contents 라 배치엔 영향 없음 */}
-      <div style={{ display: 'contents', letterSpacing: '-0.01em' }}>
+      {/* 글자 간격 — 고딕 글꼴일 때만 본문을 살짝 좁게(명조 · 손글씨는 그대로). 따로 정한 곳은 그대로 · display: contents 라 배치엔 영향 없음 */}
+      <div style={{ display: 'contents', letterSpacing: bodyTracking(props.overrideFontStyle || props.content?.fontStyle, 'romantic') }}>
         <InvitationClientContent {...props} />
       </div>
     </ErrorBoundary>

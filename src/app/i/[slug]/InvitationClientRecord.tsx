@@ -1489,22 +1489,12 @@ function TrackWeddingDay({ invitation, fonts, tc, trackRef, bgOverride, trackNum
   const dt = (text: string) => fonts.isScript ? text.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ') : text
   const isPreview = useContext(PreviewModeContext)
   const { ref, isVisible } = useScrollReveal()
-  const [isShaking, setIsShaking] = useState(false)
   const w = invitation.wedding || {}
   const date = w.date ? parseDateOnly(w.date) : null
   const dayNamesKr = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일']
   const dayNamesKr2 = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일']
   const groom = invitation.groom || {}
   const bride = invitation.bride || {}
-
-  useEffect(() => {
-    if (!isVisible || isPreview) return
-    const timer = setTimeout(() => {
-      setIsShaking(true)
-      setTimeout(() => setIsShaking(false), 700)
-    }, 1150)
-    return () => clearTimeout(timer)
-  }, [isVisible, isPreview])
 
   return (
     <div ref={(el) => { (ref as any).current = el; trackRef(el) }} className="px-5 py-10" style={{ backgroundColor: bgOverride || 'transparent' }}>
@@ -1520,10 +1510,10 @@ function TrackWeddingDay({ invitation, fonts, tc, trackRef, bgOverride, trackNum
 
       {/* Concert ticket */}
       <div className="record-ticket-impact" style={{
+        // 천천히 떠오름 — 기울기 · 튀는 곡선 · 도장 찍힐 때 흔들림 없이 (사용자: 너무 튐 → 우아하게)
         opacity: isVisible ? 1 : 0,
-        transform: isVisible ? 'translateY(0) rotate(0deg)' : 'translateY(50px) rotate(-3deg)',
-        transition: 'all 1.1s cubic-bezier(0.34, 1.56, 0.64, 1)',
-        ...(isShaking ? { animation: 'ticketStamp 0.7s cubic-bezier(0.22, 1, 0.36, 1)' } : {}),
+        transform: isVisible ? 'translateY(0)' : 'translateY(16px)',
+        transition: 'opacity 1s ease, transform 1.2s cubic-bezier(0.22, 1, 0.36, 1)',
       }}>
         <div style={{
           background: tc.cardBg, borderRadius: '12px', overflow: 'hidden',
@@ -1544,9 +1534,9 @@ function TrackWeddingDay({ invitation, fonts, tc, trackRef, bgOverride, trackNum
             color: tc.cardAccent, border: `1.5px solid ${tc.cardAccent}`,
             padding: '3px 10px', borderRadius: '2px',
             opacity: isPreview ? 0.8 : 0,
-            transform: isPreview ? 'rotate(12deg) scale(1)' : 'rotate(12deg) scale(3)',
+            transform: isPreview ? 'rotate(12deg) scale(1)' : 'rotate(12deg) scale(1.2)',
             ...(isVisible && !isPreview ? {
-              animation: 'stampSlam 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.9s forwards',
+              animation: 'stampSettle 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.8s forwards',
             } : {}),
           }}>
             LIVE
@@ -2688,23 +2678,12 @@ const globalStyles = `
     100% { transform: scaleY(1.3); opacity: 0.8; }
   }
 
-  /* LIVE stamp slam */
-  @keyframes stampSlam {
-    0%   { opacity: 0; transform: rotate(12deg) scale(3); }
-    35%  { opacity: 0.9; transform: rotate(12deg) scale(0.85); }
-    55%  { transform: rotate(12deg) scale(1.15); }
-    75%  { transform: rotate(12deg) scale(0.95); }
-    100% { opacity: 0.8; transform: rotate(12deg) scale(1); }
+  /* LIVE 도장 — 살짝 큰 데서 내려앉으며 흐릿함이 걷히고 또렷해짐 (출렁임 없음) */
+  @keyframes stampSettle {
+    0%   { opacity: 0; transform: rotate(12deg) scale(1.2); filter: blur(1.5px); }
+    100% { opacity: 0.8; transform: rotate(12deg) scale(1); filter: blur(0); }
   }
 
-  /* Ticket stamp impact — 스탬프가 눌리며 종이가 압착됐다 감쇠 복귀 (좌우 지터 없음) */
-  @keyframes ticketStamp {
-    0%   { transform: translateY(0) scale(1); }
-    24%  { transform: translateY(4px) scale(0.986); }
-    52%  { transform: translateY(-1.5px) scale(1.005); }
-    78%  { transform: translateY(0.5px) scale(0.999); }
-    100% { transform: translateY(0) scale(1); }
-  }
   @keyframes rec-photoScale {
     from { opacity: 0; transform: scale(0.7) translateY(30px); }
     to { opacity: 1; transform: scale(1) translateY(0); }

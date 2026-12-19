@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import CroppedImageDiv from '@/components/ui/CroppedImageDiv'
-import { C_TXT_SUB, C_SERIF, cCaption } from './cStyle'
+import { C_TXT_SUB, C_SERIF, cCaption, cStagger } from './cStyle'
 
 interface FramePhoto {
   id: number
@@ -72,6 +72,19 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
   const [boxH, setBoxH] = useState<number | null>(null)
   const [current, setCurrent] = useState(0)
   const n = photos.length
+  // 처음 화면에 들어올 때 — 제목 · 액자 · 설명이 다른 섹션처럼 차례로 떠오르고, 사진은 즉석사진처럼 옅게 시작해 색이 차오름
+  const [appeared, setAppeared] = useState(false)
+  useEffect(() => {
+    const el = stickyRef.current
+    if (!el || appeared) return
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setAppeared(true); io.disconnect() } }, { threshold: 0.35 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [appeared])
+  const develop: React.CSSProperties = {
+    filter: appeared ? 'none' : 'brightness(1.35) saturate(0.15) contrast(0.8)',
+    transition: 'filter 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.7s',
+  }
 
   useEffect(() => {
     const el = sectionRef.current
@@ -108,15 +121,16 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
   return (
     <div ref={sectionRef} style={{ position: 'relative', height: sectionH }}>
       <div ref={stickyRef} style={{ position: 'sticky', top: 0, height: stickyH, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 22 }}>
-        {heading ?? <p style={{ ...cCaption, margin: 0 }}>갤러리</p>}
+        <div style={cStagger(appeared, 0)}>{heading ?? <p style={{ ...cCaption, margin: 0 }}>갤러리</p>}</div>
+        <div style={{ ...cStagger(appeared, 0.25), width: '100%', display: 'flex', justifyContent: 'center' }}>
         {realFrame ? (
           /* 실제 필름 액자 — 사진은 액자 이미지 뒤, 투명하게 뚫린 칸으로 보임 */
           <div style={{ position: 'relative', width: frameWidth, maxWidth, aspectRatio: `${POLAROID.aspect}`, filter: 'drop-shadow(0 10px 18px rgba(40,30,20,.16)) drop-shadow(0 2px 3px rgba(40,30,20,.10))' }}>
             <div
-              style={{ position: 'absolute', left: `${POLAROID.win.l}%`, top: `${POLAROID.win.t}%`, width: `${POLAROID.win.w}%`, height: `${POLAROID.win.h}%`, overflow: 'hidden', background: '#1E1B18', cursor: onOpen ? 'pointer' : undefined }}
+              style={{ position: 'absolute', left: `${POLAROID.win.l}%`, top: `${POLAROID.win.t}%`, width: `${POLAROID.win.w}%`, height: `${POLAROID.win.h}%`, overflow: 'hidden', background: '#ECEBE8', cursor: onOpen ? 'pointer' : undefined }}
               onClick={() => onOpen?.(current)}
             >
-              <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: `${n * 100}%`, transform: `translateY(${-(current / n) * 100}%)`, transition: 'transform .7s cubic-bezier(.22, 1, .36, 1)', willChange: 'transform' }}>
+              <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: `${n * 100}%`, transform: `translateY(${-(current / n) * 100}%)`, transition: `transform .7s cubic-bezier(.22, 1, .36, 1), ${develop.transition}`, willChange: 'transform', filter: develop.filter }}>
                 {photos.map((p) => (
                   <CroppedImageDiv key={p.id} src={p.url} crop={{ cropX: p.cropX, cropY: p.cropY, cropWidth: p.cropWidth, cropHeight: p.cropHeight }} style={{ width: '100%', height: `${100 / n}%` }} />
                 ))}
@@ -139,7 +153,7 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
             onClick={() => onOpen?.(current)}
           >
             {/* 사진 띠 — 한 장씩 '딱' 넘어감 */}
-            <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: `${n * 100}%`, transform: `translateY(${-(current / n) * 100}%)`, transition: 'transform .7s cubic-bezier(.22, 1, .36, 1)', willChange: 'transform' }}>
+            <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: `${n * 100}%`, transform: `translateY(${-(current / n) * 100}%)`, transition: `transform .7s cubic-bezier(.22, 1, .36, 1), ${develop.transition}`, willChange: 'transform', filter: develop.filter }}>
               {photos.map((p) => (
                 <CroppedImageDiv
                   key={p.id}
@@ -154,6 +168,8 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
           {ribbon && <Ribbon bottom={11} />}
         </div>
         )}
+        </div>
+        <div style={{ ...cStagger(appeared, 0.45), width: '100%', display: 'flex', justifyContent: 'center' }}>
         {photos.some((p) => p.year || p.text) ? (
           /* 스토리 — 지금 액자에 걸린 사진의 연도 · 설명 */
           <div key={current} style={{ minHeight: 62, textAlign: 'center', padding: '0 28px', animation: 'frameCap .5s ease both' }}>
@@ -166,6 +182,7 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
             {String(current + 1).padStart(2, '0')} <span style={{ opacity: 0.5 }}>/ {String(n).padStart(2, '0')}</span>
           </p>
         )}
+        </div>
       </div>
     </div>
   )

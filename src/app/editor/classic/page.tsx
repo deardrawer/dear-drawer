@@ -302,7 +302,7 @@ function ClassicEditorContent() {
   const [viewportW, setViewportW] = useState(1400) // 태블릿 미리보기 축소 계산용
   // 모바일 분할 뷰(미리보기+편집 동시) 손잡이 — 공용 (애플 디자인: 스프링 · 관성 · 고무줄 / ?look=classic 이면 이전 동작)
   const appleLook = useAppleLook(searchParams)
-  const { splitRatio, splitPressed, startSplitDrag, splitAreaStyle } = useSplitDrag(appleLook)
+  const { splitRatio, splitPressed, startSplitDrag, splitAreaStyle, canvasRef } = useSplitDrag(appleLook)
   const [previewKey, setPreviewKey] = useState(0)
   const [isExitModalOpen, setIsExitModalOpen] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
@@ -562,7 +562,7 @@ function ClassicEditorContent() {
 
             {/* 모바일: 미리보기 모드 (항상 마운트, CSS로 숨김) */}
             {isMobile && (
-              <div className="ed-canvas w-full flex items-center justify-center relative overflow-hidden" style={{ ...splitAreaStyle(), flexShrink: 0, transform: 'translateZ(0)', padding: '8px 0' }}>
+              <div ref={canvasRef} className="ed-canvas w-full flex flex-col items-center justify-center relative overflow-hidden" style={{ ...splitAreaStyle(), flexShrink: 0, transform: 'translateZ(0)', padding: '8px 0' }}>
                 <button
                   onClick={() => setPreviewKey(k => k + 1)}
                   className="absolute top-3 right-3 z-10 p-1.5 rounded-full bg-black/5 hover:bg-black/10 active:bg-black/15 transition-colors"
@@ -574,7 +574,7 @@ function ClassicEditorContent() {
                 </button>
                 {/* 실제 폰 크기(390×PV_H)로 렌더 후 CSS scale로 축소 (THE SIMPLE 방식)
                     → 인트로가 짧은 프레임에 눌려 겹치던 문제 해결. 창은 고정 뷰포트, 내용은 내부 스크롤 */}
-                <div className="ed-preview relative overflow-hidden shadow-2xl bg-white border border-gray-200" style={{ width: 190, height: Math.round(PV_H * 0.4872), maxHeight: '100%', borderRadius: 10 }}>
+                <div className="ed-preview ed-preview-fixed relative overflow-hidden shadow-2xl bg-white border border-gray-200" style={{ width: 190, height: Math.round(PV_H * 0.4872), maxHeight: '100%', borderRadius: 10 }}>
                   <div className="absolute top-0 left-0 bg-white" style={{ width: 390, height: PV_H, transform: 'scale(0.4872)', transformOrigin: 'top left' }}>
                     <div className="w-full h-full overflow-y-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
                       <ClassicPreview key={previewKey} data={data} />

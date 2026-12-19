@@ -306,7 +306,7 @@ function EssayEditorContent() {
   const [viewportW, setViewportW] = useState(1400) // 태블릿 미리보기 축소 계산용
   // 모바일 분할 뷰(미리보기+편집 동시) 손잡이 — 공용 (애플 디자인: 스프링 · 관성 · 고무줄 / ?look=classic 이면 이전 동작)
   const appleLook = useAppleLook(searchParams)
-  const { splitRatio, splitPressed, startSplitDrag, splitAreaStyle } = useSplitDrag(appleLook)
+  const { splitRatio, splitPressed, startSplitDrag, splitAreaStyle, canvasRef } = useSplitDrag(appleLook)
   const [previewKey, setPreviewKey] = useState(0)
   const [isExitModalOpen, setIsExitModalOpen] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
@@ -542,7 +542,7 @@ function EssayEditorContent() {
 
             {/* 모바일: 미리보기 모드 (항상 마운트, CSS로 숨김) */}
             {isMobile && (
-              <div className="ed-canvas w-full flex flex-col items-center relative overflow-hidden" style={{ ...splitAreaStyle(), flexShrink: 0, transform: 'translateZ(0)' }}>
+              <div ref={canvasRef} className="ed-canvas w-full flex flex-col items-center relative overflow-hidden" style={{ ...splitAreaStyle(), flexShrink: 0, transform: 'translateZ(0)' }}>
                 <button
                   onClick={() => setPreviewKey(k => k + 1)}
                   className="absolute top-3 right-3 z-10 p-1.5 rounded-full bg-black/5 hover:bg-black/10 active:bg-black/15 transition-colors"

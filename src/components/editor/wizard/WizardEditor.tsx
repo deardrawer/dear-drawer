@@ -1,8 +1,7 @@
 'use client'
 
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import { useEditorStore } from '@/store/editorStore'
-import { Monitor, X } from 'lucide-react'
 import WizardProgress, { WizardStepHeader } from './WizardProgress'
 import WizardNavigation from './WizardNavigation'
 
@@ -60,7 +59,6 @@ export default function WizardEditor({
   onSlugChange,
 }: WizardEditorProps) {
   const { wizardStep, invitation } = useEditorStore()
-  const [showDesktopBanner, setShowDesktopBanner] = useState(true)
   const isMagazine = templateId === 'narrative-magazine' || invitation?.templateId === 'narrative-magazine'
   const isFilm = templateId === 'narrative-film' || invitation?.templateId === 'narrative-film'
   const isRecord = templateId === 'narrative-record' || invitation?.templateId === 'narrative-record'
@@ -108,22 +106,6 @@ export default function WizardEditor({
 
       {/* 스크롤 가능 영역 */}
       <div className="flex-1 overflow-y-auto" id="wizard-scroll-area">
-        {/* 모바일 데스크탑 안내 배너 */}
-        {showDesktopBanner && (
-          <div className="md:hidden mx-4 mt-3 mb-1 px-4 py-3 bg-amber-50/80 border border-amber-200/60 rounded-xl flex items-start gap-3">
-            <Monitor className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <p className="text-[12px] leading-relaxed text-amber-800 flex-1">
-              PC에서는 미리보기를 함께 보며 편집할 수 있습니다.
-            </p>
-            <button
-              onClick={() => setShowDesktopBanner(false)}
-              className="shrink-0 text-amber-400 hover:text-amber-600 transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-
         {/* 큰 숫자 헤더 */}
         <WizardStepHeader isOurTemplate={isOurTemplate} />
 

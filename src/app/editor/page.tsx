@@ -62,7 +62,7 @@ function EditorContent() {
   const [previewKey, setPreviewKey] = useState(0)
   // 모바일 분할 뷰(미리보기+편집 동시) 손잡이 — 공용 (애플 디자인: 스프링 · 관성 · 고무줄 / ?look=classic 이면 이전 동작)
   const appleLook = useAppleLook(searchParams)
-  const { splitRatio, splitPressed, startSplitDrag, splitAreaStyle } = useSplitDrag(appleLook)
+  const { splitRatio, splitPressed, startSplitDrag, splitAreaStyle, canvasRef } = useSplitDrag(appleLook)
   const [isExitModalOpen, setIsExitModalOpen] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
   const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saved' | 'saving' | 'error'>('idle')
@@ -815,7 +815,7 @@ function EditorContent() {
 
                 {/* 모바일: 상단 미리보기 (분할 뷰, 편집과 동시 표시) */}
                 {isMobile && (
-                  <div className="ed-canvas w-full flex flex-col items-center relative overflow-hidden bg-gray-50" style={{ ...splitAreaStyle(), flexShrink: 0, transform: 'translateZ(0)' }}>
+                  <div ref={canvasRef} className="ed-canvas w-full flex flex-col items-center relative overflow-hidden bg-gray-50" style={{ ...splitAreaStyle(), flexShrink: 0, transform: 'translateZ(0)' }}>
                     <button
                       onClick={() => setPreviewKey(k => k + 1)}
                       className="absolute top-3 right-3 z-10 p-1.5 rounded-full bg-black/5 hover:bg-black/10 active:bg-black/15 transition-colors"

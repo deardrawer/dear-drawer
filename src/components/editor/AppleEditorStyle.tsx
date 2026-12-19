@@ -22,7 +22,12 @@ export default function AppleEditorStyle() {
       @layer components {
         .ed-apple { background: #F3F1EE; }
         .ed-apple .editor-header { background: rgba(243,241,238,.82) !important; border-bottom: none !important; }
-        .ed-apple .ed-canvas { background: #F3F1EE !important; }
+        .ed-apple .ed-canvas { background: #F3F1EE !important; justify-content: flex-start !important; }
+        .ed-apple .ed-canvas > * { flex-shrink: 0 !important; }  /* 미리보기 위 줄(인트로/본문 버튼 등)이 눌려 사라지지 않게 */
+        /* 미리보기는 늘 '편집 칸을 다 내렸을 때' 크기 — 편집 칸이 그 위를 덮음 (아래 메뉴가 있는 청첩장도 똑같이) */
+        .ed-apple .ed-canvas > .ed-preview:not(.ed-preview-fixed), .ed-apple .ed-canvas > :has(.ed-preview):not(:has(.ed-preview-fixed)) { flex: none !important; height: var(--ed-full-h, 100%) !important; max-height: none !important; }
+        /* 정해진 크기로 축소해 그리는 미리보기(클래식) — 크기는 그대로, 영역이 좁아져도 줄이지 않고 덮이게 */
+        .ed-apple .ed-canvas > .ed-preview-fixed { flex: none !important; max-height: none !important; }
         .ed-apple .ed-canvas .ed-preview { border-color: transparent !important; box-shadow: 0 1px 2px rgba(44,40,36,.06), 0 10px 30px -6px rgba(44,40,36,.16) !important; }
         .ed-apple .ed-grabber { background: #fff !important; border: none !important; box-shadow: 0 -6px 20px -8px rgba(44,40,36,.14); position: relative; z-index: 2; }
         .ed-apple .ed-grabber > div { height: 5px !important; }

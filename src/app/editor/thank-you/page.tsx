@@ -47,7 +47,7 @@ function ThankYouEditorContent() {
   const [viewportW, setViewportW] = useState(1400) // 태블릿 미리보기 축소 계산용
   // 모바일 분할 뷰(미리보기+편집 동시) 손잡이 — 공용 (애플 디자인: 스프링 · 관성 · 고무줄 / ?look=classic 이면 이전 동작)
   const appleLook = useAppleLook(searchParams)
-  const { splitRatio, splitPressed, startSplitDrag, splitAreaStyle } = useSplitDrag(appleLook)
+  const { splitRatio, splitPressed, startSplitDrag, splitAreaStyle, canvasRef } = useSplitDrag(appleLook)
   const [previewKey, setPreviewKey] = useState(0)
   const [isExitModalOpen, setIsExitModalOpen] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
@@ -324,7 +324,7 @@ function ThankYouEditorContent() {
 
             {/* 모바일: 미리보기 모드 (항상 마운트, CSS로 숨김) */}
             {isMobile && (
-              <div className="ed-canvas w-full flex flex-col items-center relative overflow-hidden" style={{ ...splitAreaStyle(), flexShrink: 0, transform: 'translateZ(0)' }}>
+              <div ref={canvasRef} className="ed-canvas w-full flex flex-col items-center relative overflow-hidden" style={{ ...splitAreaStyle(), flexShrink: 0, transform: 'translateZ(0)' }}>
                 <button
                   onClick={() => setPreviewKey(k => k + 1)}
                   className="absolute top-3 right-3 z-10 p-1.5 rounded-full bg-black/5 hover:bg-black/10 active:bg-black/15 transition-colors"
@@ -334,7 +334,7 @@ function ThankYouEditorContent() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                   </svg>
                 </button>
-                <div className="w-[320px] shadow-2xl bg-white overflow-hidden border border-gray-200 flex-1" style={{ maxHeight: splitRatio >= 100 ? undefined : '630px' }}>
+                <div className="ed-preview w-[320px] shadow-2xl bg-white overflow-hidden border border-gray-200 flex-1" style={{ maxHeight: splitRatio >= 100 ? undefined : '630px' }}>
                   <ThankYouPreview key={previewKey} data={data} fontStyle={fontStyleValue} accentColor={accentColor} sealColor={sealColor} wizardStep={wizardStep} />
                 </div>
               </div>

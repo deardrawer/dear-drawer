@@ -30,6 +30,24 @@ export function useSplitDrag(apple: boolean, initial = 45) {
   const splitAnimRef = useRef<AnimationPlaybackControls | null>(null)
   const splitHistory = useRef<{ y: number; t: number }[]>([])
   const splitCaught = useRef(false)  // 움직이던 중에 잡았는지 — 그냥 놓으면 그 자리에 둠 (접기/펴기 아님)
+  // 미리보기 영역이 다 펼쳐졌을 때의 높이(px) — 애플 디자인에선 미리보기를 늘 이 크기로 두고 편집 칸이 그 위를 덮음
+  // (영역 높이에 맞춰 줄이면 청첩장 아래 메뉴가 편집 칸 바로 위로 따라 올라와 '덮는' 느낌이 깨짐)
+  const [canvasEl, setCanvasEl] = useState<HTMLDivElement | null>(null)
+  const [fullH, setFullH] = useState<number | null>(null)
+  const [above, setAbove] = useState(0)  // 미리보기 위에 있는 줄(인트로/본문 버튼 등) 높이
+  useEffect(() => {
+    const parent = canvasEl?.parentElement
+    if (!canvasEl || !parent) return
+    const measure = () => {
+      setFullH(parent.clientHeight)
+      const kid = [...canvasEl.children].find(e => e.matches('.ed-preview') || e.querySelector('.ed-preview')) as HTMLElement | undefined
+      setAbove(kid ? kid.offsetTop : 0)
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(parent)
+    return () => ro.disconnect()
+  }, [canvasEl])
 
   useEffect(() => {
     /** 스프링으로 목표 높이까지 — 지금 화면 값에서 출발, 손가락 속도(%/s)를 이어받음, 도중에 다시 잡을 수 있음 */
@@ -132,7 +150,7 @@ export function useSplitDrag(apple: boolean, initial = 45) {
   const splitAreaStyle = (handleH = 20): React.CSSProperties => {
     if (apple) {
       const r = Math.min(splitRatio, 100)
-      return { height: `calc(${r}% - ${(r / 100) * handleH}px)` }
+      return { height: `calc(${r}% - ${(r / 100) * handleH}px)`, ...(fullH ? { ['--ed-full-h' as string]: `${fullH - handleH - above}px` } : null) }
     }
     return {
       height: splitRatio >= 100 ? `calc(100% - ${handleH}px)` : `${splitRatio}%`,
@@ -140,5 +158,7 @@ export function useSplitDrag(apple: boolean, initial = 45) {
     }
   }
 
-  return { splitRatio, setSplitRatio, splitAnim, splitPressed, startSplitDrag, splitAreaStyle }
+  /** 미리보기 영역(ed-canvas)에 ref 로 붙임 — 다 펼친 높이를 재는 데 씀 */
+  const canvasRef = setCanvasEl
+  return { splitRatio, setSplitRatio, splitAnim, splitPressed, startSplitDrag, splitAreaStyle, canvasRef }
 }

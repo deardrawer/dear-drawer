@@ -440,7 +440,7 @@ export default function MainPhotoSection({
             </span>
             <button
               onClick={() => setLightboxIndex(null)}
-              className="w-10 h-10 flex items-center justify-center rounded-full bg-white/10 active:bg-white/20"
+              className="w-10 h-10 flex items-center justify-center active:opacity-60"
             >
               <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -510,9 +510,9 @@ export default function MainPhotoSection({
             {lightboxIndex > 0 && (
               <button
                 onClick={(e) => { e.stopPropagation(); setSlideDir('right'); setLightboxIndex(lightboxIndex - 1) }}
-                className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 active:bg-white/20 flex items-center justify-center"
+                className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 active:opacity-60 flex items-center justify-center"
               >
-                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 </svg>
               </button>
@@ -520,9 +520,9 @@ export default function MainPhotoSection({
             {lightboxIndex < allPhotos.length - 1 && (
               <button
                 onClick={(e) => { e.stopPropagation(); setSlideDir('left'); setLightboxIndex(lightboxIndex + 1) }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 active:bg-white/20 flex items-center justify-center"
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 active:opacity-60 flex items-center justify-center"
               >
-                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
               </button>

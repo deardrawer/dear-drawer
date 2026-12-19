@@ -1,5 +1,7 @@
 'use client'
 
+import { Fragment } from 'react'
+
 import { useSectionHighlight } from './SectionHighlightContext'
 import { C_FIELD, C_TXT, C_HAIR, C_TXT_SUB, cBody, cCaption, cDim, cStagger, cTitle } from './cStyle'
 import CroppedImageDiv from '@/components/ui/CroppedImageDiv'
@@ -144,12 +146,13 @@ export default function WeddingInfoSection({
               <p style={{ ...cBody(10), fontSize: 15, lineHeight: 1.85, whiteSpace: 'pre-line' }}>{item.content}</p>
             )}
             {item.rows && item.rows.length > 0 && (
-              <div style={{ marginTop: 14 }}>
+              // 이름 칸은 이 묶음에서 가장 긴 이름에 맞춤 (예전: 76px 고정 — '장소' · '일시'처럼 짧으면 너무 멀어 내용이 줄바꿈됨)
+              <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: 'max-content minmax(0, 1fr)', columnGap: 16, rowGap: 12, padding: '6px 0' }}>
                 {item.rows.map((r, i) => (
-                  <div key={i} style={{ display: 'flex', gap: 16, padding: '6px 0' }}>
-                    <span style={{ width: 76, flexShrink: 0, fontSize: 14, color: C_TXT_SUB, lineHeight: 1.6 }}>{r.label}</span>
-                    <span style={{ flex: 1, minWidth: 0, fontSize: 15, color: C_TXT, lineHeight: 1.6, whiteSpace: 'pre-line', wordBreak: 'keep-all' }}>{r.value}</span>
-                  </div>
+                  <Fragment key={i}>
+                    <span style={{ fontSize: 14, color: C_TXT_SUB, lineHeight: 1.6, whiteSpace: 'nowrap' }}>{r.label}</span>
+                    <span style={{ minWidth: 0, fontSize: 15, color: C_TXT, lineHeight: 1.6, whiteSpace: 'pre-line', wordBreak: 'keep-all' }}>{r.value}</span>
+                  </Fragment>
                 ))}
               </div>
             )}

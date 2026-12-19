@@ -2121,10 +2121,14 @@ function AudienceReviews({ invitation, invitationId, fonts, tc, isSample, bgOver
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [showAllMessages, setShowAllMessages] = useState(false)
-  const [qIdx, setQIdx] = useState(() => {
-    const q = invitation.content?.guestbookQuestions || []
-    return q.length > 0 ? Math.floor(Math.random() * q.length) : 0
-  })
+  // 질문은 처음엔 첫 번째로(서버 · 화면이 같게 — 다르면 청첩장 전체를 다시 그림), 화면이 열린 뒤 무작위로 바꿈 (방명록은 아래쪽이라 바뀌는 게 안 보임)
+  const [qIdx, setQIdx] = useState(0)
+  useEffect(() => {
+    const n = invitation.content?.guestbookQuestions?.length || 0
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (n > 1) setQIdx(Math.floor(Math.random() * n))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [carouselIdx, setCarouselIdx] = useState(0)
   const [carouselExit, setCarouselExit] = useState(-1)
   const carouselTimer = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -3559,7 +3563,10 @@ function InvitationErrorFallback({ resetError }: { resetError: () => void }) {
 export default function InvitationClientFilm(props: InvitationClientProps) {
   return (
     <ErrorBoundary fallback={<InvitationErrorFallback resetError={() => window.location.reload()} />}>
-      <InvitationClientFilmContent {...props} />
+      {/* 글자 간격 — 본문 한글을 살짝 좁게 (애플 원칙: 작은 글씨는 거의 그대로, 큰 글씨일수록 좁게). 따로 정한 곳은 그대로 · display: contents 라 배치엔 영향 없음 */}
+      <div style={{ display: 'contents', letterSpacing: '-0.01em' }}>
+        <InvitationClientFilmContent {...props} />
+      </div>
     </ErrorBoundary>
   )
 }

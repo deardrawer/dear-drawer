@@ -6002,15 +6002,16 @@ function IntroWidget({ data, size, variant, t, accent, card, onOpen, editing, ch
 
 /* ───────── 한 화면 묶음 (하객용 흐름) ───────── */
 // 진짜 폰처럼: 잠금화면이 위로 밀려 올라가고 홈이 살짝 커졌다 제자리로, 앱은 작게 시작해 펼쳐진다
+// 홈에서 아이콘 · 위젯을 눌러 연 앱은 그 자리에서 커지고, 닫을 때 그 자리로 작아지며 돌아감 (--pf-s0 · --pf-s1 · transform-origin)
 const FLOW_CSS = `
 @keyframes pfLockOut { from { transform: translateY(var(--pf-from, 0px)); } to { transform: translateY(-100%); } }
 @keyframes pfHomeIn { from { transform: scale(1.08); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-@keyframes pfAppIn { from { transform: scale(0.86); opacity: 0; border-radius: 44px; } to { transform: scale(1); opacity: 1; border-radius: 0; } }
+@keyframes pfAppIn { from { transform: scale(var(--pf-s0, 0.86)); opacity: 0; border-radius: 44px; } to { transform: scale(1); opacity: 1; border-radius: 0; } }
 @keyframes pfSpin { to { transform: rotate(360deg); } }
 @keyframes pfEq { from { transform: scaleY(0.3); } to { transform: scaleY(1); } }
 @keyframes pfPing { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(1.6); opacity: 0; } }
 @keyframes pfHomeBack { from { transform: scale(1.04); } to { transform: scale(1); } }
-@keyframes pfAppOut { from { transform: scale(1); opacity: 1; } to { transform: scale(0.9); opacity: 0; border-radius: 44px; } }
+@keyframes pfAppOut { from { transform: scale(1); opacity: 1; } to { transform: scale(var(--pf-s1, 0.9)); opacity: 0; border-radius: 44px; } }
 .pf-lock-out { animation: pfLockOut 0.5s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
 .pf-home-in { animation: pfHomeIn 0.55s cubic-bezier(0.32, 0.72, 0, 1) both; }
 .pf-app-in { animation: pfAppIn 0.42s cubic-bezier(0.32, 0.72, 0, 1) both; overflow: hidden; }
@@ -6044,6 +6045,19 @@ export function PhoneFlow({ data, height, renderRsvp, startScreen = 'lock', invi
   }, [])
   // 화면 사이를 옮겨 다닌 길 — 뒤로 가기는 이전 화면으로, 처음 화면에서는 홈으로
   const [hist, setHist] = useState<PhoneAppId[]>([])
+  // 마지막으로 누른 자리(설계 px) — 홈에서 연 앱은 그 자리에서 커지고 닫힐 때 그 자리로 돌아감
+  const tapAt = useRef<{ x: number; y: number; t: number } | null>(null)
+  const appOrigin = useRef<Partial<Record<PhoneAppId, { x: number; y: number }>>>({})
+  const markOrigin = (a: PhoneAppId) => {
+    const t = tapAt.current
+    if (t && performance.now() - t.t < 1200) appOrigin.current[a] = { x: t.x, y: t.y }
+    else delete appOrigin.current[a]
+  }
+  const originCss = (a: PhoneAppId, role: 'cur' | 'out'): CSSProperties | null => {
+    const o = appOrigin.current[a]
+    if (!o) return null
+    return { transformOrigin: `${o.x.toFixed(0)}px ${o.y.toFixed(0)}px`, [role === 'cur' ? '--pf-s0' : '--pf-s1']: 0.12 } as CSSProperties
+  }
   // 잠금화면 검색에서 고른 화면 — 비밀번호를 연 뒤 그 화면으로
   const pendingApp = useRef<PhoneAppId | null>(null)
   // 검색창 · 폴더 · 잠금화면에서 연 화면 — 뒤로 가면 그곳으로 (검색 · 폴더는 다시 열린 채)
@@ -6136,7 +6150,16 @@ export function PhoneFlow({ data, height, renderRsvp, startScreen = 'lock', invi
     // 중간에 안내가 끝나면(터치) 화면을 제자리로 — 손으로 미는 중이면 그대로
     return () => { cancelAnimationFrame(raf); setNudging(false); if (!swipeSt.current?.on) setSwipe(0) }
   }, [swipeHint])
-  const swipeSt = useRef<{ x: number; y: number; sc: number; on: boolean } | null>(null)
+  const swipeSt = useRef<{ x: number; y: number; sc: number; on: boolean; lx?: number; lt?: number; v?: number } | null>(null)
+  /** 밀기 속도(설계 px/ms) — 최근 움직임 위주로 부드럽게 */
+  const trackSwipeV = (st: { lx?: number; lt?: number; v?: number }, dx: number) => {
+    const now = performance.now()
+    if (st.lt !== undefined && st.lx !== undefined && now > st.lt) {
+      const v = (dx - st.lx) / (now - st.lt)
+      st.v = st.v === undefined ? v : st.v * 0.4 + v * 0.6
+    }
+    st.lx = dx; st.lt = now
+  }
   const swipeToHome = !hist.length && (!backTo.current || backTo.current.screen === 'home')
   // 화면 왼쪽 절반 어디서 시작해도 오른쪽으로 밀면 뒤로 (설계 px).
   // 단, 옆으로 밀리는 칸(사진 넘기기 등) · 입력칸 · data-noswipe 위에서는 그 동작을 우선 — 맨 왼쪽 끝(EDGE)은 언제나 뒤로
@@ -6177,6 +6200,7 @@ export function PhoneFlow({ data, height, renderRsvp, startScreen = 'lock', invi
       st.on = true; setSwiping(true)
       try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId) } catch { /* noop */ }
     }
+    trackSwipeV(st, dx)
     setSwipe(Math.max(0, dx))
   }
   const onSwipeUp = () => {
@@ -6184,7 +6208,10 @@ export function PhoneFlow({ data, height, renderRsvp, startScreen = 'lock', invi
     swipeSt.current = null
     if (!st?.on) return
     setSwiping(false)
-    if (swipe > PHONE_W * 0.33) {
+    // 놓는 순간의 속도로 멈출 곳을 내다봄 (애플 관성 식) — 멈췄다 놓으면(80ms 넘게 가만히) 속도 0
+    const v = st.lt !== undefined && performance.now() - st.lt < 80 ? (st.v || 0) : 0
+    const projected = swipe + v * 1000 * 0.998 / (1 - 0.998) / 1000
+    if (v > -0.15 && (swipe > PHONE_W * 0.33 || projected > PHONE_W * 0.5)) {
       setSwipe(PHONE_W)
       setTimeout(() => { goBack(); setLeaving(null); setUnder(null); setAnim(null); setSwipe(0) }, 180)
     } else setSwipe(0)
@@ -6217,6 +6244,7 @@ export function PhoneFlow({ data, height, renderRsvp, startScreen = 'lock', invi
         st.on = true; setSwiping(true)
       }
       if (e.cancelable) e.preventDefault()
+      trackSwipeV(st, dx)
       setSwipe(Math.max(0, dx))
     }
     const end = () => { onSwipeUpRef.current() }
@@ -6364,22 +6392,23 @@ export function PhoneFlow({ data, height, renderRsvp, startScreen = 'lock', invi
   }
 
   /** 잠금화면 검색에서 화면 바로 열기 — 비밀번호 없이 (홈은 여전히 비밀번호로 열림) */
-  const lockOpen = (a: PhoneAppId) => { goFullscreen(); startMusic(); setDrag(0); setLockOut(true); setAnim(null); setHist([]); setUnder(null); setLeaving(null); setPlainIn(true); setScreen(a) }
+  const lockOpen = (a: PhoneAppId) => { delete appOrigin.current[a]; goFullscreen(); startMusic(); setDrag(0); setLockOut(true); setAnim(null); setHist([]); setUnder(null); setLeaving(null); setPlainIn(true); setScreen(a) }
   const showHomeBehind = screen === 'lock' && drag < 0 && next === 'home'
   return (
     <ChromeHideCtx.Provider value={bumpChrome}>
     <PhotoShareCtx.Provider value={photoShareHref ?? null}>
     <GuestbookCtx.Provider value={invitationId ? { list: gb || [], post: postGb } : null}>
     <MusicCtx.Provider value={{ playing, toggle: toggleMusic, has: !!audioUrl }}>
-    <div ref={rootRef} style={{ position: 'relative', width: PHONE_W, height, overflow: 'hidden', background: '#000' }}>
+    <div ref={rootRef} style={{ position: 'relative', width: PHONE_W, height, overflow: 'hidden', background: '#000' }}
+      onPointerDownCapture={e => { const r = rootRef.current?.getBoundingClientRect(); if (!r) return; const sc = r.width / PHONE_W || 1; tapAt.current = { x: (e.clientX - r.left) / sc, y: (e.clientY - r.top) / sc, t: performance.now() } }}>
       <style>{FLOW_CSS}</style>
       {/* 밀어서 뒤로 · 처음 안내 동안엔 뒤 화면을 계속 그려 둠 (밀었다 돌아올 때마다 새로 그리면 깜빡임) */}
       {(screen === 'home' || showHomeBehind || under === 'home' || ((swipe > 0 || nudging || swipeHint) && swipeToHome)) && (
         <div aria-hidden={screen !== 'home' && under === 'home' ? true : undefined} className={screen === 'home' ? (anim === 'unlock' || anim === 'home' ? 'pf-home-in' : anim === 'back' ? 'pf-home-back' : undefined) : undefined}
           style={{ position: 'absolute', inset: 0, ...(screen !== 'home' && under === 'home' ? { pointerEvents: 'none' } : null), ...(showHomeBehind ? { transform: `scale(${1.08 + (drag / 844) * 0.08})`, opacity: Math.min(1, -drag / 300) } : null) }}
           onAnimationEnd={() => setAnim(null)}>
-          <ReturnCtx.Provider value={{ startOpen: reopen, go: (a, key) => { backTo.current = { screen: 'home', key }; setReopen(null); setAnim(null); setHist([]); setLeaving(null); setPlainIn(false); setUnder('home'); setScreen(a) } }}>
-          <HomeScreen data={data} reveal={anim === 'reveal' || anim === 'unlock'} onOpenApp={a => { backTo.current = null; setReopen(null); setAnim(null); setHist([]); setLeaving(null); setPlainIn(false); setUnder('home'); setScreen(a) }} />
+          <ReturnCtx.Provider value={{ startOpen: reopen, go: (a, key) => { markOrigin(a); backTo.current = { screen: 'home', key }; setReopen(null); setAnim(null); setHist([]); setLeaving(null); setPlainIn(false); setUnder('home'); setScreen(a) } }}>
+          <HomeScreen data={data} reveal={anim === 'reveal' || anim === 'unlock'} onOpenApp={a => { markOrigin(a); backTo.current = null; setReopen(null); setAnim(null); setHist([]); setLeaving(null); setPlainIn(false); setUnder('home'); setScreen(a) }} />
           </ReturnCtx.Provider>
         </div>
       )}
@@ -6397,14 +6426,14 @@ export function PhoneFlow({ data, height, renderRsvp, startScreen = 'lock', invi
       ].map(({ a, role }) => (
         <div key={a} aria-hidden={role !== 'cur' ? true : undefined}
           className={role === 'cur' ? (plainIn || enteredApp === a ? undefined : 'pf-app-in') : role === 'out' ? 'pf-app-out' : undefined}
-          style={{ position: 'absolute', inset: 0, ...(role !== 'cur' ? { pointerEvents: 'none' } : null),
+          style={{ position: 'absolute', inset: 0, ...(role !== 'under' ? originCss(a, role) : null), ...(role !== 'cur' ? { pointerEvents: 'none' } : null),
             // 들어올 때 애니메이션(transform 고정)이 손가락 따라가기를 덮지 않게 끔 · 끄는 동안 글자 선택 막음
             ...(role === 'cur' && swipe > 0 ? { transform: `translateX(${swipe}px)`, animation: 'none', transition: swiping || nudging ? 'none' : 'transform 0.2s ease-out', boxShadow: '-12px 0 30px rgba(0,0,0,0.18)', zIndex: 3, userSelect: 'none', WebkitUserSelect: 'none' } : null),
             ...(role === 'cur' ? { touchAction: 'pan-y' } : null) }}
           onPointerDown={role === 'cur' && invitationId ? onSwipeDown : undefined} onPointerMove={role === 'cur' && invitationId ? onSwipeMove : undefined}
           onPointerUp={role === 'cur' && invitationId ? onSwipeUp : undefined} onPointerCancel={role === 'cur' && invitationId ? onSwipeUp : undefined}
           onAnimationEnd={e => { if (e.target !== e.currentTarget) return; if (role === 'cur') { setUnder(null); setEnteredApp(a) } else if (role === 'out') setLeaving(null) }}>
-          <AppScreen key={a} app={a} data={data} onBack={goBack} onNavigate={n => { setHist(h => [...h, a]); setPlainIn(false); setUnder(a); setScreen(n) }} renderRsvp={renderRsvp} />
+          <AppScreen key={a} app={a} data={data} onBack={goBack} onNavigate={n => { delete appOrigin.current[n]; setHist(h => [...h, a]); setPlainIn(false); setUnder(a); setScreen(n) }} renderRsvp={renderRsvp} />
         </div>
       ))}
       {screen === 'lock' && (

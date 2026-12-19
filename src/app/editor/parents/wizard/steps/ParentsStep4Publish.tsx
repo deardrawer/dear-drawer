@@ -280,8 +280,8 @@ export default function ParentsStep4Publish({
 
   return (
     <div className="p-6 space-y-8">
-      {/* 안내 */}
-      <div className="p-4 rounded-xl" style={{ backgroundColor: 'var(--ed-surface-2)', border: '1px solid var(--ed-border)' }}>
+      {/* 안내 (휴대폰 에디터에선 숨김 — ?look=classic 이면 보임) */}
+      <div className="ed-guide-box p-4 rounded-xl" style={{ backgroundColor: 'var(--ed-surface-2)', border: '1px solid var(--ed-border)' }}>
         <p className="text-base font-medium" style={{ color: 'var(--ed-text)' }}>거의 다 왔어요</p>
       </div>
 

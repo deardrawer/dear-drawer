@@ -2014,7 +2014,7 @@ export default function InvitationClientClassic({ invitation, content, isPaid, i
           <span style={{ color: 'rgba(255,255,255,0.95)', fontSize: 13, fontWeight: 500 }}>결제 후 워터마크가 제거됩니다</span>
         </div>
       )}
-      <div ref={rootRef} className="cl-root" style={{ width: '100%', maxWidth: 420, height: isPreview && page === 'intro' ? '100%' : undefined, position: 'relative', overflow: 'hidden', background: IVORY, boxShadow: '0 0 80px rgba(53,23,20,.2)', fontFamily: F_BODY, color: INK }}>
+      <div ref={rootRef} className="cl-root" style={{ width: '100%', maxWidth: 420, height: isPreview && page === 'intro' ? '100%' : undefined, position: 'relative', overflow: 'hidden', background: IVORY, boxShadow: '0 0 80px rgba(53,23,20,.2)', fontFamily: F_BODY, color: INK, letterSpacing: '-0.01em' /* 본문 한글 살짝 좁게 — 따로 정한 곳은 그대로 */ }}>
         <style dangerouslySetInnerHTML={{ __html: CLASSIC_STYLES }} />
         <PinchZoomGuard />
         {/* Grain overlay */}

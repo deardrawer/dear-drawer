@@ -4843,10 +4843,14 @@ const sampleGuestbookMessages: GuestbookMessage[] = [
 function MainPage({ invitation, invitationId, fonts, themeColors: themeColorsRaw, onNavigate, onOpenRsvp, onOpenLightbox, onOpenGuestbookModal, audioRef, showMusicToggle, shouldAutoPlay, isSample = false, navStyle }: PageProps) {
   // 본문 대부분은 흰 카드 배경 위 — 사용자가 고른 본문색이 배경과 안 맞으면 읽히는 색으로 보정 (기본 테마는 그대로)
   const themeColors = readableOn(themeColorsRaw, themeColorsRaw.cardBg)
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(() => {
-    const questions = invitation.content.guestbookQuestions
-    return questions?.length > 0 ? Math.floor(Math.random() * questions.length) : 0
-  })
+  // 질문은 처음엔 첫 번째로(서버 · 화면이 같게 — 다르면 청첩장 전체를 다시 그림), 화면이 열린 뒤 무작위로 바꿈 (방명록은 아래쪽이라 바뀌는 게 안 보임)
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
+  useEffect(() => {
+    const n = invitation.content.guestbookQuestions?.length || 0
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (n > 1) setCurrentQuestionIndex(Math.floor(Math.random() * n))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [showAllGallery, setShowAllGallery] = useState(false)
   // 섹션 배경(sectionBg) 위 글자색 — 어두운 배경이면 밝게
   const secDark = isDarkColor(themeColors.sectionBg)

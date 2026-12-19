@@ -187,6 +187,9 @@ const globalStyles = `
   /* 핀치 줌 비활성화(페이지) — 스크롤·가로 스와이프는 허용 */
   html, body { touch-action: pan-x pan-y; -webkit-touch-callout: none; }
 
+  /* 글자 간격 — 본문은 살짝 좁게(애플 원칙: 큰 글씨일수록 좁게, 작은 글씨는 거의 그대로). 따로 정한 곳(날짜 · 영문 등)은 그대로 */
+  .ig-container { letter-spacing: -0.01em; }
+
   /* Story progress bar animation */
   @keyframes storyProgress {
     from { width: 0%; }
@@ -671,8 +674,9 @@ function CoverSection({ content, invitation, displayId, audioRef, bgmEnabled, fo
       {/* Bottom overlay text */}
       <div className={`absolute bottom-0 left-0 right-0 z-10 px-5 pb-16${fromIntro ? ' cv-in-bottom' : ''}`}>
         <h1
-          className="text-[26px] font-light text-white tracking-wide mb-2"
-          style={{ fontFamily: fontFamily || "-apple-system, BlinkMacSystemFont, 'Pretendard', sans-serif" }}
+          className="text-[26px] font-light text-white mb-2"
+          // 큰 글씨 — 자간을 좁혀 단정하게 (예전: 넓힘)
+          style={{ fontFamily: fontFamily || "-apple-system, BlinkMacSystemFont, 'Pretendard', sans-serif", letterSpacing: '-0.02em' }}
         >
           {groomName} & {brideName}
         </h1>

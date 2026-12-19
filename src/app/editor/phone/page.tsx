@@ -7,6 +7,8 @@
  */
 import { Suspense, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import WeddingDateNote from '@/components/editor/WeddingDateNote'
+import { animate, type AnimationPlaybackControls } from 'framer-motion'
+import AppleEditorStyle, { useAppleLook } from '@/components/editor/AppleEditorStyle'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { uploadImage } from '@/lib/imageUpload'
@@ -608,15 +610,71 @@ function PhoneEditorContent() {
   const [sheet, setSheet] = useState<{ kind: 'add' } | { kind: 'focus'; parts: { panel: PanelId; secs: string[] | null }[] } | null>(null)
   // 휴대폰 꾸미기 — 설정은 오른쪽 서랍 (꺼낸 폭 = 화면 폭 비율, 0이면 손잡이만). 폰은 늘 그대로
   const [sheetFrac, setSheetFrac] = useState(0.75)
-  const sheetDrag = useRef<{ x: number; f: number; moved: boolean } | null>(null)
+  const sheetDrag = useRef<{ x: number; f: number; moved: boolean; caught?: boolean; h?: { x: number; t: number }[] } | null>(null)
+  // 오른쪽 설정 칸 손잡이 — 애플 디자인: 누르는 순간 반응 · 손가락 1:1 · 끝에서 고무줄 · 놓으면 속도 이어받아 스프링 · 도중에 잡기
+  const [sheetDragging, setSheetDragging] = useState(false)
+  const [sheetPressed, setSheetPressed] = useState(false)
+  const sheetNow = useRef(0.75)
+  useEffect(() => { sheetNow.current = sheetFrac }, [sheetFrac])
+  const sheetAnim = useRef<AnimationPlaybackControls | null>(null)
+  const springSheet = (to: number, velocity = 0, bounce = 0) => {
+    sheetAnim.current?.stop()
+    sheetAnim.current = animate(sheetNow.current, to, { type: 'spring', bounce, duration: 0.35, velocity, onUpdate: v => { sheetNow.current = v; setSheetFrac(v) } })
+  }
   const decoAreaRef = useRef<HTMLDivElement>(null)
   const decoDownOnWidget = useRef(false)
   const mobInit = useRef(false)
   const [mob, setMob] = useState(false)
   const [split, setSplit] = useState(0.46)
   const [vh, setVh] = useState(800)
-  const splitDrag = useRef<{ y: number; r: number } | null>(null)
+  const splitDrag = useRef<{ y: number; r: number; h: { y: number; t: number }[]; moved: boolean } | null>(null)
   const MOB_TOP = 56, MOB_NAV = 56, MOB_BAR = 22
+  // 막대 — 애플 디자인: 누르는 순간 반응 · 손가락 1:1 · 끝에서 고무줄 · 놓으면 속도 이어받아 스프링 · 도중에 잡기 (?look=classic 이면 이전 동작)
+  const appleLook = useAppleLook(searchParams)
+  const [splitPressed, setSplitPressed] = useState(false)
+  const splitNow = useRef(0.46)
+  useEffect(() => { splitNow.current = split }, [split])
+  const splitAnim = useRef<AnimationPlaybackControls | null>(null)
+  const springSplit = (to: number, velocity = 0, bounce = 0) => {
+    splitAnim.current?.stop()
+    splitAnim.current = animate(splitNow.current, to, { type: 'spring', bounce, duration: 0.35, velocity, onUpdate: v => { splitNow.current = v; setSplit(v) } })
+  }
+  const SPLIT_MIN = 0.22, SPLIT_MAX = 0.78
+  const onSplitDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    splitAnim.current?.stop()
+    splitDrag.current = { y: e.clientY, r: splitNow.current, h: [{ y: e.clientY, t: performance.now() }], moved: false }
+    if (appleLook) setSplitPressed(true)
+    try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* noop */ }
+  }
+  const onSplitMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = splitDrag.current
+    if (!d) return
+    const area = vh - MOB_TOP - MOB_NAV - MOB_BAR
+    const raw = d.r + (e.clientY - d.y) / area
+    if (!appleLook) { setSplit(Math.max(SPLIT_MIN, Math.min(SPLIT_MAX, raw))); return }
+    d.moved = true
+    const now = performance.now()
+    d.h.push({ y: e.clientY, t: now })
+    while (d.h.length > 2 && now - d.h[0].t > 100) d.h.shift()
+    // 끝을 넘으면 점점 무겁게 (고무줄)
+    const rubber = (o: number) => (o * 0.55) / (1 + 0.55 * Math.abs(o) * 4)
+    const v = raw < SPLIT_MIN ? SPLIT_MIN - rubber(SPLIT_MIN - raw) : raw > SPLIT_MAX ? SPLIT_MAX + rubber(raw - SPLIT_MAX) : raw
+    splitNow.current = v
+    setSplit(v)
+  }
+  const onSplitUp = () => {
+    const d = splitDrag.current
+    splitDrag.current = null
+    setSplitPressed(false)
+    if (!d || !appleLook || !d.moved) return
+    const area = vh - MOB_TOP - MOB_NAV - MOB_BAR
+    const a = d.h[0], b = d.h[d.h.length - 1]
+    // 놓는 순간 속도(비율/초) — 멈췄다 놓으면 0
+    const vel = a && b && b.t > a.t && performance.now() - b.t < 80 ? ((b.y - a.y) / (b.t - a.t)) * 1000 / area : 0
+    const cur = splitNow.current
+    const target = Math.max(SPLIT_MIN, Math.min(SPLIT_MAX, cur + (vel / 1000) * 0.995 / (1 - 0.995)))
+    springSplit(target, vel, Math.abs(vel) > 0.6 ? 0.15 : 0)
+  }
   const mobPreviewH = Math.round((vh - MOB_TOP - MOB_NAV - MOB_BAR) * split)
 
   /* 캔버스 배율 */
@@ -2988,7 +3046,7 @@ function PhoneEditorContent() {
   const closeSheet = () => { setSheet(null); setSelectedId(null); setDraft(null) }
   const openFocus = (parts: { panel: PanelId; secs: string[] | null }[]) => { setSelectedId(null); setDraft(null); setSheet({ kind: 'focus', parts }) }
   // 위쪽 버튼으로 연 설정은 누른 자리가 없음 (폰 가운데를 보여 줌) — 폰을 누르면 onPointerDownCapture 가 다시 채움
-  const clearTap = () => { decoTapY.current = null; decoTapX.current = null; setSheetFrac(f => (f < 0.08 ? 0.75 : f)) }
+  const clearTap = () => { decoTapY.current = null; decoTapX.current = null; if (appleLook) { if (sheetNow.current < 0.08) springSheet(0.75) } else setSheetFrac(f => (f < 0.08 ? 0.75 : f)) }
   // 폰에서 누른 곳 → 그 설정 묶음
   const ED_MAP: Record<string, { panel: PanelId; secs: string[] | null }[]> = {
     clock: [{ panel: 'lock', secs: ['시계'] }, { panel: 'home', secs: ['글꼴'] }],
@@ -3002,7 +3060,7 @@ function PhoneEditorContent() {
     doneCoach()
     if (widgetDragged.current) { e.stopPropagation(); return }
     // 설정을 넣어 둔 채 폰을 누르면 다시 꺼냄
-    if (decoOn) setSheetFrac(f => (f < 0.08 ? 0.75 : f))
+    if (decoOn) { if (appleLook) { if (sheetNow.current < 0.08) springSheet(0.75) } else setSheetFrac(f => (f < 0.08 ? 0.75 : f)) }
     if (!decoOn || (screen !== 'lock' && screen !== 'home')) return
     const el = e.target as HTMLElement
     // 누른 자리로 판단 (위젯을 고르면 다시 그려져 click 대상이 바탕으로 바뀔 수 있음 · 장식 층이 위에 겹치기도 함)
@@ -3117,14 +3175,42 @@ function PhoneEditorContent() {
           <button type="button" aria-label="확대" disabled={zoom >= 2.5} onClick={() => zoomBy(0.25)} className="w-8 h-8 rounded-full flex items-center justify-center disabled:opacity-30" style={{ color: 'var(--ed-text)' }}><ZoomIn size={16} aria-hidden /></button>
         </div></div>}
       {decoSheet && (
-        <div className="absolute top-0 bottom-0 right-0 z-30 flex" style={{ width: `calc(${sheetFrac * 100}% + 18px)`, transition: sheetDrag.current ? 'none' : 'width 0.25s ease' }}>
+        <div className="absolute top-0 bottom-0 right-0 z-30 flex" style={{ width: `calc(${Math.max(0, sheetFrac) * 100}% + 18px)`, transition: appleLook || sheetDragging ? 'none' : 'width 0.25s ease' }}>
           {/* 손잡이 — 좌우로 끌어 필요한 만큼 꺼냄 · 누르면 넣기 ↔ 꺼내기 */}
           <div role="separator" aria-label="설정 꺼내기 · 넣기" className="shrink-0 w-[18px] self-center h-24 flex items-center justify-center touch-none cursor-col-resize select-none rounded-l-xl border border-r-0"
-            style={{ borderColor: 'var(--ed-border)', background: '#FFFFFF', boxShadow: '-4px 0 12px rgba(0,0,0,0.08)' }}
-            onPointerDown={e => { sheetDrag.current = { x: e.clientX, f: sheetFrac, moved: false }; try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* noop */ } }}
-            onPointerMove={e => { const d = sheetDrag.current; if (!d) return; if (Math.abs(e.clientX - d.x) > 4) d.moved = true; if (d.moved) setSheetFrac(Math.max(0, Math.min(0.92, d.f - (e.clientX - d.x) / Math.max(1, window.innerWidth)))) }}
-            onPointerUp={() => { const d = sheetDrag.current; sheetDrag.current = null; if (!d) return; if (!d.moved) setSheetFrac(f => (f < 0.08 ? 0.75 : 0)); else setSheetFrac(f => (f < 0.12 ? 0 : f)) }}
-            onPointerCancel={() => { sheetDrag.current = null }}>
+            style={{ borderColor: 'var(--ed-border)', background: sheetPressed ? '#F3F1EE' : '#FFFFFF', boxShadow: '-4px 0 12px rgba(0,0,0,0.08)', transition: 'background-color 120ms ease-out' }}
+            onPointerDown={e => {
+              const caught = !!sheetAnim.current && sheetAnim.current.state === 'running'
+              sheetAnim.current?.stop()
+              sheetDrag.current = { x: e.clientX, f: sheetNow.current, moved: false, caught, h: [{ x: e.clientX, t: performance.now() }] }
+              setSheetDragging(true); if (appleLook) setSheetPressed(true)
+              try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* noop */ }
+            }}
+            onPointerMove={e => {
+              const d = sheetDrag.current; if (!d) return
+              if (Math.abs(e.clientX - d.x) > 4) d.moved = true
+              if (!d.moved) return
+              const raw = d.f - (e.clientX - d.x) / Math.max(1, window.innerWidth)
+              if (!appleLook) { setSheetFrac(Math.max(0, Math.min(0.92, raw))); return }
+              const now = performance.now(); d.h!.push({ x: e.clientX, t: now })
+              while (d.h!.length > 2 && now - d.h![0].t > 100) d.h!.shift()
+              // 끝을 넘으면 점점 무겁게 (고무줄)
+              const rubber = (o: number) => (o * 0.55) / (1 + 0.55 * Math.abs(o) * 4)
+              const v = raw < 0 ? -rubber(-raw) : raw > 0.92 ? 0.92 + rubber(raw - 0.92) : raw
+              sheetNow.current = v; setSheetFrac(v)
+            }}
+            onPointerUp={() => {
+              const d = sheetDrag.current; sheetDrag.current = null; setSheetDragging(false); setSheetPressed(false)
+              if (!d) return
+              if (!appleLook) { if (!d.moved) setSheetFrac(f => (f < 0.08 ? 0.75 : 0)); else setSheetFrac(f => (f < 0.12 ? 0 : f)); return }
+              if (!d.moved) { if (d.caught) return; springSheet(sheetNow.current < 0.08 ? 0.75 : 0); return }
+              // 놓는 순간 속도(비율/초, 왼쪽으로 꺼낼수록 +) — 멈췄다 놓으면 0 · 멈출 곳을 내다봐서 거의 닫히면 닫힘
+              const a = d.h![0], b = d.h![d.h!.length - 1]
+              const vel = a && b && b.t > a.t && performance.now() - b.t < 80 ? (-(b.x - a.x) / (b.t - a.t)) * 1000 / Math.max(1, window.innerWidth) : 0
+              const projected = sheetNow.current + (vel / 1000) * 0.995 / (1 - 0.995)
+              springSheet(projected < 0.12 ? 0 : Math.min(0.92, projected), vel, Math.abs(vel) > 0.8 ? 0.15 : 0)
+            }}
+            onPointerCancel={() => { sheetDrag.current = null; setSheetDragging(false); setSheetPressed(false) }}>
             <span className="text-[14px] leading-none" style={{ color: 'var(--ed-text-muted)' }}>{sheetFrac < 0.08 ? '‹' : '›'}</span>
           </div>
           <div className="flex-1 min-w-0 flex flex-col overflow-hidden border-l" style={{ background: '#FFFFFF', borderColor: 'var(--ed-border)', boxShadow: '-10px 0 30px rgba(44,40,36,0.12)' }}>
@@ -3153,7 +3239,8 @@ function PhoneEditorContent() {
 
   return (
     // 에디터 화면 글꼴은 Pretendard — 폰 미리보기 안은 하객 화면과 같은 기본 글꼴로 되돌림 (canvas 참고)
-    <div className={`theme-neu pf-ed pf-m flex flex-col ${mob ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'} ${PHONE_FONT_VARS}`} style={{ fontFamily: EDITOR_UI_FONT }}>
+    <div className={`theme-neu pf-ed pf-m flex flex-col ${mob ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'} ${PHONE_FONT_VARS}${mob && appleLook ? ' ed-apple' : ''}`} style={{ fontFamily: EDITOR_UI_FONT }}>
+      <AppleEditorStyle />
       <style>{`.pf-ed input[type=checkbox]{appearance:none;-webkit-appearance:none;flex-shrink:0;width:38px;height:22px;border-radius:999px;background:#D9D2CA;position:relative;cursor:pointer;transition:background .2s}
 .pf-ed input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .2s}
 .pf-ed input[type=checkbox]:checked{background:var(--ed-accent)}.pf-ed input[type=checkbox]:checked::after{transform:translateX(16px)}
@@ -3492,7 +3579,7 @@ function PhoneEditorContent() {
         </aside>
 
         {/* 가운데: 폰 캔버스 */}
-        <main className={`lg:flex-1 flex flex-col items-center justify-start max-lg:shrink-0 max-lg:overflow-y-auto max-lg:overflow-x-hidden max-lg:pt-2 max-lg:pb-6 ${zoom > 1 ? 'lg:justify-start lg:overflow-auto lg:pt-6 lg:pb-10' : 'lg:justify-center'} lg:h-[calc(100vh-56px)] order-1 lg:order-2 relative`}
+        <main data-nopress className={`lg:flex-1 flex flex-col items-center justify-start max-lg:shrink-0 max-lg:overflow-y-auto max-lg:overflow-x-hidden max-lg:pt-2 max-lg:pb-6 ${zoom > 1 ? 'lg:justify-start lg:overflow-auto lg:pt-6 lg:pb-10' : 'lg:justify-center'} lg:h-[calc(100vh-56px)] order-1 lg:order-2 relative`}
           style={mob ? { height: mobPreviewH } : undefined}>
           {/* 편집(누르면 그 위젯 설정) ↔ 미리보기(하객처럼 누르면 화면 열림) */}
           <div className="mb-2 lg:mb-[22px] flex flex-wrap items-center justify-center gap-2 max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:shrink-0">
@@ -3520,11 +3607,11 @@ function PhoneEditorContent() {
         {/* 휴대폰 — 미리보기 · 설정 나누는 막대 (끌어서 비율 조절, 두 번 누르면 기본) */}
         <div className="lg:hidden order-1 shrink-0 flex items-center justify-center touch-none cursor-row-resize select-none border-y" role="separator" aria-label="미리보기 크기 조절"
           style={{ height: MOB_BAR, borderColor: 'var(--ed-border)', background: 'rgba(255,255,255,0.7)' }}
-          onPointerDown={e => { splitDrag.current = { y: e.clientY, r: split }; try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* noop */ } }}
-          onPointerMove={e => { const d = splitDrag.current; if (!d) return; const area = vh - MOB_TOP - MOB_NAV - MOB_BAR; setSplit(Math.max(0.22, Math.min(0.78, d.r + (e.clientY - d.y) / area))) }}
-          onPointerUp={() => { splitDrag.current = null }} onPointerCancel={() => { splitDrag.current = null }}
-          onDoubleClick={() => setSplit(0.46)}>
-          <span className="block w-10 h-1 rounded-full" style={{ background: 'rgba(44,40,36,0.25)' }} />
+          onPointerDown={onSplitDown} onPointerMove={onSplitMove} onPointerUp={onSplitUp} onPointerCancel={onSplitUp}
+          onDoubleClick={() => { if (appleLook) springSplit(0.46); else setSplit(0.46) }}>
+          {appleLook
+            ? <span className="block h-1 rounded-full" style={{ width: splitPressed ? 52 : 40, background: splitPressed ? 'rgba(44,40,36,0.5)' : 'rgba(44,40,36,0.25)', transition: 'width 120ms ease-out, background-color 120ms ease-out' }} />
+            : <span className="block w-10 h-1 rounded-full" style={{ background: 'rgba(44,40,36,0.25)' }} />}
         </div>
 
         {/* 오른쪽: 설정 */}

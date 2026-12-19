@@ -450,7 +450,7 @@ export default function ThankYouPage({
               style={{ height: captionHeight }}
             >
               <motion.p
-                className="text-[23px] tracking-wide whitespace-nowrap"
+                className="text-[23px] tracking-[-0.01em] whitespace-nowrap"
                 style={{
                   opacity: captionOpacity,
                   color: "#7A7570",
@@ -489,7 +489,7 @@ export default function ThankYouPage({
 
           {/* Line 2: Couple names */}
           <motion.h1
-            className="mb-1 text-2xl font-medium tracking-wide text-white"
+            className="mb-1 text-2xl font-medium tracking-[-0.01em] text-white"
             style={{
               fontFamily: fonts.korean,
             }}
@@ -570,7 +570,7 @@ export default function ThankYouPage({
             </div>
             <div className="h-10 flex items-center justify-center">
               <p
-                className="text-sm tracking-wide"
+                className="text-sm"
                 style={{
                   color: "#7A7570",
                   fontFamily: fonts.korean,
@@ -610,7 +610,7 @@ export default function ThankYouPage({
             </div>
             <div className="h-10 flex items-center justify-center">
               <p
-                className="text-sm tracking-wide"
+                className="text-sm"
                 style={{
                   color: "#7A7570",
                   fontFamily: fonts.korean,
@@ -685,7 +685,7 @@ export default function ThankYouPage({
 
             {/* 감사합니다. */}
             <motion.p
-              className="mb-6 text-lg font-medium tracking-wider text-center"
+              className="mb-6 text-lg font-medium tracking-[0.01em] text-center"
               style={{
                 opacity: endLine1Opacity,
                 y: endLine1Y,
@@ -697,7 +697,7 @@ export default function ThankYouPage({
             </motion.p>
             {/* 본문 1 */}
             <motion.p
-              className="mb-4 text-sm font-light leading-relaxed tracking-wide text-center whitespace-pre-line"
+              className="mb-4 text-sm font-light leading-relaxed text-center whitespace-pre-line"
               style={{
                 opacity: endLine2Opacity,
                 y: endLine2Y,
@@ -709,7 +709,7 @@ export default function ThankYouPage({
             </motion.p>
             {/* 본문 2 */}
             <motion.p
-              className="mb-4 text-sm font-light leading-relaxed tracking-wide text-center whitespace-pre-line"
+              className="mb-4 text-sm font-light leading-relaxed text-center whitespace-pre-line"
               style={{
                 opacity: endLine3Opacity,
                 y: endLine3Y,
@@ -721,7 +721,7 @@ export default function ThankYouPage({
             </motion.p>
             {/* 본문 3 */}
             <motion.p
-              className="mb-6 text-sm font-light leading-relaxed tracking-wide text-center whitespace-pre-line"
+              className="mb-6 text-sm font-light leading-relaxed text-center whitespace-pre-line"
               style={{
                 opacity: endLine4Opacity,
                 y: endLine4Y,
@@ -935,13 +935,13 @@ function ReducedMotionView({ data, fontStyle = "classic", accentColor = "#B89878
       }}>
         <div style={{ width: 40, height: 1, background: `${accentColor}50`, margin: "0 auto 24px" }} />
         <p
-          className="mb-6 text-lg font-medium tracking-wider text-center"
+          className="mb-6 text-lg font-medium tracking-[0.01em] text-center"
           style={{ color: "#3D3530", fontFamily: fonts.korean }}
         >
           {data.closingLines[0]}
         </p>
         <p
-          className="mb-6 text-sm font-light leading-relaxed tracking-wide text-center whitespace-pre-line"
+          className="mb-6 text-sm font-light leading-relaxed text-center whitespace-pre-line"
           style={{ color: "#6B5E56", fontFamily: fonts.korean }}
         >
           {data.closingLines.slice(1, -1).filter(Boolean).join("\n\n")}

@@ -24,6 +24,7 @@ import "./fonts.css";
 import "./globals.css";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { ErrorBoundaryProvider } from "@/components/providers/ErrorBoundaryProvider";
+import PressFeedback from "@/components/invitation/PressFeedback";
 
 // 기본 폰트
 const notoSansKR = Noto_Sans_KR({
@@ -219,7 +220,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko">
+    // THE PHONE 은 그리기 전에 스크립트가 <html> 에 화면 높이(--pf-vh)를 적어 둠 (화면 튐 방지) — 그 차이는 의도된 것이라 이 태그만 경고 끔
+    <html lang="ko" suppressHydrationWarning>
       <head>
         {/* 로컬 폰트: public 정적 CSS로 직접 로드 (번들러 미처리 → 프로덕션에서 @font-face 확실히 유지) */}
         <link rel="stylesheet" href="/local-fonts.css" />
@@ -244,6 +246,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         </noscript>
         <ErrorBoundaryProvider>
           <AuthProvider>{children}</AuthProvider>
+          {/* 하객 청첩장 화면 — 버튼 누르는 순간 살짝 눌림 */}
+          <PressFeedback />
         </ErrorBoundaryProvider>
         {/* Portal root for modals */}
         <div id="modal-root" />

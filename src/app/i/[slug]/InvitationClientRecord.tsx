@@ -590,7 +590,8 @@ function WaveformDivider({ tc }: { tc: ColorConfig }) {
     <div ref={ref} className="flex items-center justify-center py-6 px-10">
       <div style={{ width: '100%', height: '20px', display: 'flex', alignItems: 'center', gap: '2px', justifyContent: 'center' }}>
         {Array.from({ length: 40 }).map((_, i) => {
-          const h = Math.sin((i / 40) * Math.PI * 3) * 8 + 4
+          // 소수점 둘째 자리까지 — 긴 소수는 서버 · 화면 표기가 달라 경고가 남
+          const h = Math.round((Math.sin((i / 40) * Math.PI * 3) * 8 + 4) * 100) / 100
           return (
             <div key={i} style={{
               width: '2px', height: `${h}px`, background: tc.primary, borderRadius: '1px',
@@ -777,7 +778,8 @@ function TrackGreeting({ invitation, fonts, tc, trackRef }: {
       {/* Waveform divider at bottom */}
       <div className="mt-8 flex items-center gap-[1.5px] justify-center record-track-label" style={{ opacity: 0.15 }}>
         {Array.from({ length: 60 }).map((_, i) => {
-          const h = Math.sin((i / 60) * Math.PI * 4) * 6 + 3
+          // 소수점 둘째 자리까지 — 긴 소수는 서버 · 화면 표기가 달라 경고가 남
+          const h = Math.round((Math.sin((i / 60) * Math.PI * 4) * 6 + 3) * 100) / 100
           return <div key={i} style={{ width: '1.5px', height: `${h}px`, background: tc.primary, borderRadius: '1px' }} />
         })}
       </div>
@@ -1993,9 +1995,13 @@ function FanMailSection({ invitation, invitationId, fonts, tc, isSample, bgOverr
   const [submitting, setSubmitting] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const questions: string[] = invitation.content?.guestbookQuestions || []
-  const [qIdx, setQIdx] = useState(() =>
-    questions.length > 0 ? Math.floor(Math.random() * questions.length) : 0
-  )
+  // 질문은 처음엔 첫 번째로(서버 · 화면이 같게 — 다르면 청첩장 전체를 다시 그림), 화면이 열린 뒤 무작위로 바꿈 (방명록은 아래쪽이라 바뀌는 게 안 보임)
+  const [qIdx, setQIdx] = useState(0)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (questions.length > 1) setQIdx(Math.floor(Math.random() * questions.length))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const currentQ = questions[qIdx] || '두 사람에게 하고 싶은 말을 남겨주세요'
 
   useEffect(() => {
@@ -3366,7 +3372,10 @@ function InvitationErrorFallback({ resetError }: { resetError: () => void }) {
 export default function InvitationClientRecord(props: InvitationClientProps) {
   return (
     <ErrorBoundary fallback={<InvitationErrorFallback resetError={() => window.location.reload()} />}>
-      <InvitationClientRecordContent {...props} />
+      {/* 글자 간격 — 본문 한글을 살짝 좁게 (애플 원칙: 작은 글씨는 거의 그대로, 큰 글씨일수록 좁게). 따로 정한 곳은 그대로 · display: contents 라 배치엔 영향 없음 */}
+      <div style={{ display: 'contents', letterSpacing: '-0.01em' }}>
+        <InvitationClientRecordContent {...props} />
+      </div>
     </ErrorBoundary>
   )
 }

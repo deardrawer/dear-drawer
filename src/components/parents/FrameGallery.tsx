@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import CroppedImageDiv from '@/components/ui/CroppedImageDiv'
-import { C_TXT_SUB, C_SERIF, cCaption, cStagger } from './cStyle'
+import { C_TXT, C_TXT_SUB, C_SERIF, cCaption, cStagger } from './cStyle'
 
 interface FramePhoto {
   id: number
@@ -160,7 +160,7 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
 
   return (
     <div ref={sectionRef} style={{ position: 'relative', height: sectionH }}>
-      <div ref={stickyRef} style={{ position: 'sticky', top: 0, height: stickyH, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 22 }}>
+      <div ref={stickyRef} style={{ position: 'sticky', top: 0, height: stickyH, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
         <div style={cStagger(appeared, 0)}>{heading ?? <p style={{ ...cCaption, margin: 0 }}>갤러리</p>}</div>
         <div style={{ ...cStagger(appeared, 0.25), width: '100%', display: 'flex', justifyContent: 'center' }}>
         {realFrame ? (
@@ -175,6 +175,8 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
                   <CroppedImageDiv key={p.id} src={p.url} crop={{ cropX: p.cropX, cropY: p.cropY, cropWidth: p.cropWidth, cropHeight: p.cropHeight }} style={{ width: '100%', height: `${100 / n}%` }} />
                 ))}
               </div>
+              {/* 사진이 종이에 끼워진 듯 — 가장자리에 아주 옅은 안쪽 그림자 (경계 띠가 도드라지지 않게) */}
+              <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', boxShadow: 'inset 0 0 0 0.5px rgba(0,0,0,.12), inset 0 1px 3px rgba(0,0,0,.14)' }} />
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={POLAROID_SRC} alt="" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', userSelect: 'none' }} />
@@ -209,7 +211,7 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
         </div>
         )}
         </div>
-        <div style={{ ...cStagger(appeared, 0.45), width: '100%', display: 'flex', justifyContent: 'center' }}>
+        <div style={{ ...cStagger(appeared, 0.45), width: '100%', display: 'flex', justifyContent: 'center', marginTop: 8 }}>
         {photos.some((p) => p.year || p.text) ? (
           /* 스토리 — 지금 액자에 걸린 사진의 연도 · 설명 */
           <div style={{ minHeight: 62, textAlign: 'center', padding: '0 28px' }}>
@@ -218,7 +220,7 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
 @keyframes rollOut { from { transform: none; opacity: 1 } to { transform: translateY(var(--to)); opacity: 0 } }`}</style>
             {/* 연도 — 바뀐 자리 숫자만 굴러감 (아래로 넘기면 위로, 위로 넘기면 아래로) */}
             {photos[current]?.year && <p style={{ margin: 0, fontFamily: C_SERIF, fontSize: 28, lineHeight: 1, color: C_TXT_SUB }}><RollingText text={photos[current].year!} dir={dir} /></p>}
-            {photos[current]?.text && <p key={current} style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.55, color: C_TXT_SUB, wordBreak: 'keep-all', animation: 'frameCap .5s ease both' }}>{photos[current].text}</p>}
+            {photos[current]?.text && <p key={current} style={{ margin: '6px 0 0', fontSize: 14, lineHeight: 1.55, color: `color-mix(in srgb, ${C_TXT} 72%, ${C_TXT_SUB})`, wordBreak: 'keep-all', animation: 'frameCap .5s ease both' }}>{photos[current].text}</p>}
           </div>
         ) : (
           <p style={{ margin: 0, fontFamily: C_SERIF, fontSize: 15, letterSpacing: '.08em', color: C_TXT_SUB, fontVariantNumeric: 'tabular-nums' }}>

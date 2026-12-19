@@ -8,11 +8,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
-import { Plus, X, GripVertical } from 'lucide-react'
+import { Plus, X, GripVertical, ChevronUp, ChevronDown } from 'lucide-react'
 import { SortableList, SortableItem } from '@/components/ui/sortable-list'
 import ImageCropEditor from '@/components/parents/ImageCropEditor'
 import { uploadImage } from '@/lib/imageUpload'
-import { DEFAULT_TIMELINE_TITLE, DEFAULT_TIMELINE_CAPTION, DEFAULT_RSVP_CAPTION, DEFAULT_RSVP_TITLE } from '@/components/parents/cStyle'
+import { DEFAULT_ALBUM_TITLE, DEFAULT_ALBUM_CAPTION, DEFAULT_RSVP_CAPTION, DEFAULT_RSVP_TITLE } from '@/components/parents/cStyle'
 import { POLAROID_PHOTO_ASPECT } from '@/components/parents/FrameGallery'
 
 // C안 사진 모양 선택지 (기본 = 저장값 없음)
@@ -354,7 +354,7 @@ export default function ParentsStep3Content({
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-gray-600">스토리 모양</span>
               <div className="flex gap-1">
-                {([{ v: 'list', l: '기본' }, { v: 'frame', l: '액자' }] as const).map((o) => (
+                {([{ v: 'list', l: '기본' }, { v: 'frame', l: '앨범' }] as const).map((o) => (
                   <button
                     key={o.v}
                     type="button"
@@ -372,44 +372,72 @@ export default function ParentsStep3Content({
             </div>
             {data.timelineStyle === 'frame' && (
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-gray-600">액자 리본</span>
+                <span className="text-xs text-gray-600">앨범 리본</span>
                 <Switch checked={data.timelineRibbon !== false} onCheckedChange={(v) => { updateData({ timelineRibbon: v }); setActiveSection?.('timeline') }} />
               </div>
             )}
+            {/* 부제목 · 제목 — 앨범 모양에서만 고침 (기본 모양은 칸을 숨김 · 하객 화면은 그대로) */}
+            {data.timelineStyle === 'frame' && (<>
             <div className="space-y-1.5">
               <Label className="text-xs">부제목</Label>
               <Input
-                value={data.timelineCaption ?? DEFAULT_TIMELINE_CAPTION}
+                value={data.timelineCaption ?? DEFAULT_ALBUM_CAPTION}
                 onChange={(e) => updateData({ timelineCaption: e.target.value })}
                 onFocus={() => setActiveSection?.('timeline')}
-                placeholder={DEFAULT_TIMELINE_CAPTION}
+                placeholder={DEFAULT_ALBUM_CAPTION}
                 className="text-sm"
               />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">제목</Label>
               <Input
-                value={data.timelineTitle ?? DEFAULT_TIMELINE_TITLE}
+                value={data.timelineTitle ?? DEFAULT_ALBUM_TITLE}
                 onChange={(e) => updateData({ timelineTitle: e.target.value })}
                 onFocus={() => setActiveSection?.('timeline')}
-                placeholder={DEFAULT_TIMELINE_TITLE}
+                placeholder={DEFAULT_ALBUM_TITLE}
                 className="text-sm"
               />
               <p className="text-[11px]" style={{ color: 'var(--ed-text-muted)' }}>비워 두면 하객 화면에 표시되지 않습니다.</p>
             </div>
+            </>)}
             {data.timeline?.map((item, index) => (
-              <div key={index} className="border rounded-lg p-3 space-y-3 bg-white">
+              // key 에 사진을 넣음 — 순서를 바꾸면 사진 자르기 칸이 새 사진으로 다시 그려지게
+              <div key={`${index}-${item.image?.url || item.imageUrl || ''}`} className="border rounded-lg p-3 space-y-3 bg-white">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-gray-600">스토리 {index + 1}</span>
-                  <button
-                    onClick={() => {
-                      const newTimeline = data.timeline?.filter((_, i) => i !== index) || []
-                      updateData({ timeline: newTimeline })
-                    }}
-                    className="p-1 rounded hover:bg-red-100 text-red-400"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-0.5">
+                    {/* 순서 바꾸기 — 위 · 아래 */}
+                    {([[-1, ChevronUp, '위로'], [1, ChevronDown, '아래로']] as const).map(([d, Icon, label]) => {
+                      const to = index + d
+                      const off = to < 0 || to >= (data.timeline?.length || 0)
+                      return (
+                        <button
+                          key={label}
+                          type="button"
+                          aria-label={`스토리 ${label}`}
+                          disabled={off}
+                          onClick={() => {
+                            const t = [...(data.timeline || [])]
+                            ;[t[index], t[to]] = [t[to], t[index]]
+                            updateData({ timeline: t })
+                            setActiveSection?.('timeline')
+                          }}
+                          className="p-1 rounded hover:bg-gray-100 text-gray-500 disabled:opacity-25 disabled:hover:bg-transparent"
+                        >
+                          <Icon className="w-4 h-4" />
+                        </button>
+                      )
+                    })}
+                    <button
+                      onClick={() => {
+                        const newTimeline = data.timeline?.filter((_, i) => i !== index) || []
+                        updateData({ timeline: newTimeline })
+                      }}
+                      className="p-1 rounded hover:bg-red-100 text-red-400"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2">

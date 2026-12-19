@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSectionHighlight } from './SectionHighlightContext'
 import CroppedImageDiv from '@/components/ui/CroppedImageDiv'
 import FrameGallery from './FrameGallery'
-import { C_FIELD, C_POINT, C_SERIF, C_TXT_SUB, C_BODY_FONT, DEFAULT_TIMELINE_TITLE, DEFAULT_TIMELINE_CAPTION, cCaption, cStagger, cTitle } from './cStyle'
+import { C_FIELD, C_POINT, C_SERIF, C_TXT_SUB, C_BODY_FONT, DEFAULT_TIMELINE_TITLE, DEFAULT_TIMELINE_CAPTION, DEFAULT_ALBUM_TITLE, DEFAULT_ALBUM_CAPTION, cCaption, cStagger, cTitle } from './cStyle'
 
 interface TimelineItem {
   year: string
@@ -129,8 +129,10 @@ export default function TimelineSection({
   ribbon = true,
 }: TimelineSectionProps) {
   // 한 번도 안 건드린 청첩장(undefined)은 기존처럼 기본 문구, 직접 지운 경우('')는 숨김
-  const captionText = caption === undefined ? DEFAULT_TIMELINE_CAPTION : caption.trim()
-  const titleText = title === undefined ? DEFAULT_TIMELINE_TITLE : title.trim()
+  // 기본 문구는 모양마다 — 앨범: '소중히 간직해 온 / 우리 가족의 작은 앨범', 기본: '우리 가족의 시간 / 저희 가족이 걸어온 날들'
+  const album = layout === 'frame'
+  const captionText = caption === undefined ? (album ? DEFAULT_ALBUM_CAPTION : DEFAULT_TIMELINE_CAPTION) : caption.trim()
+  const titleText = title === undefined ? (album ? DEFAULT_ALBUM_TITLE : DEFAULT_TIMELINE_TITLE) : title.trim()
   const { ref, hasAppeared } = useSectionHighlight('timeline')
 
   // 제목 등장 (기존과 같이 제목이 절반 이상 보일 때)

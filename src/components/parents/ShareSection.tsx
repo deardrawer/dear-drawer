@@ -116,8 +116,7 @@ export default function ShareSection({
   return (
     <section
       ref={ref as React.RefObject<HTMLDivElement>}
-      // 기존과 같은 높이(min-h-screen) — 맨 끝 참석 여부 시트가 올라오는 시점을 그대로 유지
-      className="min-h-screen"
+      // 높이는 내용만큼 — 맨 끝 참석 여부 창이 올라오는 자리는 RsvpModal 이 창 높이만큼 따로 둠 (2026-12-20)
       style={{ backgroundColor: 'transparent', padding: showCaption ? '72px 28px 110px' : '0 28px 110px', ...cDim(isActive) }}
     >
       {capOn && (

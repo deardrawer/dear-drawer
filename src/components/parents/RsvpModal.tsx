@@ -729,7 +729,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
               >
                 <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
               </button>
-              {(captionText || titleText) && (
+              {!isSubmitted && (captionText || titleText) && (
                 <div style={{ textAlign: 'center', marginBottom: 26 }}>
                   {captionText && <p style={cCaption}>{captionText}</p>}
                   {titleText && <h3 style={{ ...cTitle(21, 10), whiteSpace: 'pre-line' }}>{titleText}</h3>}
@@ -758,7 +758,8 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
         </section>
       ) : (<>
       {/* 기본 바텀시트 — 맨 끝에서 올라옴 */}
-      <div ref={ref} className="min-h-[50vh]" style={{ backgroundColor: 'transparent', minHeight: !isPreview && sheetH ? sheetH : undefined }}>
+      {/* 이미 떠 있는 버튼 · 장소 다음 버튼으로 답했으면 창이 안 올라오므로 빈 공간도 두지 않음 */}
+      <div ref={ref} className="min-h-[50vh]" style={{ backgroundColor: 'transparent', minHeight: answeredInPopup ? 0 : !isPreview && sheetH ? sheetH : undefined }}>
         <div
           ref={formRef}
           className={`${isPreview ? 'absolute' : 'fixed'} left-0 right-0 bottom-0 transition-all duration-500 ease-out`}
@@ -798,7 +799,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
                 style={{ position: 'absolute', left: 0, right: 0, top: 0, height: peekH, background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', zIndex: 2 }}
               />
             )}
-            {(captionText || titleText) && (
+            {!isSubmitted && (captionText || titleText) && (
               <div ref={headRef} style={{ textAlign: 'center', marginBottom: 26 }}>
                 {captionText && <p style={cCaption}>{captionText}</p>}
                 {titleText && <h3 style={{ ...cTitle(21, 10), whiteSpace: 'pre-line' }}>{titleText}</h3>}

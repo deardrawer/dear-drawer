@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useSectionHighlight } from './SectionHighlightContext'
-import { C_TXT_BODY, C_FIELD, C_TXT, C_HAIR, C_TXT_SUB, cCaption, cDim, cMiniPill, cPill, cStagger, cTitle } from './cStyle'
+import { C_TXT_BODY, C_FIELD, C_TXT, C_HAIR, C_TXT_SUB, cCaption, cDim, cMiniPill, cPill, cStagger, cTitle, pillFont, pillSize } from './cStyle'
 
 interface SubwayLine {
   line: string
@@ -295,7 +295,9 @@ export default function VenueSection({
       <div style={cStagger(hasAppeared, 0.15)}>
       <h2 style={{ ...cTitle(24, 0), marginTop: 12 }}>{venue.name}</h2>
       <p style={{ margin: '6px 0 0', fontSize: 14.5, lineHeight: 1.6, color: C_TXT_SUB, wordBreak: 'keep-all' }}>
-        {[venue.address, venue.hall].map(v => (v || '').trim()).filter(Boolean).join(' · ')}
+        {/* 주소 아래 줄에 홀 이름 — 큰 글씨에서 '5층 / 루체홀'처럼 끊기거나 '·'로 줄이 시작되지 않게 */}
+        {(venue.address || '').trim()}
+        {(venue.hall || '').trim() && <span style={{ display: 'block' }}>{venue.hall!.trim()}</span>}
       </p>
       {venue.address && (
         <button type="button" onClick={handleAddressCopy} style={{ ...cMiniPill(addressCopied), height: 30, padding: '0 12px', fontSize: 13, marginTop: 12 }}>
@@ -352,10 +354,11 @@ export default function VenueSection({
       </div>
 
       {/* 지도 앱 버튼 */}
+      {/* 같은 너비 — 큰 글씨에서는 버튼 글자만 덜 커지게 (pillFont) */}
       <div style={{ display: 'flex', gap: 8, marginTop: 12, ...cStagger(hasAppeared, 0.5) }}>
-        <button type="button" onClick={openNaverMap} style={cPill(false, 48)}>네이버지도</button>
-        <button type="button" onClick={openKakaoMap} style={cPill(false, 48)}>카카오맵</button>
-        <button type="button" onClick={openTmap} style={cPill(false, 48)}>티맵</button>
+        <button type="button" onClick={openNaverMap} style={{ ...cPill(false, 48), fontSize: pillFont(14), height: pillSize(48) }}>네이버지도</button>
+        <button type="button" onClick={openKakaoMap} style={{ ...cPill(false, 48), fontSize: pillFont(14), height: pillSize(48) }}>카카오맵</button>
+        <button type="button" onClick={openTmap} style={{ ...cPill(false, 48), fontSize: pillFont(14), height: pillSize(48) }}>티맵</button>
       </div>
 
       {hasDirections && (

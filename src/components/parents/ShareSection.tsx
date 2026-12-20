@@ -1,7 +1,7 @@
 'use client'
 
 import { useSectionHighlight } from './SectionHighlightContext'
-import { C_TXT_BODY, C_TXT, C_KSERIF, C_SERIF, C_TXT_SUB, cCaption, cDim, cPill, cStagger, DEFAULT_SHARE_CAPTION } from './cStyle'
+import { C_TXT_BODY, C_TXT, C_KSERIF, C_SERIF, C_TXT_SUB, cCaption, cDim, cPill, cStagger, DEFAULT_SHARE_CAPTION, pillFont, pillSize } from './cStyle'
 
 interface ShareSectionProps {
   onKakaoShare?: () => void
@@ -122,11 +122,12 @@ export default function ShareSection({
       {capOn && (
         <p style={{ ...cCaption, textAlign: 'center', marginBottom: 20, ...cStagger(hasAppeared, 0) }}>{captionText}</p>
       )}
-      {showButtons && <div style={{ display: 'flex', gap: 8, ...cStagger(hasAppeared, 0.2) }}>
-        <button type="button" onClick={handleKakaoShare} style={cPill(false)}>
+      {showButtons && <div style={{ display: 'flex', justifyContent: 'center', gap: 8, ...cStagger(hasAppeared, 0.2) }}>
+        {/* 같은 크기의 작은 버튼 두 개를 가운데에 (꽉 찬 너비는 너무 커 보임) — 큰 글씨에서는 버튼 글자 · 높이만 덜 커지게 */}
+        <button type="button" onClick={handleKakaoShare} style={{ ...cPill(false, 48), flex: 'none', width: pillSize(130), padding: 0, fontSize: pillFont(13.5), height: pillSize(42) }}>
           카카오톡 공유
         </button>
-        <button type="button" onClick={handleCopyLink} style={cPill(false)}>
+        <button type="button" onClick={handleCopyLink} style={{ ...cPill(false, 48), flex: 'none', width: pillSize(130), padding: 0, fontSize: pillFont(13.5), height: pillSize(42) }}>
           링크 복사
         </button>
       </div>}

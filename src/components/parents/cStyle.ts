@@ -104,6 +104,11 @@ export const cBody = (mt = 18): CSSProperties => ({
 })
 
 /** 알약 버튼 — dark: 먹색 채움 / 아니면 1px 안쪽 테두리 */
+/** 버튼 안 글자 — 글자 크기(zoom)를 키워도 40%만 커지게. 같은 너비 버튼에서 '네이버지도' · '카카오톡 공유'가 테두리에 닿지 않게 */
+export const pillFont = (px: number) => `calc(${px}px * (1 + (var(--parents-zoom, 1) - 1) * 0.4) / var(--parents-zoom, 1))`
+/** 버튼 높이도 같은 비율로 — 아주 크게에서 버튼이 지나치게 커 보이지 않게 */
+export const pillSize = pillFont
+
 export const cPill = (dark = true, h = 52): CSSProperties => ({
   height: h,
   flex: 1,

@@ -214,7 +214,7 @@ export const DEFAULT_TIMELINE_CAPTION = '우리 가족의 시간'
 export const DEFAULT_ALBUM_TITLE = '우리 가족의 작은 앨범'
 export const DEFAULT_ALBUM_CAPTION = '소중히 간직해 온'
 export const DEFAULT_RSVP_CAPTION = '소중한 날을 준비하며'
-export const DEFAULT_ACCOUNTS_NOTE = '참석이 어려우신 분들을 위해 계좌번호를 함께 적어 두었습니다.'
+export const DEFAULT_ACCOUNTS_NOTE = '참석이 어려우신 분들을 위해\n계좌번호를 함께 적어 두었습니다.'
 export const DEFAULT_SHARE_CAPTION = '소중한 분들께 알려 주세요'
 export const DEFAULT_RSVP_TITLE = '참석 여부를\n편하게 알려 주세요.'
 

@@ -142,7 +142,8 @@ export default function ParentsInvitationView({
   // localStorage에서 글자 크기 설정 불러오기 + 첫 방문 안내
   useEffect(() => {
     if (typeof window !== 'undefined' && !isPreview) {
-      const saved = localStorage.getItem(fontSizeKey)
+      // 샘플(청첩장 id 없음)은 기억하지 않음 — 볼 때마다 정해 둔 기본 크기로 열림
+      const saved = invitationId ? localStorage.getItem(fontSizeKey) : null
       const hasSeenGuide = localStorage.getItem('parents-font-size-guide-seen')
 
       if (saved && FONT_SIZE_ORDER.includes(saved as FontSizeLevel)) {
@@ -178,7 +179,7 @@ export default function ParentsInvitationView({
     const nextSize = FONT_SIZE_ORDER[nextIndex]
     setFontSize(nextSize)
 
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && invitationId) {  // 샘플은 기억하지 않음
       localStorage.setItem(fontSizeKey, nextSize)
     }
 

@@ -76,6 +76,14 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
   }, [popupOpen, isPreview])
   // 떠 있는 버튼으로 연 창에서 이미 답했으면 — 맨 끝에서 창이 다시 올라오지 않음
   const [answeredInPopup, setAnsweredInPopup] = useState(false)
+  // 답한 하객이 링크를 다시 열어도 — 이 휴대폰(브라우저)에 '답함'을 기억해 두고 버튼 · 창을 다시 띄우지 않음
+  const answeredKey = invitationId ? `parents-rsvp-answered:${invitationId}` : null
+  useEffect(() => {
+    if (isPreview || !answeredKey) return
+    let done = false
+    try { done = localStorage.getItem(answeredKey) === '1' } catch {}
+    if (done) { setIsSubmitted(true); setAnsweredInPopup(true) }
+  }, [isPreview, answeredKey])
   // 같은 청첩장의 다른 참석 여부 자리(오시는 길 다음 버튼 · 맨 끝 창)와 답한 상태를 맞춤
   useEffect(() => {
     const done = (e: Event) => {
@@ -245,6 +253,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
 
       setIsSubmitted(true)
       if (popupOpen) setAnsweredInPopup(true)
+      if (answeredKey) { try { localStorage.setItem(answeredKey, '1') } catch {} }
       window.dispatchEvent(new CustomEvent('parents-rsvp-answered', { detail: { popup: popupOpen } }))
       exitFullscreen()
     } catch (err) {

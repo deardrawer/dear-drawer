@@ -3,7 +3,8 @@
 import { useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
 import { ParentsInvitationView } from '@/components/parents'
-import { PARENTS_SAMPLE as sampleData } from '@/components/parents/sampleContent'
+// 샘플 페이지는 홍보용 청첩장 내용으로 (에디터 미리보기 빈칸 채우기는 PARENTS_SAMPLE 그대로)
+import { PARENTS_SHOWCASE as sampleData } from '@/components/parents/sampleShowcase'
 import type { ParentsInvitationContent, ColorThemeId, FontStyleId } from '@/components/parents'
 
 

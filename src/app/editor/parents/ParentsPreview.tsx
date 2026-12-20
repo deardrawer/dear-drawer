@@ -1,7 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { RsvpFloatingPill } from '@/components/parents/RsvpModal'
 import { ParentsInvitationView, EnvelopeScreen } from '@/components/parents'
+import { FONT_SIZE_CONFIG } from '@/components/parents/ParentsInvitationView'
 import { COLOR_THEMES, FONT_STYLES, resolveHeadingFont } from '@/components/parents/types'
 import { buildParentsCover } from '@/components/parents/coverInfo'
 import { fillParentsPreview } from '@/components/parents/sampleContent'
@@ -27,6 +29,23 @@ export default function ParentsPreview({
   const previewContentRef = useRef<HTMLDivElement>(null)
   // 미리보기 전용 샘플 채우기 — 비어 있는 칸만 샘플 내용으로 보여줌 (저장 · 입력칸에는 영향 없음)
   const data = useMemo(() => fillParentsPreview(rawData), [rawData])
+  // 미리보기 — 떠 있는 '참석 여부 알려 주기' 버튼 (옵션 켰을 때). 미리보기 상자 안에서 스크롤하므로 따로 그림
+  const [pillShow, setPillShow] = useState(false)
+  const pillOn = data.rsvpGuide === 'date' && data.rsvpEnabled !== false
+  useEffect(() => {
+    const el = previewContentRef.current
+    if (!el || !pillOn) return
+    const onScroll = () => {
+      const nearEnd = el.scrollTop + el.clientHeight > el.scrollHeight - el.clientHeight * 0.9
+      // 기준 섹션(달력 · 장소)이 미리보기 가운데로 들어와 또렷해질 때부터
+      const d = el.querySelector('#preview-wedding > section') || el.querySelector('#preview-wedding')
+      const past = d ? d.getBoundingClientRect().top - el.getBoundingClientRect().top < el.clientHeight * 0.4 : el.scrollTop > el.clientHeight * 1.2
+      setPillShow(past && !nearEnd)
+    }
+    onScroll()
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => el.removeEventListener('scroll', onScroll)
+  }, [pillOn, activeTab])
   const prevActiveSectionRef = useRef<string | null>(null)
 
   // 테마 가져오기 (커스텀 색상 오버라이드)
@@ -80,8 +99,10 @@ export default function ParentsPreview({
   }, [activeSection, activeTab, onTabChange])
 
   // 게스트 정보 처리 - 선택된 게스트가 있으면 그 정보 사용
-  const recipientName = selectedGuest?.name || data.envelope.defaultGreeting?.replace(/님께$|께$|님$|에게$/, '') || '소중한 분'
-  const recipientTitle = selectedGuest?.honorific || data.envelope.defaultGreeting?.match(/님께$|께$|님$|에게$/)?.[0] || '께'
+  // 기본 인사 — 비워 두면(게스트 정보도 없으면) 받는 분 줄을 표시하지 않음 (2026-12-20)
+  const defaultGreetingText = (data.envelope.defaultGreeting ?? '소중한 분께').trim()
+  const recipientName = selectedGuest?.name || defaultGreetingText.replace(/님께$|께$|님$|에게$/, '') || (selectedGuest ? '소중한 분' : '')
+  const recipientTitle = selectedGuest?.honorific || defaultGreetingText.match(/님께$|께$|님$|에게$/)?.[0] || (selectedGuest || defaultGreetingText ? '께' : '')
 
   // 부모님 서명 생성 (이름만, 호칭 없음, 비어있으면 빈 문자열 → 봉투에서 자동 숨김)
   const senderNames = [data.sender.fatherName, data.sender.motherName]
@@ -115,9 +136,10 @@ export default function ParentsPreview({
   ) : (senderNames.length > 0 ? `${senderNames.join(' · ')} 올림` : '')
 
   // 봉투 메시지 - 선택된 게스트의 맞춤 메시지가 있으면 사용
+  // 편지 숨기기여도 맞춤 메시지가 있는 게스트를 고르면 편지가 보임 (실제 하객 화면과 같게)
   const envelopeMessage = selectedGuest?.custom_message
     ? selectedGuest.custom_message.split('\n')
-    : data.envelope.message
+    : data.envelope.letterHidden ? [] : data.envelope.message
 
   // C안 첫 화면 문구 (본문 ParentsInvitationView와 같은 규칙)
   const cover = buildParentsCover(data)
@@ -176,6 +198,9 @@ export default function ParentsPreview({
             dateVenueLine={cover.dateVenueLine}
             headingFontFamily={resolveHeadingFont(data.headingFont)}
             pointColor={data.customPrimaryColor || undefined}
+            // 디자인 > 글자 크기(처음 열릴 때)와 본문 색을 편지에도
+            letterZoom={FONT_SIZE_CONFIG[data.defaultFontSize && data.defaultFontSize in FONT_SIZE_CONFIG ? data.defaultFontSize : 'normal'].zoom}
+            bodyColor={data.bodyColor}
           />
         </div>
       ) : (
@@ -187,6 +212,17 @@ export default function ParentsPreview({
               isPreview={true}
             />
           </div>
+          {/* 떠 있는 버튼으로 여는 참석 여부 창이 그려지는 자리 (미리보기 상자 안) */}
+          <div id="parents-preview-overlay" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 95 }} />
+          {pillOn && (
+            <div style={{ position: 'absolute', left: 0, right: 0, bottom: 18, display: 'flex', justifyContent: 'center', zIndex: 90, pointerEvents: 'none' }}>
+              <RsvpFloatingPill
+                show={pillShow}
+                point={data.customPrimaryColor || '#1F1D1A'}
+                onClick={() => window.dispatchEvent(new Event('parents-rsvp-open'))}
+              />
+            </div>
+          )}
         </>
       )}
     </div>

@@ -161,7 +161,8 @@ export interface ParentsInvitationData {
   // 봉투 설정
   envelope: {
     message: string[] // 봉투 안 메시지
-    defaultGreeting: string // 기본 인사말 (게스트 개인화 없을 때)
+    letterHidden?: boolean  // 편지 화면 숨김 — 봉투를 누르면 바로 본문
+    defaultGreeting: string // 기본 인사말 (게스트 개인화 없을 때) — 비우면 표시 안 함
     backgroundImage?: string // 봉투 배경 이미지 URL
     backgroundImageSettings?: { // 배경 이미지 크롭 설정
       scale: number
@@ -312,6 +313,10 @@ export interface ParentsInvitationData {
   rsvpMessagePlaceholder?: string
   rsvpCaption?: string  // 참석 여부 창 작은 문구 — undefined 면 기본, '' 면 숨김
   rsvpTitle?: string  // 참석 여부 창 제목 — 같은 규칙 (줄바꿈 가능)
+  accountsNote?: string  // '마음 전하실 곳' 아래 안내 문구 — undefined 면 기본, '' 면 숨김
+  shareEnabled?: boolean  // 맨 아래 공유(카카오톡 공유 · 링크 복사) 표시 — 기본 켬
+  shareCaption?: string  // 공유 버튼 위 작은 문구 — undefined 면 기본, '' 면 숨김
+  rsvpGuide?: 'bottom' | 'date' | 'venue'  // 참석 여부 안내 방식 — 하단 팝업형(기본) · 예식 일정부터 · 예식 장소부터 화면 아래 버튼
   rsvpNotice?: string
 
   // 디자인
@@ -320,6 +325,7 @@ export interface ParentsInvitationData {
   headingFont?: string  // 메인(제목) 서체 id (비우면 조선일보명조)
   captionColor?: string // 부제 색 (비우면 포인트 색 또는 보조 회색)
   titleColor?: string   // 제목 색 (비우면 먹색)
+  bodyColor?: string    // 본문 글자 색 (비우면 기본)
   sectionBaseColor?: string  // C안 기본 배경 (비우면 흰색)
   sectionTintColor?: string  // C안 틴티드 배경 (비우면 자동)
   tintedSections?: string[]  // 틴티드 배경 섹션 키 (기본 없음)

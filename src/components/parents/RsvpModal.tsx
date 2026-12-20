@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { C_BG, C_INK, C_KSERIF, C_SANS, C_SUB, cCaption, cPill, cTitle, onPointColor, C_WHITE_ISLAND, DEFAULT_RSVP_CAPTION, DEFAULT_RSVP_TITLE } from './cStyle'
+import { useSectionHighlight } from './SectionHighlightContext'
+import { C_BG, C_INK, C_KSERIF, C_SANS, C_SUB, cCaption, cDim, cPill, cStagger, cTitle, onPointColor, C_WHITE_ISLAND, DEFAULT_RSVP_CAPTION, DEFAULT_RSVP_TITLE } from './cStyle'
 import { useTheme } from './ThemeContext'
 
 const C_BORDER = 'rgba(31,29,26,0.16)'
@@ -22,6 +23,9 @@ interface RsvpModalProps {
   rsvpNotice?: string
   rsvpPhoneOption?: boolean
   rsvpSideDetail?: boolean
+  // 참석 여부 안내 방식 — bottom: 하단 팝업형(기본) · date: 예식 일정부터 화면 아래 버튼 고정 · venue: 예식 장소 다음 버튼
+  guide?: 'bottom' | 'date' | 'venue'
+  inline?: boolean  // venue 방식의 '오시는 길 다음' 자리 — 문구 + 버튼만 (누르면 그 자리에서 창)
   rsvpSideDetailOptions?: { groomSelf?: boolean; groomFather?: boolean; groomMother?: boolean; brideSelf?: boolean; brideFather?: boolean; brideMother?: boolean }
   rsvpMessagePlaceholder?: string
   senderSide?: 'groom' | 'bride'
@@ -29,7 +33,10 @@ interface RsvpModalProps {
   rsvpTitle?: string  // 창 제목 — 같은 규칙
 }
 
-export default function RsvpModal({ onSubmit, isPreview = false, invitationId, rsvpMealOption = false, rsvpShuttleOption = false, rsvpAfterPartyOption = false, rsvpNotice, rsvpPhoneOption = false, rsvpSideDetail = false, rsvpSideDetailOptions, rsvpMessagePlaceholder, senderSide, rsvpCaption, rsvpTitle }: RsvpModalProps) {
+export default function RsvpModal({ onSubmit, isPreview = false, invitationId, rsvpMealOption = false, rsvpShuttleOption = false, rsvpAfterPartyOption = false, rsvpNotice, rsvpPhoneOption = false, rsvpSideDetail = false, rsvpSideDetailOptions, rsvpMessagePlaceholder, senderSide, rsvpCaption, rsvpTitle, guide = 'bottom', inline = false }: RsvpModalProps) {
+  const floatingButton = guide === 'date' && !inline
+  // 오시는 길 다음 자리(inline)도 다른 섹션처럼 — 화면 가운데 오면 또렷해지고, 처음 보일 때 차례로 떠오름
+  const inlineHL = useSectionHighlight('rsvp')
   const captionText = rsvpCaption === undefined ? DEFAULT_RSVP_CAPTION : rsvpCaption.trim()
   const titleText = rsvpTitle === undefined ? DEFAULT_RSVP_TITLE : rsvpTitle.trim()
   const ref = useRef<HTMLDivElement>(null)
@@ -49,26 +56,107 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
     guestCount: 1,
     message: '',
   })
-  const [hoveredButton, setHoveredButton] = useState<'minus' | 'plus' | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   const formRef = useRef<HTMLDivElement>(null)
   const [isVisible, setIsVisible] = useState(false)
+  // 떠 있는 버튼을 누르면 — 그 자리에서 아래에서 올라오는 창 (X 로 닫기). 스크롤 위치는 그대로
+  const [popupOpen, setPopupOpen] = useState(false)
+  const closePopup = () => {
+    setPopupOpen(false)
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  }
+  useEffect(() => {
+    if (!popupOpen || isPreview) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prev }
+  }, [popupOpen, isPreview])
+  // 떠 있는 버튼으로 연 창에서 이미 답했으면 — 맨 끝에서 창이 다시 올라오지 않음
+  const [answeredInPopup, setAnsweredInPopup] = useState(false)
+  // 같은 청첩장의 다른 참석 여부 자리(오시는 길 다음 버튼 · 맨 끝 창)와 답한 상태를 맞춤
+  useEffect(() => {
+    const done = (e: Event) => {
+      setIsSubmitted(true)
+      if ((e as CustomEvent<{ popup: boolean }>).detail?.popup) setAnsweredInPopup(true)
+    }
+    window.addEventListener('parents-rsvp-answered', done)
+    return () => window.removeEventListener('parents-rsvp-answered', done)
+  }, [])
+  // 에디터 미리보기의 떠 있는 버튼은 미리보기 상자에서 따로 그려서 이벤트로 엶
+  useEffect(() => {
+    if (!isPreview) return
+    const open = () => setPopupOpen(true)
+    window.addEventListener('parents-rsvp-open', open)
+    return () => window.removeEventListener('parents-rsvp-open', open)
+  }, [isPreview])
 
-  // 청첩장 맨 끝에 닿으면 참석 여부 시트가 아래에서 올라옴 (기존 동작 그대로)
+  // 청첩장 맨 끝에 닿으면 참석 여부 시트가 아래에서 올라옴
+  // 맨 끝 빈 공간을 시트 높이만큼 두고, 그 공간이 반 이상 보일 때 다 올라옴 → 다 올라와도 위 내용(마음 전하실 곳 · 맺음말)을 가리지 않음 (2026-12-20)
+  const [sheetH, setSheetH] = useState(0)
+  useEffect(() => {
+    const el = formRef.current
+    if (!el || isPreview) return
+    const measure = () => setSheetH(Math.min(el.offsetHeight, window.innerHeight))
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    window.addEventListener('resize', measure)
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
+  }, [isPreview])
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
-        setIsVisible(entry.isIntersecting)
+        setIsVisible(isPreview ? entry.isIntersecting : entry.intersectionRatio >= 0.5)
       },
-      { threshold: 0.1 }
+      { threshold: isPreview ? 0.1 : [0, 0.5, 1] }
     )
 
     if (ref.current) observer.observe(ref.current)
     return () => observer.disconnect()
   }, [])
+
+  // 아래 떠 있는 '참석 여부 알려 주기' 버튼 — 맨 끝까지 안 내려도 알 수 있게 (하객 화면만)
+  // 예식 일정(달력) 또는 예식 장소가 또렷해질 때 나타나고, 맨 끝에서 원래 창이 올라오거나 이미 답했으면 사라짐
+  const [pastIntro, setPastIntro] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    if (isPreview || !floatingButton) return
+    setMounted(true)
+    const onScroll = () => {
+      // 기준 섹션(달력 · 장소)이 화면 가운데로 들어와 또렷해질 때부터
+      const d = document.querySelector('#preview-wedding > section') || document.getElementById('preview-wedding')
+      setPastIntro(d ? d.getBoundingClientRect().top < window.innerHeight * 0.4 : window.scrollY > window.innerHeight * 1.2)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [isPreview, floatingButton])
+
+  // 살짝 보이기 — '마음 전하실 곳'(없으면 공유)이 화면에 들어오면 창 윗부분(손잡이 + 제목)만 올라옴
+  // 누르거나 위로 쓸어 올리면 활짝 열림, 맨 끝에서는 기존처럼 다 올라옴 (사용자 2안 · 2026-12-20)
+  const [peek, setPeek] = useState(false)
+  const [peekH, setPeekH] = useState(120)
+  const headRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // 떠 있는 버튼 방식에선 살짝 보이기 없음 (버튼이 그 역할) — 맨 끝에서만 올라옴
+    if (isPreview || guide !== 'bottom') return
+    const onScroll = () => {
+      const t = document.getElementById('preview-accounts') || document.getElementById('preview-share')
+      setPeek(!!t && t.getBoundingClientRect().top < window.innerHeight * 0.8)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll) }
+  }, [isPreview, guide])
+  useEffect(() => {
+    const h = headRef.current
+    if (h) setPeekH(Math.round(h.offsetTop + h.offsetHeight + 20))
+  }, [captionText, titleText])
+  const peekTouchY = useRef<number | null>(null)
 
   // 풀스크린 모드 진입/해제
   const enterFullscreen = () => {
@@ -156,6 +244,8 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
       }
 
       setIsSubmitted(true)
+      if (popupOpen) setAnsweredInPopup(true)
+      window.dispatchEvent(new CustomEvent('parents-rsvp-answered', { detail: { popup: popupOpen } }))
       exitFullscreen()
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : '제출에 실패했습니다.')
@@ -212,7 +302,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
         </div>
       )}
       <div>
-        <label className="block text-[13px] mb-2" style={{ color: C_SUB }}>
+        <label className="block text-[13px] mb-2 font-medium" style={{ color: C_INK }}>
           성함 <span className="text-red-500">*</span>
         </label>
         <input
@@ -224,7 +314,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
           style={{ borderColor: C_BORDER, color: C_INK }}
           onFocus={(e) => {
             e.currentTarget.style.borderColor = P
-            if (!isFullscreen) enterFullscreen()
+            if (!isFullscreen && !popupOpen) enterFullscreen()
             const el = e.currentTarget
             setTimeout(() => {
               el.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -236,7 +326,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
 
       {rsvpPhoneOption && (
       <div>
-        <label className="block text-[13px] mb-2" style={{ color: C_SUB }}>
+        <label className="block text-[13px] mb-2 font-medium" style={{ color: C_INK }}>
           연락처 뒷자리
         </label>
         <input
@@ -250,7 +340,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
           style={{ borderColor: C_BORDER, color: C_INK }}
           onFocus={(e) => {
             e.currentTarget.style.borderColor = P
-            if (!isFullscreen) enterFullscreen()
+            if (!isFullscreen && !popupOpen) enterFullscreen()
             const el = e.currentTarget
             setTimeout(() => {
               el.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -263,7 +353,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
 
       {!senderSide && (
       <div>
-        <label className="block text-[13px] mb-2" style={{ color: C_SUB }}>
+        <label className="block text-[13px] mb-2 font-medium" style={{ color: C_INK }}>
           소속
         </label>
         <div className="grid grid-cols-2 gap-2">
@@ -297,7 +387,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
 
       {rsvpSideDetail && formData.side && (
       <div>
-        <label className="block text-[13px] mb-2" style={{ color: C_SUB }}>
+        <label className="block text-[13px] mb-2 font-medium" style={{ color: C_INK }}>
           초대 경로
         </label>
         <div className="flex gap-2 flex-wrap" style={{ wordBreak: 'keep-all' as const }}>
@@ -348,7 +438,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
       )}
 
       <div>
-        <label className="block text-[13px] mb-2" style={{ color: C_SUB }}>
+        <label className="block text-[13px] mb-2 font-medium" style={{ color: C_INK }}>
           참석 여부
         </label>
         <div className="flex gap-2">
@@ -376,32 +466,35 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
 
       {formData.attendance === 'yes' && (
         <div>
-          <label className="block text-[13px] mb-2" style={{ color: C_SUB }}>
-            참석 인원
+          <label className="block text-[13px] mb-2 font-medium" style={{ color: C_INK }}>
+            참석 인원 (본인 포함)
           </label>
-          <div className="flex items-center gap-4">
+          {/* 인원 — 성함 칸과 같은 상자 안에 − 숫자 + (선 아이콘) */}
+          <div
+            className="w-full flex items-center justify-between rounded-lg border"
+            style={{ height: 48, borderColor: C_BORDER, backgroundColor: '#FFFFFF' }}
+          >
             <button
               type="button"
+              aria-label="인원 줄이기"
+              disabled={formData.guestCount <= 1}
               onClick={() => setFormData(prev => ({ ...prev, guestCount: Math.max(1, prev.guestCount - 1) }))}
-              onMouseEnter={() => setHoveredButton('minus')}
-              onMouseLeave={() => setHoveredButton(null)}
-              className="w-10 h-10 rounded-full border flex items-center justify-center transition-all"
-              style={{ borderColor: hoveredButton === 'minus' ? P : C_BORDER, color: C_INK }}
+              className="flex items-center justify-center"
+              style={{ width: 52, height: 48, color: C_INK, opacity: formData.guestCount <= 1 ? 0.28 : 1, transition: 'opacity 0.2s ease' }}
             >
-              -
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
             </button>
-            <span className="text-lg" style={{ color: C_INK, fontFamily: C_KSERIF }}>
+            <span style={{ textAlign: 'center', color: C_INK, fontFamily: C_SANS, fontSize: 15, fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
               {formData.guestCount}명
             </span>
             <button
               type="button"
+              aria-label="인원 늘리기"
               onClick={() => setFormData(prev => ({ ...prev, guestCount: prev.guestCount + 1 }))}
-              onMouseEnter={() => setHoveredButton('plus')}
-              onMouseLeave={() => setHoveredButton(null)}
-              className="w-10 h-10 rounded-full border flex items-center justify-center transition-all"
-              style={{ borderColor: hoveredButton === 'plus' ? P : C_BORDER, color: C_INK }}
+              className="flex items-center justify-center"
+              style={{ width: 52, height: 48, color: C_INK }}
             >
-              +
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
             </button>
           </div>
         </div>
@@ -409,7 +502,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
 
       {rsvpMealOption && formData.attendance === 'yes' && (
         <div>
-          <label className="block text-[13px] mb-2" style={{ color: C_SUB }}>
+          <label className="block text-[13px] mb-2 font-medium" style={{ color: C_INK }}>
             식사 여부
           </label>
           <div className="flex gap-2">
@@ -437,7 +530,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
 
       {rsvpShuttleOption && formData.attendance === 'yes' && (
         <div>
-          <label className="block text-[13px] mb-2" style={{ color: C_SUB }}>
+          <label className="block text-[13px] mb-2 font-medium" style={{ color: C_INK }}>
             대절버스 이용 여부
           </label>
           <div className="flex gap-2">
@@ -465,7 +558,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
 
       {rsvpAfterPartyOption && formData.attendance === 'yes' && (
         <div>
-          <label className="block text-[13px] mb-2" style={{ color: C_SUB }}>
+          <label className="block text-[13px] mb-2 font-medium" style={{ color: C_INK }}>
             애프터파티 참석 여부
           </label>
           <div className="flex gap-2">
@@ -492,7 +585,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
       )}
 
       <div>
-        <label className="block text-[13px] mb-2" style={{ color: C_SUB }}>
+        <label className="block text-[13px] mb-2 font-medium" style={{ color: C_INK }}>
           축하 메시지 (선택)
         </label>
         <textarea
@@ -504,7 +597,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
           style={{ borderColor: C_BORDER, color: C_INK }}
           onFocus={(e) => {
             e.currentTarget.style.borderColor = P
-            if (!isFullscreen) enterFullscreen()
+            if (!isFullscreen && !popupOpen) enterFullscreen()
             // 키보드가 textarea 를 가리지 않도록 스크롤
             const el = e.currentTarget
             setTimeout(() => {
@@ -593,13 +686,87 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
       {/* 풀스크린 모달 (Portal로 body에 렌더링) */}
       {fullscreenModal}
 
+      {/* 아래 떠 있는 버튼 — 반투명 흰 알약 (뒤 내용이 살짝 비침) */}
+      {/* 본문(main)에 움직임 효과가 걸려 있어 fixed 가 본문 기준이 되므로 body 로 꺼냄 */}
+      {!isPreview && floatingButton && mounted && (() => {
+        const show = pastIntro && !isVisible && !peek && !isFullscreen && !isSubmitted
+        return createPortal(
+          <div style={{ position: 'fixed', left: 0, right: 0, bottom: 'calc(18px + env(safe-area-inset-bottom))', display: 'flex', justifyContent: 'center', zIndex: 90, pointerEvents: 'none' }}>
+            <RsvpFloatingPill show={show && !popupOpen} onClick={() => setPopupOpen(true)} point={P} />
+          </div>,
+          document.body,
+        )
+      })()}
+
+      {/* 떠 있는 버튼으로 연 창 — 어두운 배경 + 아래에서 올라오는 시트, 오른쪽 위 X */}
+      {popupOpen && (() => {
+        const target = isPreview ? document.getElementById('parents-preview-overlay') : document.body
+        if (!target) return null
+        return createPortal(
+          <div style={{ position: isPreview ? 'absolute' : 'fixed', inset: 0, zIndex: 10001, pointerEvents: 'auto', ['--parents-point' as string]: P, ['--parents-on-point' as string]: onPointColor(P) }}>
+            <style>{`@keyframes rsvpPopFade { from { opacity: 0 } to { opacity: 1 } } @keyframes rsvpPopUp { from { transform: translateY(100%) } to { transform: none } }`}</style>
+            <div onClick={closePopup} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(20,18,16,0.38)', animation: 'rsvpPopFade .25s ease both' }} />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="참석 여부"
+              style={{
+                ...C_WHITE_ISLAND,
+                position: 'absolute', left: 0, right: 0, bottom: 0, maxWidth: 390, margin: '0 auto',
+                maxHeight: isPreview ? '88%' : '88dvh', overflowY: 'auto', overscrollBehavior: 'contain',
+                backgroundColor: C_BG, borderRadius: '24px 24px 0 0',
+                padding: '14px 28px calc(32px + env(safe-area-inset-bottom))', fontFamily: C_SANS,
+                boxShadow: '0 -10px 30px rgba(31,29,26,0.10)',
+                animation: 'rsvpPopUp .42s cubic-bezier(0.22, 1, 0.36, 1) both',
+              }}
+            >
+              <div style={{ width: 40, height: 4, borderRadius: 999, backgroundColor: 'rgba(31,29,26,0.14)', margin: '0 auto 26px' }} />
+              <button
+                type="button"
+                aria-label="닫기"
+                onClick={closePopup}
+                style={{ position: 'absolute', top: 12, right: 14, width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', color: C_INK, cursor: 'pointer' }}
+              >
+                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+              </button>
+              {(captionText || titleText) && (
+                <div style={{ textAlign: 'center', marginBottom: 26 }}>
+                  {captionText && <p style={cCaption}>{captionText}</p>}
+                  {titleText && <h3 style={{ ...cTitle(21, 10), whiteSpace: 'pre-line' }}>{titleText}</h3>}
+                </div>
+              )}
+              {formContent}
+            </div>
+          </div>,
+          target,
+        )
+      })()}
+
+      {/* 예식 장소 다음 버튼 (venue 방식) — 문구 + 버튼, 누르면 그 자리에서 창이 올라옴 */}
+      {inline ? (
+        <section
+          ref={inlineHL.ref as React.RefObject<HTMLElement>}
+          style={{ textAlign: 'center', padding: '72px 28px 80px', fontFamily: C_SANS, ...cDim(inlineHL.isActive) }}
+        >
+          {captionText && <p style={{ ...cCaption, ...cStagger(inlineHL.hasAppeared, 0) }}>{captionText}</p>}
+          {titleText && <h3 style={{ ...cTitle(21, 10), whiteSpace: 'pre-line', ...cStagger(inlineHL.hasAppeared, 0.15) }}>{titleText}</h3>}
+          <div style={{ display: 'flex', marginTop: 28, ...cStagger(inlineHL.hasAppeared, 0.3) }}>
+            <button type="button" onClick={() => setPopupOpen(true)} style={cPill(true)}>
+              {isSubmitted ? '보낸 답 확인하기' : '참석 여부 알려 주기'}
+            </button>
+          </div>
+        </section>
+      ) : (<>
       {/* 기본 바텀시트 — 맨 끝에서 올라옴 */}
-      <div ref={ref} className="min-h-[50vh]" style={{ backgroundColor: 'transparent' }}>
+      <div ref={ref} className="min-h-[50vh]" style={{ backgroundColor: 'transparent', minHeight: !isPreview && sheetH ? sheetH : undefined }}>
         <div
           ref={formRef}
           className={`${isPreview ? 'absolute' : 'fixed'} left-0 right-0 bottom-0 transition-all duration-500 ease-out`}
           style={{
-            transform: isVisible && !isFullscreen ? 'translateY(0)' : 'translateY(100%)',
+            transform: isFullscreen ? 'translateY(100%)'
+              : isVisible && !answeredInPopup ? 'translateY(0)'
+              : peek && !isSubmitted ? `translateY(calc(100% - ${peekH}px - env(safe-area-inset-bottom)))`
+              : 'translateY(100%)',
             maxWidth: '390px',
             margin: '0 auto',
             zIndex: 100,
@@ -608,6 +775,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
           <div
             style={{
               ...C_WHITE_ISLAND,
+              position: 'relative',
               backgroundColor: C_BG,
               borderRadius: '24px 24px 0 0',
               padding: '14px 28px 40px',
@@ -616,8 +784,22 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
             }}
           >
             <div style={{ width: 40, height: 4, borderRadius: 999, backgroundColor: 'rgba(31,29,26,0.14)', margin: '0 auto 26px' }} />
+            {/* 살짝 보이는 동안: 보이는 윗부분 전체가 '활짝 열기' 버튼 (누르기 · 위로 쓸어 올리기) */}
+            {peek && !isVisible && !isFullscreen && !isSubmitted && (
+              <button
+                type="button"
+                aria-label="참석 여부 알려 주기"
+                onClick={enterFullscreen}
+                onTouchStart={(e) => { peekTouchY.current = e.touches[0].clientY }}
+                onTouchMove={(e) => {
+                  if (peekTouchY.current != null && peekTouchY.current - e.touches[0].clientY > 24) { peekTouchY.current = null; enterFullscreen() }
+                }}
+                onTouchEnd={() => { peekTouchY.current = null }}
+                style={{ position: 'absolute', left: 0, right: 0, top: 0, height: peekH, background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', zIndex: 2 }}
+              />
+            )}
             {(captionText || titleText) && (
-              <div style={{ textAlign: 'center', marginBottom: 26 }}>
+              <div ref={headRef} style={{ textAlign: 'center', marginBottom: 26 }}>
                 {captionText && <p style={cCaption}>{captionText}</p>}
                 {titleText && <h3 style={{ ...cTitle(21, 10), whiteSpace: 'pre-line' }}>{titleText}</h3>}
               </div>
@@ -626,6 +808,31 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
           </div>
         </div>
       </div>
+      </>)}
     </>
+  )
+}
+
+/** 아래 떠 있는 '참석 여부 알려 주기' 알약 — 하객 화면 · 에디터 미리보기 같이 씀 */
+export function RsvpFloatingPill({ show, onClick, point }: { show: boolean; onClick: () => void; point: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      tabIndex={show ? 0 : -1}
+      aria-hidden={!show}
+      style={{
+        pointerEvents: show ? 'auto' : 'none',
+        display: 'inline-flex', alignItems: 'center', gap: 8, height: 46, padding: '0 20px 0 16px', borderRadius: 999,
+        background: 'rgba(255,255,255,0.84)', backdropFilter: 'blur(16px) saturate(160%)', WebkitBackdropFilter: 'blur(16px) saturate(160%)',
+        border: '1px solid rgba(31,29,26,0.08)', boxShadow: '0 1px 2px rgba(31,29,26,0.06), 0 8px 24px rgba(31,29,26,0.12)',
+        fontFamily: C_SANS, fontSize: 14.5, fontWeight: 600, letterSpacing: '-0.01em', color: C_INK,
+        opacity: show ? 1 : 0, transform: show ? 'translateY(0)' : 'translateY(14px)',
+        transition: 'opacity 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
+      }}
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke={point} strokeWidth="1.8" /><path d="M8 12.2l2.7 2.7L16.2 9.4" fill="none" stroke={point} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      참석 여부 알려 주기
+    </button>
   )
 }

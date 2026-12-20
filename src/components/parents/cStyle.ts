@@ -44,7 +44,7 @@ export function sectionTone(bg: string): CSSProperties {
         backgroundColor: bg,
         ['--parents-ink' as string]: '#1F1D1A',
         ['--parents-sub' as string]: '#8A8378',
-        ['--parents-body' as string]: '#5B554D',
+        ['--parents-body' as string]: 'var(--parents-body-light, #5B554D)',
         ['--parents-line' as string]: 'rgba(31,29,26,0.1)',
         ['--parents-outline' as string]: 'rgba(31,29,26,0.18)',
         ['--parents-title' as string]: 'var(--parents-title-light, #1F1D1A)',
@@ -208,8 +208,10 @@ export const DEFAULT_TIMELINE_CAPTION = '우리 가족의 시간'
 // 앨범(폴라로이드) 모양의 기본 문구
 export const DEFAULT_ALBUM_TITLE = '우리 가족의 작은 앨범'
 export const DEFAULT_ALBUM_CAPTION = '소중히 간직해 온'
-export const DEFAULT_RSVP_CAPTION = '참석 여부'
-export const DEFAULT_RSVP_TITLE = '함께해 주실 수 있는지\n알려 주세요'
+export const DEFAULT_RSVP_CAPTION = '소중한 날을 준비하며'
+export const DEFAULT_ACCOUNTS_NOTE = '참석이 어려우신 분들을 위해 계좌번호를 함께 적어 두었습니다.'
+export const DEFAULT_SHARE_CAPTION = '소중한 분들께 알려 주세요'
+export const DEFAULT_RSVP_TITLE = '참석 여부를\n편하게 알려 주세요.'
 
 // ── 기존 PARENTS 섹션 애니메이션 (원본과 같은 값) ──
 /** 처음 화면에 들어올 때 아래에서 떠오르며 선명해지는 순차 등장 */

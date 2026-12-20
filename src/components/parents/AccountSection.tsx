@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useSectionHighlight } from './SectionHighlightContext'
-import { C_FIELD, C_TXT, C_HAIR, C_SANS, C_TXT_SUB, cBody, cCaption, cDim, cMiniPill, cPill, cStagger, C_WHITE_ISLAND } from './cStyle'
+import { C_FIELD, C_TXT, C_HAIR, C_SANS, C_TXT_SUB, cBody, cCaption, cDim, cMiniPill, cPill, cStagger, C_WHITE_ISLAND, DEFAULT_ACCOUNTS_NOTE } from './cStyle'
 
 interface Account {
   label?: string
@@ -13,6 +13,7 @@ interface Account {
 
 interface AccountSectionProps {
   accounts?: Account[]
+  note?: string  // 위 안내 문구 — undefined 면 기본, '' 면 숨김
 }
 
 export default function AccountSection({
@@ -21,7 +22,9 @@ export default function AccountSection({
     { label: '어머니', name: '김○○', bank: '신한은행', account: '110-456-789012' },
     { label: '신부', name: '윤서연', bank: '토스뱅크', account: '1000-1234-5678' },
   ],
+  note,
 }: AccountSectionProps) {
+  const noteText = note === undefined ? DEFAULT_ACCOUNTS_NOTE : note.trim()
   const { ref, isActive, hasAppeared } = useSectionHighlight('account')
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null)
   const [showAccountModal, setShowAccountModal] = useState<{ name: string; bank: string; account: string } | null>(null)
@@ -80,7 +83,7 @@ export default function AccountSection({
       style={{ backgroundColor: 'transparent', padding: '72px 28px 80px', ...cDim(isActive) }}
     >
       <p style={{ ...cCaption, ...cStagger(hasAppeared, 0) }}>마음 전하실 곳</p>
-      <p style={{ ...cBody(12), fontFamily: C_SANS, ...cStagger(hasAppeared, 0.15) }}>참석이 어려우신 분들을 위해 계좌번호를 함께 적어 두었습니다.</p>
+      {noteText && <p style={{ ...cBody(12), fontFamily: C_SANS, whiteSpace: 'pre-line', ...cStagger(hasAppeared, 0.15) }}>{noteText}</p>}
 
       <div style={{ marginTop: 22 }}>
         {accounts.map((item, index) => (

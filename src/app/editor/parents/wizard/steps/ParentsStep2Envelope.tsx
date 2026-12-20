@@ -286,15 +286,26 @@ export default function ParentsStep2Envelope({
         </h3>
 
         <div className="space-y-1.5">
-          <Label className="text-xs">편지 메시지 (줄바꿈으로 구분)</Label>
-          <Textarea
+          <div className="flex items-center justify-between">
+            <Label className="text-xs">편지 메시지 (줄바꿈으로 구분)</Label>
+            <div className="flex items-center gap-2">
+              <span className="text-xs" style={{ color: 'var(--ed-text-muted)' }}>편지 숨기기</span>
+              <Switch
+                checked={!!data.envelope.letterHidden}
+                onCheckedChange={(checked) => updateNestedData('envelope.letterHidden', checked)}
+              />
+            </div>
+          </div>
+          {!data.envelope.letterHidden && <Textarea
             value={data.envelope.message.join('\n')}
             onChange={(e) => updateNestedData('envelope.message', e.target.value.split('\n'))}
             placeholder="항상 저희 가족&#10;챙겨주셔서 감사합니다&#10;&#10;좋은 사람 만나&#10;결혼하게 되었습니다"
             rows={8}
             className="font-light leading-relaxed"
-          />
+          />}
         </div>
+        {/* 편지를 숨기면 편지 배경도 같이 숨김 */}
+        {!data.envelope.letterHidden && (
         <div className="space-y-1.5">
           <Label className="text-xs">편지 화면 배경</Label>
           <div className="grid grid-cols-4 gap-2">
@@ -342,6 +353,7 @@ export default function ParentsStep2Envelope({
             />
           </div>
         </div>
+        )}
         <div className="space-y-1.5">
           <Label className="text-xs">기본 인사 (게스트 정보 없을 때)</Label>
           <Input

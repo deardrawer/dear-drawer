@@ -1,7 +1,7 @@
 'use client'
 
 import { useSectionHighlight } from './SectionHighlightContext'
-import { C_TXT_BODY, C_TXT, C_KSERIF, C_SERIF, C_TXT_SUB, cCaption, cDim, cPill, cStagger } from './cStyle'
+import { C_TXT_BODY, C_TXT, C_KSERIF, C_SERIF, C_TXT_SUB, cCaption, cDim, cPill, cStagger, DEFAULT_SHARE_CAPTION } from './cStyle'
 
 interface ShareSectionProps {
   onKakaoShare?: () => void
@@ -13,6 +13,8 @@ interface ShareSectionProps {
   kakaoThumbnailRatio?: '3:4' | '1:1' | '3:2'
   signature?: React.ReactNode   // C안 맺음말 아래 보내는 분 (선택)
   showCaption?: boolean         // 참석 여부 섹션이 없을 때 작은 안내 문구 표시
+  caption?: string              // 작은 안내 문구 — undefined 면 기본, '' 면 숨김
+  showButtons?: boolean         // 공유 버튼(+ 안내 문구) — 꺼도 with love · 서명 · dear drawer 는 남김
 }
 
 export default function ShareSection({
@@ -24,7 +26,11 @@ export default function ShareSection({
   kakaoThumbnailRatio,
   signature,
   showCaption = false,
+  caption,
+  showButtons = true,
 }: ShareSectionProps) {
+  const captionText = caption === undefined ? DEFAULT_SHARE_CAPTION : caption.trim()
+  const capOn = showButtons && showCaption && !!captionText
   const { ref, isActive, hasAppeared } = useSectionHighlight('share')
 
   const handleCopyLink = () => {
@@ -114,19 +120,19 @@ export default function ShareSection({
       className="min-h-screen"
       style={{ backgroundColor: 'transparent', padding: showCaption ? '72px 28px 110px' : '0 28px 110px', ...cDim(isActive) }}
     >
-      {showCaption && (
-        <p style={{ ...cCaption, textAlign: 'center', marginBottom: 20, ...cStagger(hasAppeared, 0) }}>소중한 분들께 알려 주세요</p>
+      {capOn && (
+        <p style={{ ...cCaption, textAlign: 'center', marginBottom: 20, ...cStagger(hasAppeared, 0) }}>{captionText}</p>
       )}
-      <div style={{ display: 'flex', gap: 8, ...cStagger(hasAppeared, 0.2) }}>
+      {showButtons && <div style={{ display: 'flex', gap: 8, ...cStagger(hasAppeared, 0.2) }}>
         <button type="button" onClick={handleKakaoShare} style={cPill(false)}>
           카카오톡 공유
         </button>
         <button type="button" onClick={handleCopyLink} style={cPill(false)}>
           링크 복사
         </button>
-      </div>
+      </div>}
 
-      <div style={{ textAlign: 'center', marginTop: 64, ...cStagger(hasAppeared, 0.4) }}>
+      <div style={{ textAlign: 'center', marginTop: showButtons ? 64 : 0, ...cStagger(hasAppeared, 0.4) }}>
         <div style={{ fontFamily: C_SERIF, fontStyle: 'italic', fontSize: 22, color: C_TXT }}>with love</div>
         {signature && (
           <div style={{ fontFamily: C_KSERIF, fontSize: 15, marginTop: 8, color: C_TXT_BODY }}>{signature}</div>

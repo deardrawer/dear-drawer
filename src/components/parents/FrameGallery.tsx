@@ -214,13 +214,14 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
         <div style={{ ...cStagger(appeared, 0.45), width: '100%', display: 'flex', justifyContent: 'center', marginTop: 8 }}>
         {photos.some((p) => p.year || p.text) ? (
           /* 스토리 — 지금 액자에 걸린 사진의 연도 · 설명 */
-          <div style={{ minHeight: 62, textAlign: 'center', padding: '0 28px' }}>
+          // 높이는 설명이 가장 긴 사진 기준 — 줄바꿈된 설명으로 넘어가도 아래가 들썩이지 않게
+          <div style={{ minHeight: 40 + 22 * Math.max(1, ...photos.map((p) => (p.text || '').split('\n').length)), textAlign: 'center', padding: '0 28px' }}>
             <style>{`@keyframes frameCap { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
 @keyframes rollIn { from { transform: translateY(var(--from)); opacity: 0 } to { transform: none; opacity: 1 } }
 @keyframes rollOut { from { transform: none; opacity: 1 } to { transform: translateY(var(--to)); opacity: 0 } }`}</style>
             {/* 연도 — 바뀐 자리 숫자만 굴러감 (아래로 넘기면 위로, 위로 넘기면 아래로) */}
             {photos[current]?.year && <p style={{ margin: 0, fontFamily: C_SERIF, fontSize: 28, lineHeight: 1, color: C_TXT_SUB }}><RollingText text={photos[current].year!} dir={dir} /></p>}
-            {photos[current]?.text && <p key={current} style={{ margin: '6px 0 0', fontSize: 14, lineHeight: 1.55, color: `color-mix(in srgb, ${C_TXT} 72%, ${C_TXT_SUB})`, wordBreak: 'keep-all', animation: 'frameCap .5s ease both' }}>{photos[current].text}</p>}
+            {photos[current]?.text && <p key={current} style={{ margin: '6px 0 0', fontSize: 14, lineHeight: 1.55, color: `color-mix(in srgb, ${C_TXT} 72%, ${C_TXT_SUB})`, wordBreak: 'keep-all', whiteSpace: 'pre-line', animation: 'frameCap .5s ease both' }}>{photos[current].text}</p>}
           </div>
         ) : (
           <p style={{ margin: 0, fontFamily: C_SERIF, fontSize: 15, letterSpacing: '.08em', color: C_TXT_SUB, fontVariantNumeric: 'tabular-nums' }}>

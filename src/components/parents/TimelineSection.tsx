@@ -108,7 +108,7 @@ function TimelineRow({
             <span style={{ fontFamily: C_SERIF, fontSize: 30, lineHeight: 1, color: C_POINT, flexShrink: 0 }}>{item.year}</span>
           )}
           {item.description && (
-            <span style={{ fontFamily: C_BODY_FONT, fontSize: 14.5, lineHeight: 1.6, color: C_TXT_SUB, wordBreak: 'keep-all' }}>{item.description}</span>
+            <span style={{ fontFamily: C_BODY_FONT, fontSize: 14.5, lineHeight: 1.6, color: C_TXT_SUB, wordBreak: 'keep-all', whiteSpace: 'pre-line' }}>{item.description}</span>
           )}
         </div>
       )}

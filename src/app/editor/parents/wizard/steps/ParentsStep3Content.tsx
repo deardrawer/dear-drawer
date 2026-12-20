@@ -12,7 +12,7 @@ import { Plus, X, GripVertical, ChevronUp, ChevronDown } from 'lucide-react'
 import { SortableList, SortableItem } from '@/components/ui/sortable-list'
 import ImageCropEditor from '@/components/parents/ImageCropEditor'
 import { uploadImage } from '@/lib/imageUpload'
-import { DEFAULT_ALBUM_TITLE, DEFAULT_ALBUM_CAPTION, DEFAULT_RSVP_CAPTION, DEFAULT_RSVP_TITLE } from '@/components/parents/cStyle'
+import { DEFAULT_ALBUM_TITLE, DEFAULT_ALBUM_CAPTION, DEFAULT_RSVP_CAPTION, DEFAULT_RSVP_TITLE, DEFAULT_ACCOUNTS_NOTE, DEFAULT_SHARE_CAPTION } from '@/components/parents/cStyle'
 import { POLAROID_PHOTO_ASPECT } from '@/components/parents/FrameGallery'
 
 // C안 사진 모양 선택지 (기본 = 저장값 없음)
@@ -457,7 +457,7 @@ export default function ParentsStep3Content({
                   </div>
                   <div className="col-span-2 space-y-1">
                     <Label className="text-[10px]">설명</Label>
-                    <Input
+                    <Textarea
                       value={item.description}
                       onChange={(e) => {
                         const newTimeline = [...(data.timeline || [])]
@@ -466,7 +466,8 @@ export default function ParentsStep3Content({
                       }}
                       onFocus={() => setActiveSection?.('timeline')}
                       placeholder="저희가 결혼하던 날"
-                      className="text-sm"
+                      rows={2}
+                      className="text-sm resize-none"
                     />
                   </div>
                 </div>
@@ -1771,6 +1772,39 @@ export default function ParentsStep3Content({
           )}
         />
 
+        {/* 참석 여부 안내 방식 — 입력 항목 설정과 별개라 따로 */}
+        {data.rsvpEnabled !== false && (
+          <div className="p-4 bg-gray-50 rounded-lg space-y-2">
+            <p className="text-sm font-medium text-gray-900">참석 여부 안내 방식</p>
+            {([
+              { value: 'bottom', label: '기본｜하단 팝업형', desc: '청첩장 하단에 도달하면 참석 여부 입력창이 나타납니다.' },
+              { value: 'date', label: '옵션 1｜예식 일정부터 안내', desc: '예식 일정부터 화면 하단에 버튼이 고정되며, 미응답 시 청첩장 하단에서 입력창이 나타납니다.' },
+              { value: 'venue', label: '옵션 2｜예식 장소부터 안내', desc: '예식 장소 다음에 참석 여부 버튼이 생성되며, 미응답 시 청첩장 하단에서 입력창이 나타납니다.' },
+            ] as const).map((opt) => {
+              const selected = (data.rsvpGuide || 'bottom') === opt.value
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => updateData({ rsvpGuide: opt.value === 'bottom' ? undefined : opt.value })}
+                  className="w-full flex items-start gap-3 p-3 text-left rounded-lg transition-colors"
+                  style={{ backgroundColor: 'var(--ed-surface, #fff)', boxShadow: selected ? 'inset 0 0 0 1.5px var(--ed-accent, #1F1D1A)' : 'inset 0 0 0 1px var(--ed-border, #E5E5E5)' }}
+                >
+                  <span
+                    aria-hidden
+                    className="mt-0.5 flex-shrink-0 rounded-full"
+                    style={{ width: 16, height: 16, boxShadow: selected ? 'inset 0 0 0 5px var(--ed-accent, #1F1D1A)' : 'inset 0 0 0 1.5px var(--ed-border-strong, #BDBDBD)' }}
+                  />
+                  <span>
+                    <span className="block text-sm font-medium" style={{ color: 'var(--ed-text)' }}>{opt.label}</span>
+                    <span className="block text-xs mt-0.5" style={{ color: 'var(--ed-text-muted)' }}>{opt.desc}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+
         {data.rsvpEnabled !== false && (
           <div className="space-y-3 p-4 bg-gray-50 rounded-lg">
             <div className="flex items-center gap-3">
@@ -1892,6 +1926,21 @@ export default function ParentsStep3Content({
         </div>
 
         {data.accounts?.enabled !== false && (
+          <div className="space-y-1.5">
+            <Label className="text-xs">안내 문구</Label>
+            <Textarea
+              value={data.accountsNote ?? DEFAULT_ACCOUNTS_NOTE}
+              onChange={(e) => updateData({ accountsNote: e.target.value })}
+              onFocus={() => setActiveSection?.('account')}
+              placeholder={DEFAULT_ACCOUNTS_NOTE}
+              rows={2}
+              className="resize-none text-sm"
+            />
+            <p className="text-[11px]" style={{ color: 'var(--ed-text-muted)' }}>비워 두면 하객 화면에 표시되지 않습니다.</p>
+          </div>
+        )}
+
+        {data.accounts?.enabled !== false && (
           <div className="p-4 rounded-lg space-y-4" style={{ backgroundColor: 'var(--ed-surface-2)' }}>
             <p className="text-sm font-semibold" style={{ color: 'var(--ed-text)' }}>
               {data.sender.side === 'bride' ? '신부측' : '신랑측'}
@@ -1949,6 +1998,33 @@ export default function ParentsStep3Content({
                 </div>
               )
             })()}
+          </div>
+        )}
+      </section>
+
+      {/* 공유 — 맨 아래 카카오톡 공유 · 링크 복사 */}
+      <section className="space-y-4">
+        <h3 className="text-base font-semibold text-gray-900">
+          공유
+        </h3>
+        <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+          <p className="text-sm font-medium">공유 버튼 표시</p>
+          <Switch
+            checked={data.shareEnabled !== false}
+            onCheckedChange={(checked) => { updateData({ shareEnabled: checked }); setActiveSection?.('share') }}
+          />
+        </div>
+        {data.shareEnabled !== false && (
+          <div className="space-y-1.5">
+            <Label className="text-xs">안내 문구</Label>
+            <Input
+              value={data.shareCaption ?? DEFAULT_SHARE_CAPTION}
+              onChange={(e) => updateData({ shareCaption: e.target.value })}
+              onFocus={() => setActiveSection?.('share')}
+              placeholder={DEFAULT_SHARE_CAPTION}
+              className="text-sm"
+            />
+            <p className="text-[11px]" style={{ color: 'var(--ed-text-muted)' }}>비워 두면 하객 화면에 표시되지 않습니다.</p>
           </div>
         )}
       </section>

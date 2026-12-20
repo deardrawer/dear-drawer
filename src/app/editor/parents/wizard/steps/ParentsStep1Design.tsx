@@ -446,7 +446,7 @@ export default function ParentsStep1Design({
             </div>
           </section>
 
-          {/* 부제 · 제목 색 */}
+          {/* 부제 · 제목 · 본문 색 */}
           <section className="space-y-4">
             <h4 className="text-sm font-semibold" style={{ color: 'var(--ed-text)' }}>
               글자 색
@@ -454,8 +454,10 @@ export default function ParentsStep1Design({
             {([
               { key: 'captionColor', label: '부제 색', sample: '모시는 글', hint: '기본: 포인트 색 (없으면 회색)' },
               { key: 'titleColor', label: '제목 색', sample: '귀한 걸음 하시어', hint: '기본: 먹색' },
+              { key: 'bodyColor', label: '본문 색', sample: '늘 저희 가족을 아껴 주시고 챙겨 주셔서 감사합니다.', hint: '기본: 짙은 회갈색' },
             ] as const).map((row) => {
               const current = data[row.key]
+              const fallback = row.key === 'titleColor' ? '#1F1D1A' : row.key === 'bodyColor' ? '#5B554D' : (data.customPrimaryColor || '#8A8378')
               return (
                 <div key={row.key} className="p-3 space-y-2.5" style={{ backgroundColor: 'var(--ed-surface-2)', borderRadius: 'var(--ed-radius-sm)' }}>
                   <div className="flex items-center justify-between">
@@ -497,7 +499,7 @@ export default function ParentsStep1Design({
                     <div className="ml-auto">
                       <ColorField
                         label={row.label}
-                        value={current || (row.key === 'titleColor' ? '#1F1D1A' : (data.customPrimaryColor || '#8A8378'))}
+                        value={current || fallback}
                         onChange={(hex) => updateData({ [row.key]: hex } as Partial<ParentsInvitationData>)}
                       />
                     </div>
@@ -505,9 +507,9 @@ export default function ParentsStep1Design({
                   <div
                     className="text-[15px]"
                     style={{
-                      color: row.key === 'titleColor' ? (current || '#1F1D1A') : (current || (data.customPrimaryColor || '#8A8378')),
+                      color: current || fallback,
                       fontFamily: row.key === 'titleColor' ? "'ChosunIlboMyungjo', serif" : undefined,
-                      fontSize: row.key === 'titleColor' ? 17 : 12.5,
+                      fontSize: row.key === 'titleColor' ? 17 : row.key === 'bodyColor' ? 14 : 12.5,
                     }}
                   >
                     {row.sample}

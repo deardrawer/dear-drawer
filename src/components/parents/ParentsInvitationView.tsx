@@ -2,6 +2,7 @@
 
 import { preloadOpeningImage, usePrefetchAfter } from '@/lib/imageLoading'
 import { useState, useRef, useEffect, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { SectionHighlightProvider } from './SectionHighlightContext'
 import PinchZoomGuard from '@/components/invitation/PinchZoomGuard'
 import EnvelopeScreen from './EnvelopeScreen'
@@ -52,7 +53,7 @@ const ParentName = ({ name, deceased, displayStyle = 'flower' }: { name: string;
 type FontSizeLevel = 'normal' | 'large' | 'xlarge'
 
 // 글자 크기 설정 (zoom 사용)
-const FONT_SIZE_CONFIG: Record<FontSizeLevel, { label: string; zoom: number; icon: string }> = {
+export const FONT_SIZE_CONFIG: Record<FontSizeLevel, { label: string; zoom: number; icon: string }> = {
   normal: { label: '보통', zoom: 1, icon: '가' },
   large: { label: '크게', zoom: 1.12, icon: '가+' },
   xlarge: { label: '아주 크게', zoom: 1.24, icon: '가++' },
@@ -216,8 +217,10 @@ export default function ParentsInvitationView({
   const fontStyle = FONT_STYLES[data.fontStyle || 'elegant']
 
   // 게스트 정보 처리
-  const recipientName = guestInfo?.name || data.envelope.defaultGreeting?.replace(/님께$|께$|님$|에게$/, '') || '소중한 분'
-  const recipientTitle = guestInfo?.honorific || data.envelope.defaultGreeting?.match(/님께$|께$|님$|에게$/)?.[0] || '께'
+  // 기본 인사 — 비워 두면(게스트 정보도 없으면) 받는 분 줄을 표시하지 않음 (2026-12-20)
+  const defaultGreetingText = (data.envelope.defaultGreeting ?? '소중한 분께').trim()
+  const recipientName = guestInfo?.name || defaultGreetingText.replace(/님께$|께$|님$|에게$/, '') || (guestInfo ? '소중한 분' : '')
+  const recipientTitle = guestInfo?.honorific || defaultGreetingText.match(/님께$|께$|님$|에게$/)?.[0] || (guestInfo || defaultGreetingText ? '께' : '')
 
   // 부모님 서명 생성 (이름만, 호칭 없음, 비어있으면 빈 문자열)
   const senderNames = [data.sender.fatherName, data.sender.motherName]
@@ -313,6 +316,50 @@ export default function ParentsInvitationView({
 
   // 현재 글자 크기 설정
   const currentFontConfig = FONT_SIZE_CONFIG[fontSize]
+  // 본문 글자 크기 버튼 — 화면 위에 고정, 아래로 내리면 숨고 위로 올리면 다시 나타남 (2026-12-20)
+  const [fontBarMounted, setFontBarMounted] = useState(false)
+  const [fontBarHidden, setFontBarHidden] = useState(false)
+  useEffect(() => {
+    if (isPreview || !isEnvelopeOpen) return
+    setFontBarMounted(true)
+    let lastY = window.scrollY
+    const onScroll = () => {
+      const y = window.scrollY
+      if (y < 80) setFontBarHidden(false)
+      else if (y > lastY + 6) setFontBarHidden(true)
+      else if (y < lastY - 6) setFontBarHidden(false)
+      if (Math.abs(y - lastY) > 6 || y < 80) lastY = y
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [isPreview, isEnvelopeOpen])
+
+  // 글자 크기 버튼 — 본문 왼쪽 위 · 편지 화면 왼쪽 위 (편지부터 크게 볼 수 있게 · 2026-12-20)
+  const fontSizeButton = (
+    <button
+      onClick={cycleFontSize}
+      className="flex items-center gap-1.5 transition-all active:scale-95"
+      style={{
+        position: 'absolute',
+        top: '20px',
+        left: '20px',
+        zIndex: 100,
+        backgroundColor: 'rgba(255, 255, 255, 0.94)',
+        boxShadow: 'inset 0 0 0 1px rgba(31,29,26,0.14), 0 2px 10px rgba(31,29,26,0.08)',  // 내용 위에 떠 있을 때 구분되게
+        borderRadius: '999px',
+        padding: '8px 14px',
+        height: '40px',
+      }}
+      title={`글자 크기: ${currentFontConfig.label}`}
+    >
+      <span style={{ color: C_INK, fontSize: '16px', fontWeight: 600 }}>
+        가
+      </span>
+      <span style={{ color: C_SUB, fontSize: '12px', fontWeight: 500 }}>
+        {currentFontConfig.label}
+      </span>
+    </button>
+  )
 
 
   // 봉투 배경 사진 먼저 받기(우선순위 high) → 다 받으면 대표 사진·갤러리 앞 3장을 뒤에서 미리 받기
@@ -322,7 +369,7 @@ export default function ParentsInvitationView({
   return (
     <ThemeProvider themeId={data.colorTheme || 'burgundy'} customPrimary={data.customPrimaryColor} customAccent={data.customAccentColor} customBackground={data.customBackgroundColor} customText={data.customTextColor} customCardText={data.cardTextColor} tintedBg={data.tintedBg} tintedColor={data.tintedColor}>
       {/* 핀치 줌 비활성화(페이지) — 스크롤·가로 스와이프는 허용 */}
-      <style dangerouslySetInnerHTML={{ __html: 'html, body { touch-action: pan-x pan-y; -webkit-touch-callout: none; }' }} />
+      <style dangerouslySetInnerHTML={{ __html: 'html, body { touch-action: pan-x pan-y; -webkit-touch-callout: none; } @keyframes parentsMainIn { from { opacity: 0 } to { opacity: 1 } }' }} />
       <PinchZoomGuard />
       {/* 전체 화면 배경색 (max-w-[390px] 바깥 영역 커버) */}
       <div style={{ backgroundColor: baseBg, minHeight: '100vh' }}>
@@ -331,6 +378,7 @@ export default function ParentsInvitationView({
         style={{
           ...sectionTone(baseBg),
           ['--parents-title-light' as string]: data.titleColor || C_INK,
+          ['--parents-body-light' as string]: data.bodyColor || '#5B554D',
           ['--parents-caption-light' as string]: data.captionColor || (data.customPrimaryColor ? point : C_SUB),
           color: C_INK,
           // C안: 화면 글씨는 Pretendard, 고객이 고른 서체는 본문 단락(--parents-body-font)에만 적용
@@ -358,7 +406,8 @@ export default function ParentsInvitationView({
           <EnvelopeScreen
           recipientName={recipientName}
           recipientTitle={recipientTitle}
-          message={guestInfo?.custom_message ? guestInfo.custom_message.split('\n') : data.envelope.message}
+          // 편지 숨기기여도 게스트 관리에서 맞춤 메시지를 쓴 하객에게는 편지를 보여 줌
+          message={guestInfo?.custom_message ? guestInfo.custom_message.split('\n') : data.envelope.letterHidden ? [] : data.envelope.message}
           signature={senderSignature}
           onOpen={() => setIsEnvelopeOpen(true)}
           isPreview={isPreview}
@@ -367,6 +416,9 @@ export default function ParentsInvitationView({
           sealColor={data.sealColor}
           fontClassName={fontStyle.className}
           fontFamily={fontStyle.cssVariable}
+          letterTopLeft={!isPreview ? fontSizeButton : undefined}
+          letterZoom={currentFontConfig.zoom}
+          bodyColor={data.bodyColor}
           backgroundImage={data.envelope.backgroundImage}
           backgroundImageSettings={data.envelope.backgroundImageSettings}
           hintTextColor={data.envelope.hintTextColor}
@@ -386,55 +438,48 @@ export default function ParentsInvitationView({
       {isEnvelopeOpen && (
         <SectionHighlightProvider>
           {/* 프레임 제거됨 */}
-          <main className="animate-fade-in relative">
+          {/* 흐려졌다 나타나기만 (transform 을 남기면 안쪽 fixed 요소 — 참석 여부 창 — 가 화면이 아닌 본문 끝에 붙음) */}
+          <main className="relative" style={{ animation: 'parentsMainIn 0.3s ease-out' }}>
             {/* 상단 컨트롤 버튼들 */}
             {!isPreview && (
               <>
-                {/* 글자 크기 조절 버튼 - 좌측 상단 */}
-                <button
-                  onClick={cycleFontSize}
-                  className="flex items-center gap-1.5 transition-all active:scale-95"
-                  style={{
-                    position: 'absolute',
-                    top: '20px',
-                    left: '20px',
-                    zIndex: 100,
-                    backgroundColor: 'rgba(255, 255, 255, 0.94)',
-                    boxShadow: 'inset 0 0 0 1px rgba(31,29,26,0.14)',
-                    borderRadius: '999px',
-                    padding: '8px 14px',
-                    height: '40px',
-                  }}
-                  title={`글자 크기: ${currentFontConfig.label}`}
-                >
-                  <span style={{ color: C_INK, fontSize: '16px', fontWeight: 600 }}>
-                    가
-                  </span>
-                  <span style={{ color: C_SUB, fontSize: '12px', fontWeight: 500 }}>
-                    {currentFontConfig.label}
-                  </span>
-                </button>
-
-                {/* 글자 크기 안내 토스트 */}
-                {showFontSizeToast && (
+                {/* 글자 크기 조절 버튼 + 안내 토스트 — 좌측 상단에 고정 (본문의 움직임 효과 때문에 body 로 꺼냄) */}
+                {fontBarMounted && createPortal(
                   <div
-                    className="animate-fade-in"
                     style={{
-                      position: 'absolute',
-                      top: '70px',
-                      left: '50%',
-                      transform: 'translateX(-50%)',
-                      zIndex: 100,
-                      backgroundColor: 'rgba(31, 29, 26, 0.86)',
-                      color: '#fff',
-                      padding: '10px 16px',
-                      borderRadius: '999px',
-                      fontSize: '13px',
-                      whiteSpace: 'nowrap',
+                      position: 'fixed', top: 0, left: 0, right: 0, maxWidth: 390, margin: '0 auto', height: 0, zIndex: 100,
+                      transform: fontBarHidden ? 'translateY(-76px)' : 'translateY(0)',
+                      opacity: fontBarHidden ? 0 : 1,
+                      transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease',
+                      pointerEvents: fontBarHidden ? 'none' : 'auto',
                     }}
                   >
-                    {fontSizeToastMessage}
-                  </div>
+                    {fontSizeButton}
+                    {/* 글자 크기 안내 토스트 */}
+                    {showFontSizeToast && (
+                      <div
+                        className="animate-fade-in"
+                        style={{
+                          position: 'absolute',
+                          top: '70px',
+                          left: 0,
+                          right: 0,
+                          margin: '0 auto',
+                          width: 'fit-content',  // 가운데 — fade-in 애니메이션이 transform 을 덮어써서 translateX 대신
+                          zIndex: 100,
+                          backgroundColor: 'rgba(31, 29, 26, 0.86)',
+                          color: '#fff',
+                          padding: '10px 16px',
+                          borderRadius: '999px',
+                          fontSize: '13px',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {fontSizeToastMessage}
+                      </div>
+                    )}
+                  </div>,
+                  document.body,
                 )}
 
                 {/* 음악 재생 버튼 - 우측 상단 */}
@@ -652,6 +697,13 @@ export default function ParentsInvitationView({
                 </>
               )}
             </div>
+            {/* 옵션 2 — 예식 장소 다음에 참석 여부 버튼 (답 안 했으면 맨 끝에서 창이 한 번 더) */}
+            {data.rsvpEnabled !== false && data.rsvpGuide === 'venue' && (
+              <div id="preview-rsvp">
+                <SectionDivider />
+                <RsvpModal isPreview={isPreview} invitationId={invitationId} guide="venue" inline rsvpMealOption={data.rsvpMealOption} rsvpShuttleOption={data.rsvpShuttleOption} rsvpAfterPartyOption={data.rsvpAfterPartyOption} rsvpNotice={data.rsvpNotice} rsvpPhoneOption={data.rsvpPhoneOption} rsvpSideDetail={data.rsvpSideDetail} rsvpSideDetailOptions={data.rsvpSideDetailOptions} rsvpMessagePlaceholder={data.rsvpMessagePlaceholder} senderSide={data.sender?.side} rsvpCaption={data.rsvpCaption} rsvpTitle={data.rsvpTitle} />
+              </div>
+            )}
             {/* 갤러리 — C안: 오시는 길 다음에 사진을 모아 보여줌 */}
             <div id="preview-gallery">
               <SectionTint tinted={secTinted('gallery')} tintColor={tintBg}>
@@ -696,10 +748,11 @@ export default function ParentsInvitationView({
               <div id="preview-accounts">
                 <SectionDivider />
                 <SectionTint tinted={secTinted('account')} tintColor={tintBg} baseBackground={baseBg} tintedText={data.tintedTextColor}>
-                  <AccountSection accounts={accounts} />
+                  <AccountSection accounts={accounts} note={data.accountsNote} />
                 </SectionTint>
               </div>
             )}
+            <div id="preview-share">
             <SectionDivider />
             <SectionTint tinted={secTinted('share')} tintColor={tintBg} baseBackground={baseBg} tintedText={data.tintedTextColor}>
             <ShareSection
@@ -714,10 +767,14 @@ export default function ParentsInvitationView({
               kakaoThumbnailRatio={data.meta?.kakaoThumbnailRatio}
               signature={senderSignature}
               showCaption
+              caption={data.shareCaption}
+              showButtons={data.shareEnabled !== false}
             />
             </SectionTint>
+            </div>
+            {/* 맨 끝 참석 여부 창 — 떠 있는 버튼 방식이어도, 아직 답하지 않은 하객에게는 맨 끝에서 올라옴 */}
             {data.rsvpEnabled !== false && (
-              <RsvpModal isPreview={isPreview} invitationId={invitationId} rsvpMealOption={data.rsvpMealOption} rsvpShuttleOption={data.rsvpShuttleOption} rsvpAfterPartyOption={data.rsvpAfterPartyOption} rsvpNotice={data.rsvpNotice} rsvpPhoneOption={data.rsvpPhoneOption} rsvpSideDetail={data.rsvpSideDetail} rsvpSideDetailOptions={data.rsvpSideDetailOptions} rsvpMessagePlaceholder={data.rsvpMessagePlaceholder} senderSide={data.sender?.side} rsvpCaption={data.rsvpCaption} rsvpTitle={data.rsvpTitle} />
+              <RsvpModal isPreview={isPreview} invitationId={invitationId} guide={data.rsvpGuide || 'bottom'} rsvpMealOption={data.rsvpMealOption} rsvpShuttleOption={data.rsvpShuttleOption} rsvpAfterPartyOption={data.rsvpAfterPartyOption} rsvpNotice={data.rsvpNotice} rsvpPhoneOption={data.rsvpPhoneOption} rsvpSideDetail={data.rsvpSideDetail} rsvpSideDetailOptions={data.rsvpSideDetailOptions} rsvpMessagePlaceholder={data.rsvpMessagePlaceholder} senderSide={data.sender?.side} rsvpCaption={data.rsvpCaption} rsvpTitle={data.rsvpTitle} />
             )}
           </main>
         </SectionHighlightProvider>

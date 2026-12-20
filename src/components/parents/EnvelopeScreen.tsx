@@ -63,6 +63,9 @@ interface EnvelopeScreenProps {
   sealColor?: string   // (호환용) 실링스티커 색상 — C안에서는 사용하지 않음
   fontClassName?: string // (호환용) 폰트 클래스 — 하위 전체 서체를 덮어쓰므로 적용하지 않음
   fontFamily?: string // 편지 본문 서체 CSS 값
+  letterTopLeft?: React.ReactNode  // 편지 화면 왼쪽 위에 놓을 것 (하객 글자 크기 버튼)
+  letterZoom?: number              // 편지 글씨 배율 (글자 크기 버튼)
+  bodyColor?: string               // 본문 글자 색 (밝은 편지에만)
   backgroundImage?: string  // 봉투 배경 이미지 (첫 화면 사진)
   backgroundImageSettings?: {
     scale: number
@@ -118,6 +121,9 @@ export default function EnvelopeScreen({
   letterBg = 'white',
   captionColor,
   titleColor,
+  letterTopLeft,
+  letterZoom = 1,
+  bodyColor,
 }: EnvelopeScreenProps) {
   // stage 0: 첫 화면(사진 + 이름) → stage 1: 편지 → 본문
   const [stage, setStage] = useState(0)
@@ -142,7 +148,8 @@ export default function EnvelopeScreen({
   // '께' · '에게'는 붙여 쓰고(소중한 분께), '님께' 등은 띄어 씀(김도현 님께)
   const titleSuffix = recipientTitle ? (/^(께|에게)$/.test(recipientTitle) ? recipientTitle : ` ${recipientTitle}`) : ''
   // 관계가 있으면 호칭을 관계에 붙여 씀 (박서훈 이모님께), 이름만 있으면 띄어 씀 (박서훈 님께)
-  const nameLine = recipientRelation
+  // 받는 분이 비어 있으면(기본 인사를 지운 경우) 이 줄은 표시하지 않음
+  const nameLine = !recipientName ? '' : recipientRelation
     ? `${recipientName} ${recipientRelation}${recipientTitle || ''}`
     : `${recipientName}${titleSuffix}`
   const displayGreetingTo = greetingTo || nameLine
@@ -194,7 +201,7 @@ export default function EnvelopeScreen({
   }
   const letterTheme: { bg: string; body: string; sign: string; vars: React.CSSProperties; button: React.CSSProperties } =
     customHex
-      ? (customDark ? { bg: customHex, ...darkLetter } : { bg: customHex, body: C_BODY, sign: C_INK, vars: {}, button: {} })
+      ? (customDark ? { bg: customHex, ...darkLetter } : { bg: customHex, body: bodyColor || C_BODY, sign: C_INK, vars: {}, button: {} })
       : letterBg === 'ink'
       ? {
           bg: C_INK, body: 'rgba(255,255,255,0.82)', sign: '#FFFFFF',
@@ -202,10 +209,10 @@ export default function EnvelopeScreen({
           button: { background: '#FFFFFF', color: C_INK },
         }
       : letterBg === 'gray'
-        ? { bg: '#F4F4F5', body: C_BODY, sign: C_INK, vars: {}, button: {} }
+        ? { bg: '#F4F4F5', body: bodyColor || C_BODY, sign: C_INK, vars: {}, button: {} }
         : letterBg === 'point'
-          ? { bg: cPointTint(8), body: C_BODY, sign: C_INK, vars: {}, button: {} }
-          : { bg: C_BG, body: C_BODY, sign: C_INK, vars: {}, button: {} }
+          ? { bg: cPointTint(8), body: bodyColor || C_BODY, sign: C_INK, vars: {}, button: {} }
+          : { bg: C_BG, body: bodyColor || C_BODY, sign: C_INK, vars: {}, button: {} }
 
   const showNames = !!(coverNames && coverNames.groom && coverNames.bride)
   const namesLen = showNames ? `${coverNames!.groom} & ${coverNames!.bride}`.length : 0
@@ -323,10 +330,12 @@ export default function EnvelopeScreen({
               transition: 'transform 0.9s cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           >
+            {nameLine && (<>
             <div style={{ fontSize: 13, color: C_FAINT }}>To.</div>
             <div style={{ fontFamily: C_KSERIF, fontSize: 44, lineHeight: 1.2, marginTop: 10, letterSpacing: '-0.02em', color: C_INK, wordBreak: 'keep-all' }}>
               {nameLine}
             </div>
+            </>)}
             <div aria-hidden style={{ width: '100%', height: 1, background: C_INK, margin: '40px 0 18px' }} />
             {(textDateLine || textVenueLine) && (
               <div style={{ fontSize: 14, color: C_SUB, lineHeight: 1.8 }}>
@@ -375,9 +384,10 @@ export default function EnvelopeScreen({
               overflowY: 'auto',
             }}
           >
-            <div style={{ margin: 'auto 0', padding: '64px 32px 40px', textAlign: 'center' }}>
+            {stage === 1 && letterTopLeft}
+            <div style={{ margin: 'auto 0', padding: '64px 32px 40px', textAlign: 'center', zoom: letterZoom }}>
               <p style={{ ...cCaption, fontSize: 13 }}>보내는 마음</p>
-              <p style={cTitle(21, 14)}>{displayGreetingTo}</p>
+              {displayGreetingTo && <p style={cTitle(21, 14)}>{displayGreetingTo}</p>}
               <div
                 style={{
                   marginTop: 28,

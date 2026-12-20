@@ -12,7 +12,7 @@ import { Plus, X, GripVertical, ChevronUp, ChevronDown } from 'lucide-react'
 import { SortableList, SortableItem } from '@/components/ui/sortable-list'
 import ImageCropEditor from '@/components/parents/ImageCropEditor'
 import { uploadImage } from '@/lib/imageUpload'
-import { DEFAULT_ALBUM_TITLE, DEFAULT_ALBUM_CAPTION, DEFAULT_RSVP_CAPTION, DEFAULT_RSVP_TITLE, DEFAULT_ACCOUNTS_NOTE, DEFAULT_SHARE_CAPTION } from '@/components/parents/cStyle'
+import { DEFAULT_ALBUM_TITLE, DEFAULT_ALBUM_CAPTION, DEFAULT_TIMELINE_TITLE, DEFAULT_TIMELINE_CAPTION, DEFAULT_RSVP_CAPTION, DEFAULT_RSVP_TITLE, DEFAULT_ACCOUNTS_NOTE, DEFAULT_SHARE_CAPTION } from '@/components/parents/cStyle'
 import { POLAROID_PHOTO_ASPECT } from '@/components/parents/FrameGallery'
 
 // C안 사진 모양 선택지 (기본 = 저장값 없음)
@@ -376,30 +376,35 @@ export default function ParentsStep3Content({
                 <Switch checked={data.timelineRibbon !== false} onCheckedChange={(v) => { updateData({ timelineRibbon: v }); setActiveSection?.('timeline') }} />
               </div>
             )}
-            {/* 부제목 · 제목 — 앨범 모양에서만 고침 (기본 모양은 칸을 숨김 · 하객 화면은 그대로) */}
-            {data.timelineStyle === 'frame' && (<>
+            {/* 부제목 · 제목 — 기본 · 앨범 모두 고침 (비워 둔 기본값은 모양마다 다름) */}
+            {(() => {
+              const album = data.timelineStyle === 'frame'
+              const defCaption = album ? DEFAULT_ALBUM_CAPTION : DEFAULT_TIMELINE_CAPTION
+              const defTitle = album ? DEFAULT_ALBUM_TITLE : DEFAULT_TIMELINE_TITLE
+              return (<>
             <div className="space-y-1.5">
               <Label className="text-xs">부제목</Label>
               <Input
-                value={data.timelineCaption ?? DEFAULT_ALBUM_CAPTION}
+                value={data.timelineCaption ?? defCaption}
                 onChange={(e) => updateData({ timelineCaption: e.target.value })}
                 onFocus={() => setActiveSection?.('timeline')}
-                placeholder={DEFAULT_ALBUM_CAPTION}
+                placeholder={defCaption}
                 className="text-sm"
               />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">제목</Label>
               <Input
-                value={data.timelineTitle ?? DEFAULT_ALBUM_TITLE}
+                value={data.timelineTitle ?? defTitle}
                 onChange={(e) => updateData({ timelineTitle: e.target.value })}
                 onFocus={() => setActiveSection?.('timeline')}
-                placeholder={DEFAULT_ALBUM_TITLE}
+                placeholder={defTitle}
                 className="text-sm"
               />
               <p className="text-[11px]" style={{ color: 'var(--ed-text-muted)' }}>비워 두면 하객 화면에 표시되지 않습니다.</p>
             </div>
-            </>)}
+              </>)
+            })()}
             {data.timeline?.map((item, index) => (
               // key 에 사진을 넣음 — 순서를 바꾸면 사진 자르기 칸이 새 사진으로 다시 그려지게
               <div key={`${index}-${item.image?.url || item.imageUrl || ''}`} className="border rounded-lg p-3 space-y-3 bg-white">

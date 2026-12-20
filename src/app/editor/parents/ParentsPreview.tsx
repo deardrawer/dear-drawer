@@ -29,7 +29,7 @@ export default function ParentsPreview({
   const previewContentRef = useRef<HTMLDivElement>(null)
   // 미리보기 전용 샘플 채우기 — 비어 있는 칸만 샘플 내용으로 보여줌 (저장 · 입력칸에는 영향 없음)
   const data = useMemo(() => fillParentsPreview(rawData), [rawData])
-  // 미리보기 — 떠 있는 '참석 여부 알려 주기' 버튼 (옵션 켰을 때). 미리보기 상자 안에서 스크롤하므로 따로 그림
+  // 미리보기 — 떠 있는 '참석 여부 남기기' 버튼 (옵션 켰을 때). 미리보기 상자 안에서 스크롤하므로 따로 그림
   const [pillShow, setPillShow] = useState(false)
   const pillOn = data.rsvpGuide === 'date' && data.rsvpEnabled !== false
   useEffect(() => {

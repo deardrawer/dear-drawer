@@ -133,9 +133,11 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
     if (sp) setBoxH(sp.clientHeight)
     const measure = () => {
       raf = 0
-      const h = stickyRef.current?.offsetHeight || (sp ? sp.clientHeight : window.innerHeight)
-      const top = el.getBoundingClientRect().top - (sp ? sp.getBoundingClientRect().top : 0)
-      const travel = el.offsetHeight - h
+      // 글자 크기(zoom)가 걸려도 맞도록 모두 화면에 보이는 크기(getBoundingClientRect)로 잼
+      const h = stickyRef.current?.getBoundingClientRect().height || (sp ? sp.clientHeight : window.innerHeight)
+      const rect = el.getBoundingClientRect()
+      const top = rect.top - (sp ? sp.getBoundingClientRect().top : 0)
+      const travel = rect.height - h
       const pr = travel > 0 ? Math.min(1, Math.max(0, -top / travel)) : 0
       // 사진이 바뀔 때만 다시 그림 (스크롤마다 그리지 않음)
       // 사진 넘기는 구간 뒤에 마지막 사진에 머무는 구간(HOLD) — 마지막 사진이 나온 뒤 한 번 더 내려야 다음 섹션으로
@@ -155,8 +157,10 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
   if (n === 0) return null
   // 사진 한 장당 화면 0.75만큼 스크롤 + 마지막 사진에 머무는 0.75
   const steps = n > 1 ? (n - 1) * STEP + HOLD : 0
-  const stickyH: string | number = boxH ?? '100svh'
-  const sectionH: string | number = boxH != null ? boxH * (1 + steps) : `calc(100svh * ${1 + steps})`
+  // 글자 크기를 키우면 본문 전체에 zoom 이 걸림 — 화면 높이를 그 배율로 나눠야 액자가 실제 화면 높이에 맞음
+  const screenH = boxH != null ? `${boxH}px` : '100svh'
+  const stickyH = `calc(${screenH} / var(--parents-zoom, 1))`
+  const sectionH = `calc(${screenH} / var(--parents-zoom, 1) * ${1 + steps})`
 
   return (
     <div ref={sectionRef} style={{ position: 'relative', height: sectionH }}>

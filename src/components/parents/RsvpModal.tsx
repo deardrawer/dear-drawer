@@ -118,7 +118,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
     return () => observer.disconnect()
   }, [])
 
-  // 아래 떠 있는 '참석 여부 알려 주기' 버튼 — 맨 끝까지 안 내려도 알 수 있게 (하객 화면만)
+  // 아래 떠 있는 '참석 여부 남기기' 버튼 — 맨 끝까지 안 내려도 알 수 있게 (하객 화면만)
   // 예식 일정(달력) 또는 예식 장소가 또렷해질 때 나타나고, 맨 끝에서 원래 창이 올라오거나 이미 답했으면 사라짐
   const [pastIntro, setPastIntro] = useState(false)
   const [mounted, setMounted] = useState(false)
@@ -654,7 +654,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
           취소
         </button>
         <h3 style={{ fontFamily: C_KSERIF, fontSize: 17, fontWeight: 400, color: C_INK, margin: 0 }}>
-          참석 여부 알려 주기
+          참석 여부 남기기
         </h3>
         <button
           type="button"
@@ -750,11 +750,16 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
         >
           {captionText && <p style={{ ...cCaption, ...cStagger(inlineHL.hasAppeared, 0) }}>{captionText}</p>}
           {titleText && <h3 style={{ ...cTitle(21, 10), whiteSpace: 'pre-line', ...cStagger(inlineHL.hasAppeared, 0.15) }}>{titleText}</h3>}
-          <div style={{ display: 'flex', marginTop: 28, ...cStagger(inlineHL.hasAppeared, 0.3) }}>
-            <button type="button" onClick={() => setPopupOpen(true)} style={cPill(true)}>
-              {isSubmitted ? '보낸 답 확인하기' : '참석 여부 알려 주기'}
-            </button>
-          </div>
+          {isSubmitted ? (
+            // 답한 뒤엔 버튼 없이 감사 문구만 (다시 눌러 답이 두 번 저장되지 않게)
+            <p style={{ marginTop: 28, marginBottom: 0, fontSize: 15, lineHeight: 1.6, color: C_SUB, ...cStagger(inlineHL.hasAppeared, 0.3) }}>참석 여부를 남겨 주셔서 감사합니다.</p>
+          ) : (
+            <div style={{ display: 'flex', marginTop: 28, ...cStagger(inlineHL.hasAppeared, 0.3) }}>
+              <button type="button" onClick={() => setPopupOpen(true)} style={cPill(true)}>
+                참석 여부 남기기
+              </button>
+            </div>
+          )}
         </section>
       ) : (<>
       {/* 기본 바텀시트 — 맨 끝에서 올라옴 */}
@@ -789,7 +794,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
             {peek && !isVisible && !isFullscreen && !isSubmitted && (
               <button
                 type="button"
-                aria-label="참석 여부 알려 주기"
+                aria-label="참석 여부 남기기"
                 onClick={enterFullscreen}
                 onTouchStart={(e) => { peekTouchY.current = e.touches[0].clientY }}
                 onTouchMove={(e) => {
@@ -814,7 +819,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
   )
 }
 
-/** 아래 떠 있는 '참석 여부 알려 주기' 알약 — 하객 화면 · 에디터 미리보기 같이 씀 */
+/** 아래 떠 있는 '참석 여부 남기기' 알약 — 하객 화면 · 에디터 미리보기 같이 씀 */
 export function RsvpFloatingPill({ show, onClick, point }: { show: boolean; onClick: () => void; point: string }) {
   return (
     <button
@@ -833,7 +838,7 @@ export function RsvpFloatingPill({ show, onClick, point }: { show: boolean; onCl
       }}
     >
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke={point} strokeWidth="1.8" /><path d="M8 12.2l2.7 2.7L16.2 9.4" fill="none" stroke={point} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      참석 여부 알려 주기
+      참석 여부 남기기
     </button>
   )
 }

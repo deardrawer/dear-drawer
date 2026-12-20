@@ -395,6 +395,8 @@ export default function ParentsInvitationView({
           // 글자 크기(zoom)는 본문에서만 적용 (봉투는 제외)
           ...(isEnvelopeOpen ? {
             zoom: currentFontConfig.zoom,
+            // 앨범(화면 높이에 맞추는 섹션)이 글자 배율만큼 커지지 않게 나눠 쓰는 값
+            ['--parents-zoom' as string]: String(currentFontConfig.zoom),
             // Firefox 대응 (zoom 미지원)
             MozTransform: currentFontConfig.zoom !== 1 ? `scale(${currentFontConfig.zoom})` : undefined,
             MozTransformOrigin: currentFontConfig.zoom !== 1 ? 'top center' : undefined,

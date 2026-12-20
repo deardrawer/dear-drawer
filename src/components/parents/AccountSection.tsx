@@ -96,8 +96,8 @@ export default function AccountSection({
               <div style={{ fontSize: 13, color: C_TXT_SUB }}>
                 {[item.label, item.name].filter(Boolean).join(' ')}
               </div>
-              <div style={{ fontSize: 15.5, marginTop: 3, color: C_TXT, wordBreak: 'break-all' }}>
-                {item.bank} {item.account}
+              <div style={{ fontSize: 15.5, marginTop: 3, color: C_TXT, wordBreak: 'keep-all' }}>
+                {item.bank} <span style={{ whiteSpace: 'nowrap' }}>{item.account}</span>{/* 줄이 넘치면 은행 이름 뒤에서 바뀜 (번호는 한 줄) */}
               </div>
             </div>
             <button

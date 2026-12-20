@@ -646,6 +646,7 @@ export default function ParentsInvitationView({
                 weddingTimeDisplay={data.wedding.timeDisplay || ''}
                 venueName={data.wedding.showVenue !== false ? data.wedding.venue?.name : undefined}
                 venueHall={data.wedding.showVenue !== false ? data.wedding.venue?.hall : undefined}
+                dateFormat={data.dateFormat}
               />
               </SectionTint>
                 </>

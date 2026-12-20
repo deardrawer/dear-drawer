@@ -11,6 +11,7 @@ interface DateSectionProps {
   weddingTimeDisplay?: string
   venueName?: string  // C안: 날짜 아래 한 줄로 함께 표시 (선택)
   venueHall?: string
+  dateFormat?: 'en' | 'num'  // 큰 날짜 — 영문(기본) · 숫자 2027. 01. 09
 }
 
 const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -45,6 +46,7 @@ export default function DateSection({
   weddingTimeDisplay = '',
   venueName,
   venueHall,
+  dateFormat = 'en',
 }: DateSectionProps) {
   const { ref, isActive, hasAppeared } = useSectionHighlight('date')
   const point = C_POINT
@@ -91,7 +93,9 @@ export default function DateSection({
         <p style={{ ...cCaption, ...cStagger(hasAppeared, 0) }}>예식 일시</p>
         <div style={cStagger(hasAppeared, 0.15)}>
           <div style={{ fontFamily: C_SERIF, fontSize: 46, lineHeight: 1.1, marginTop: 14, color: C_TXT }}>
-            {MONTHS_EN[month - 1]} {day}, {year}
+            {dateFormat === 'num'
+              ? `${year}. ${String(month).padStart(2, '0')}. ${String(day).padStart(2, '0')}`
+              : `${MONTHS_EN[month - 1]} ${day}, ${year}`}
           </div>
           <p style={{ fontSize: 15, lineHeight: 1.6, color: C_TXT_BODY, margin: '10px 0 0', wordBreak: 'keep-all' }}>
             {timeKorean}

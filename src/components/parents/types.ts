@@ -478,6 +478,7 @@ export interface ParentsInvitationContent {
   captionColor?: string     // 부제(작은 캡션) 색 — 비우면 포인트 색(고른 경우) 또는 보조 회색
   titleColor?: string       // 제목 색 — 비우면 먹색
   bodyColor?: string        // 본문 글자 색 — 비우면 기본(#5B554D), 밝은 배경에서만 적용
+  dateFormat?: 'en' | 'num'  // 예식 일시 큰 날짜 — en: January 9, 2027 (기본) · num: 2027. 01. 09
   sectionBaseColor?: string  // C안 기본 배경 (비우면 흰색)
   sectionTintColor?: string  // C안 틴티드 배경 (비우면 포인트 색 연하게 또는 연회색)
   tintedSections?: string[]  // 틴티드 배경을 쓸 섹션 키 (기본 없음 = 모두 기본 배경)

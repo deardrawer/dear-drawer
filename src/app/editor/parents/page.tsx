@@ -326,6 +326,7 @@ export interface ParentsInvitationData {
   captionColor?: string // 부제 색 (비우면 포인트 색 또는 보조 회색)
   titleColor?: string   // 제목 색 (비우면 먹색)
   bodyColor?: string    // 본문 글자 색 (비우면 기본)
+  dateFormat?: 'en' | 'num'  // 예식 일시 큰 날짜 표기 (기본 영문)
   sectionBaseColor?: string  // C안 기본 배경 (비우면 흰색)
   sectionTintColor?: string  // C안 틴티드 배경 (비우면 자동)
   tintedSections?: string[]  // 틴티드 배경 섹션 키 (기본 없음)

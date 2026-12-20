@@ -1002,6 +1002,34 @@ export default function ParentsStep3Content({
         </div>
         <WeddingDateNote className="-mt-1" />
 
+        {/* 날짜 표기 — 예식 일시의 큰 날짜 (영문 · 숫자) */}
+        <div className="space-y-1.5">
+          <Label className="text-xs">날짜 표기</Label>
+          <div className="grid grid-cols-2 gap-2">
+            {([
+              { id: 'en', sample: 'January 9, 2027', label: '영문' },
+              { id: 'num', sample: '2027. 01. 09', label: '숫자' },
+            ] as const).map((o) => {
+              const isSelected = (data.dateFormat || 'en') === o.id
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() => { updateData({ dateFormat: o.id === 'en' ? undefined : o.id }); setActiveSection?.('date') }}
+                  className="p-3 text-left transition-all rounded-lg"
+                  style={{
+                    border: `1.5px solid ${isSelected ? 'var(--ed-accent)' : 'var(--ed-border)'}`,
+                    backgroundColor: isSelected ? 'var(--ed-accent-weak)' : 'var(--ed-surface)',
+                  }}
+                >
+                  <div className="text-[16px] leading-snug" style={{ fontFamily: "'EB Garamond', 'Cormorant Garamond', serif", color: 'var(--ed-text)' }}>{o.sample}</div>
+                  <div className="text-[11px] mt-1" style={{ color: 'var(--ed-text-muted)' }}>{o.label}</div>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
         {/* 장소·오시는 길 표시 토글 */}
         <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
           <div>

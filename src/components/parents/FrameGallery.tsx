@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import CroppedImageDiv from '@/components/ui/CroppedImageDiv'
-import { C_TXT, C_TXT_SUB, C_SERIF, cCaption, cStagger } from './cStyle'
+import { C_TXT, C_TXT_SUB, C_SERIF, C_CAPTION, cCaption, cStagger } from './cStyle'
 
 interface FramePhoto {
   id: number
@@ -224,7 +224,8 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
 @keyframes rollIn { from { transform: translateY(var(--from)); opacity: 0 } to { transform: none; opacity: 1 } }
 @keyframes rollOut { from { transform: none; opacity: 1 } to { transform: translateY(var(--to)); opacity: 0 } }`}</style>
             {/* 연도 — 바뀐 자리 숫자만 굴러감 (아래로 넘기면 위로, 위로 넘기면 아래로) */}
-            {photos[current]?.year && <p style={{ margin: 0, fontFamily: C_SERIF, fontSize: 28, lineHeight: 1, color: C_TXT_SUB }}><RollingText text={photos[current].year!} dir={dir} /></p>}
+            {/* 연도 — 부제 색을 따라감 (기본: 포인트 색, 없으면 회색 · 2026-12-20) */}
+            {photos[current]?.year && <p style={{ margin: 0, fontFamily: C_SERIF, fontSize: 28, lineHeight: 1, color: C_CAPTION }}><RollingText text={photos[current].year!} dir={dir} /></p>}
             {photos[current]?.text && <p key={current} style={{ margin: '6px 0 0', fontSize: 14, lineHeight: 1.55, color: `color-mix(in srgb, ${C_TXT} 72%, ${C_TXT_SUB})`, wordBreak: 'keep-all', whiteSpace: 'pre-line', animation: 'frameCap .5s ease both' }}>{photos[current].text}</p>}
           </div>
         ) : (

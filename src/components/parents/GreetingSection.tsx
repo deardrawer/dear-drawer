@@ -4,7 +4,7 @@ import { useSectionHighlight } from './SectionHighlightContext'
 import { C_TXT, C_KSERIF, DEFAULT_GREETING_TITLE, cBody, cCaption, cDim, cStagger, cTitle } from './cStyle'
 
 interface GreetingSectionProps {
-  title?: string  // 인사말 제목 (비우면 기본 문구, 줄바꿈 가능)
+  title?: string  // 인사말 제목 — undefined 면 기본 문구, '' 면 숨김 (줄바꿈 가능)
   childName?: string
   greeting?: string
   parentSignature?: React.ReactNode
@@ -35,15 +35,19 @@ export default function GreetingSection({
   // childName · senderSide 는 호환용 — 자녀 호칭 문장(저희 딸 ○○이가 결혼합니다)은 첫 화면(EnvelopeScreen)에 표시
   const { ref, isActive, hasAppeared } = useSectionHighlight('greeting')
 
+  const titleText = title === undefined ? DEFAULT_GREETING_TITLE : title.trim()
   return (
     <section
       ref={ref as React.RefObject<HTMLDivElement>}
       style={{ backgroundColor: 'transparent', padding: '88px 32px 72px', ...cDim(isActive) }}
     >
       <p style={{ ...cCaption, ...cStagger(hasAppeared, 0.15) }}>모시는 글</p>
-      <h2 style={{ ...cTitle(23, 12), whiteSpace: 'pre-line', ...cStagger(hasAppeared, 0.3) }}>
-        {(title || '').trim() || DEFAULT_GREETING_TITLE}
-      </h2>
+      {/* 제목 — 손대지 않았으면 기본 문구, 직접 비웠으면 표시하지 않음 (2026-12-20) */}
+      {titleText && (
+        <h2 style={{ ...cTitle(23, 12), whiteSpace: 'pre-line', ...cStagger(hasAppeared, 0.3) }}>
+          {titleText}
+        </h2>
+      )}
 
       {greeting && (
         <p style={{ ...cBody(26), whiteSpace: 'pre-line', ...cStagger(hasAppeared, 0.5) }}>

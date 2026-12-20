@@ -12,7 +12,7 @@ import { Plus, X, GripVertical, ChevronUp, ChevronDown } from 'lucide-react'
 import { SortableList, SortableItem } from '@/components/ui/sortable-list'
 import ImageCropEditor from '@/components/parents/ImageCropEditor'
 import { uploadImage } from '@/lib/imageUpload'
-import { DEFAULT_ALBUM_TITLE, DEFAULT_ALBUM_CAPTION, DEFAULT_TIMELINE_TITLE, DEFAULT_TIMELINE_CAPTION, DEFAULT_RSVP_CAPTION, DEFAULT_RSVP_TITLE, DEFAULT_ACCOUNTS_NOTE, DEFAULT_SHARE_CAPTION } from '@/components/parents/cStyle'
+import { DEFAULT_GREETING_TITLE, DEFAULT_ALBUM_TITLE, DEFAULT_ALBUM_CAPTION, DEFAULT_TIMELINE_TITLE, DEFAULT_TIMELINE_CAPTION, DEFAULT_RSVP_CAPTION, DEFAULT_RSVP_TITLE, DEFAULT_ACCOUNTS_NOTE, DEFAULT_SHARE_CAPTION } from '@/components/parents/cStyle'
 import { POLAROID_PHOTO_ASPECT } from '@/components/parents/FrameGallery'
 
 // C안 사진 모양 선택지 (기본 = 저장값 없음)
@@ -311,14 +311,14 @@ export default function ParentsStep3Content({
         <div className="space-y-1.5">
           <Label className="text-xs">인사말 제목 (선택)</Label>
           <Textarea
-            value={data.greetingTitle || ''}
+            value={data.greetingTitle ?? DEFAULT_GREETING_TITLE}
             onChange={(e) => updateData({ greetingTitle: e.target.value })}
             onFocus={() => setActiveSection?.('greeting')}
-            placeholder={'귀한 걸음 하시어\n축복해 주시면 감사하겠습니다'}
+            placeholder={DEFAULT_GREETING_TITLE}
             rows={2}
             className="leading-relaxed"
           />
-          <p className="text-[11px]" style={{ color: 'var(--ed-text-muted)' }}>비워 두면 위 기본 문구가 표시됩니다.</p>
+          <p className="text-[11px]" style={{ color: 'var(--ed-text-muted)' }}>비워 두면 하객 화면에 표시되지 않습니다.</p>
         </div>
 
         <Label className="text-xs">인사말 본문</Label>
@@ -1800,10 +1800,11 @@ export default function ParentsStep3Content({
                     className="mt-0.5 flex-shrink-0 rounded-full"
                     style={{ width: 16, height: 16, boxShadow: selected ? 'inset 0 0 0 5px var(--ed-accent, #1F1D1A)' : 'inset 0 0 0 1.5px var(--ed-border-strong, #BDBDBD)' }}
                   />
-                  <span>
+                  <span className="flex-1 min-w-0">
                     <span className="block text-sm font-medium" style={{ color: 'var(--ed-text)' }}>{opt.label}</span>
                     <span className="block text-xs mt-0.5" style={{ color: 'var(--ed-text-muted)' }}>{opt.desc}</span>
                   </span>
+                  <RsvpGuideFigure kind={opt.value} />
                 </button>
               )
             })}
@@ -2034,5 +2035,45 @@ export default function ParentsStep3Content({
         )}
       </section>
     </div>
+  )
+}
+
+/** 참석 여부 안내 방식 — 휴대폰 화면 그림 (어디에 창 · 버튼이 나오는지) */
+function RsvpGuideFigure({ kind }: { kind: 'bottom' | 'date' | 'venue' }) {
+  const ink = '#1F1D1A', line = '#E7E5E2', soft = '#F4F2EF'
+  const bars = (ys: number[]) => ys.map((y) => <rect key={y} x={9} y={y} width={y % 2 ? 22 : 30} height={2.6} rx={1.3} fill={line} />)
+  return (
+    <svg width="46" height="78" viewBox="0 0 46 78" aria-hidden className="flex-shrink-0">
+      <rect x="0.75" y="0.75" width="44.5" height="76.5" rx="8" fill="#FFFFFF" stroke="#DAD7D3" strokeWidth="1.5" />
+      {kind === 'bottom' && (<>
+        {bars([10, 16, 22, 30, 36])}
+        {/* 맨 아래에서 올라온 참석 여부 창 */}
+        <path d="M1.5 50 Q1.5 45 6.5 45 H39.5 Q44.5 45 44.5 50 V69 Q44.5 76.5 37 76.5 H9 Q1.5 76.5 1.5 69 Z" fill={soft} stroke={ink} strokeWidth="1.2" />
+        <rect x="19" y="48" width="8" height="1.6" rx="0.8" fill="#C9C5BF" />
+        <rect x="12" y="54" width="22" height="2.4" rx="1.2" fill={ink} />
+        <rect x="9" y="61" width="28" height="5" rx="1.5" fill="#FFFFFF" stroke="#D9D5CF" strokeWidth="0.8" />
+      </>)}
+      {kind === 'date' && (<>
+        {/* 예식 일정 (달력) */}
+        <rect x="9" y="10" width="28" height="3" rx="1.5" fill={line} />
+        {[0, 1, 2].map((r) => [0, 1, 2, 3, 4].map((c) => (
+          <circle key={`${r}-${c}`} cx={11 + c * 6} cy={19 + r * 6} r={1.3} fill={r === 1 && c === 3 ? ink : '#D5D2CD'} />
+        )))}
+        {bars([40, 46, 52])}
+        {/* 화면 아래 떠 있는 버튼 */}
+        <rect x="9" y="64" width="28" height="7" rx="3.5" fill="#FFFFFF" stroke={ink} strokeWidth="1.2" />
+        <rect x="15" y="66.8" width="16" height="1.6" rx="0.8" fill={ink} />
+      </>)}
+      {kind === 'venue' && (<>
+        {/* 예식 장소 (지도 + 핀) */}
+        <rect x="9" y="9" width="28" height="18" rx="2" fill={soft} />
+        <path d="M23 12.5c-2.2 0-3.8 1.6-3.8 3.7 0 2.7 3.8 6.3 3.8 6.3s3.8-3.6 3.8-6.3c0-2.1-1.6-3.7-3.8-3.7z" fill={ink} />
+        <circle cx="23" cy="16.2" r="1.2" fill={soft} />
+        {/* 장소 다음 참석 여부 버튼 */}
+        <rect x="12" y="34" width="22" height="2.4" rx="1.2" fill="#BDB8B1" />
+        <rect x="9" y="40" width="28" height="7" rx="3.5" fill={ink} />
+        {bars([55, 61, 67])}
+      </>)}
+    </svg>
   )
 }

@@ -389,7 +389,7 @@ export interface ParentsInvitationContent {
 
   // 본문 인사말
   greeting: string
-  greetingTitle?: string  // 인사말 제목 (비우면 기본 문구)
+  greetingTitle?: string  // 인사말 제목 — undefined 면 기본 문구, '' 면 숨김
 
   // 타임라인
   timelineEnabled?: boolean

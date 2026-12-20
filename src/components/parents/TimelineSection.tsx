@@ -138,11 +138,15 @@ export default function TimelineSection({
   // 제목 등장 (기존과 같이 제목이 절반 이상 보일 때)
   const titleRef = useRef<HTMLParagraphElement>(null)
   const [isTitleVisible, setIsTitleVisible] = useState(false)
+  // 앨범 ↔ 기본을 바꾸면 제목 자리가 새로 생기므로 다시 지켜봄 (처음 한 번만 보면 앨범으로 열었다 기본으로 바꿨을 때 제목이 안 보임)
+  const hasFramePhotos = items.some((it) => !!(it.image?.url || it.imageUrl))
+  const showsList = !(layout === 'frame' && hasFramePhotos)
   useEffect(() => {
+    if (!showsList) return
     const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setIsTitleVisible(true) }, { threshold: 0.5 })
     if (titleRef.current) observer.observe(titleRef.current)
     return () => observer.disconnect()
-  }, [])
+  }, [showsList])
   const titleAppeared = hasAppeared && isTitleVisible
 
   // 가장 많이 보이는 항목을 활성으로

@@ -1,4 +1,5 @@
 import { getInvitationById, getInvitationBySlug, getInvitationByAlias, recordPageView, getGuestById, recordGuestView } from "@/lib/db";
+import { preloadFirstScreenImage } from "@/lib/firstScreenImage";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { isUUID } from "@/lib/slug";
@@ -172,6 +173,8 @@ export default async function InvitationPage({ params, searchParams }: PageProps
   }
 
   const isPaid = invitation.is_paid === 1;
+  // 첫 화면(잠금화면) 사진은 페이지를 열자마자 받기 시작
+  preloadFirstScreenImage(invitation.template_id, invitationContent);
 
   // 감사장은 별도 렌더링 (props가 다름)
   if (invitation.template_id === 'narrative-thankyou') {

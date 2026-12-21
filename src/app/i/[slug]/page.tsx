@@ -1,4 +1,5 @@
 import { getInvitationBySlug, getInvitationByAlias, getInvitationById, recordPageView, getGuestById, getGreetingTemplateById, recordGuestView } from "@/lib/db";
+import { preloadFirstScreenImage } from "@/lib/firstScreenImage";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
 import InvitationClient from "./InvitationClient";
@@ -157,6 +158,8 @@ export default async function InvitationPage({ params, searchParams }: PageProps
   }
 
   const isPaid = invitation.is_paid === 1;
+  // 첫 화면(잠금화면) 사진은 페이지를 열자마자 받기 시작
+  preloadFirstScreenImage(invitation.template_id, invitationContent);
   const isFamily = invitation.template_id === 'narrative-family';
   const isMagazine = invitation.template_id === 'narrative-magazine';
   const isFilm = invitation.template_id === 'narrative-film';

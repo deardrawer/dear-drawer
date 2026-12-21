@@ -196,7 +196,10 @@ function useProgressiveSrc(src: string | undefined, on: boolean) {
     setReady(false)
     let alive = true
     preloadPhoto(src).then(() => { if (alive) setReady(true) })
-    return () => { alive = false }
+    // 2초 안에 다 못 받으면(느린 데이터 · 사파리 해독 지연) 그래도 원본으로 바꿈 — 흐린 작은 판에 멈춰 있지 않게
+    //   (QR 로 열 때 가끔 첫 화면이 흐리게 남던 문제 · 2026-12-21) 원본은 브라우저가 받는 대로 그림
+    const t = setTimeout(() => { if (alive) setReady(true) }, 2000)
+    return () => { alive = false; clearTimeout(t) }
   }, [src, on])
   if (!src || !on) return src
   if (ready || loadedPhotos.has(src)) return src

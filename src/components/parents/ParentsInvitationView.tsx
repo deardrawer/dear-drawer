@@ -1,4 +1,5 @@
 'use client'
+import { kakaoShareButtons } from '@/lib/kakaoShareButtons'
 
 import { preloadOpeningImage, usePrefetchAfter } from '@/lib/imageLoading'
 import { useState, useRef, useEffect, useCallback } from 'react'
@@ -772,6 +773,8 @@ export default function ParentsInvitationView({
               signature={senderSignature}
               showCaption
               caption={data.shareCaption}
+              invitationId={invitationId}
+              hasVenue={data.wedding.showVenue !== false && !!(data.wedding.venue?.address || data.wedding.venue?.name)}
               showButtons={data.shareEnabled !== false}
             />
             </SectionTint>

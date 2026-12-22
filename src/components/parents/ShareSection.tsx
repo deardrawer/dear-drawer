@@ -1,4 +1,5 @@
 'use client'
+import { kakaoShareButtons } from '@/lib/kakaoShareButtons'
 
 import { useSectionHighlight } from './SectionHighlightContext'
 import { C_TXT_BODY, C_TXT, C_KSERIF, C_SERIF, C_TXT_SUB, cCaption, cDim, cPill, cStagger, DEFAULT_SHARE_CAPTION, pillFont, pillSize } from './cStyle'
@@ -14,6 +15,8 @@ interface ShareSectionProps {
   signature?: React.ReactNode   // C안 맺음말 아래 보내는 분 (선택)
   showCaption?: boolean         // 참석 여부 섹션이 없을 때 작은 안내 문구 표시
   caption?: string              // 작은 안내 문구 — undefined 면 기본, '' 면 숨김
+  invitationId?: string         // 카톡 카드 '위치보기' 버튼용
+  hasVenue?: boolean            // 예식장 주소가 있을 때만 '위치보기'
   showButtons?: boolean         // 공유 버튼(+ 안내 문구) — 꺼도 with love · 서명 · dear drawer 는 남김
 }
 
@@ -28,6 +31,8 @@ export default function ShareSection({
   showCaption = false,
   caption,
   showButtons = true,
+  invitationId,
+  hasVenue = false,
 }: ShareSectionProps) {
   const captionText = caption === undefined ? DEFAULT_SHARE_CAPTION : caption.trim()
   const capOn = showButtons && showCaption && !!captionText
@@ -87,15 +92,8 @@ export default function ShareSection({
                   webUrl: window.location.href,
                 },
               },
-              buttons: [
-                {
-                  title: '청첩장 보기',
-                  link: {
-                    mobileWebUrl: window.location.href,
-                    webUrl: window.location.href,
-                  },
-                },
-              ],
+              // 청첩장 보기 + 위치보기 (예식장 주소가 있을 때)
+              buttons: kakaoShareButtons(window.location.href, invitationId, { hasVenue }),
             })
           } else {
             navigator.clipboard.writeText(window.location.href)

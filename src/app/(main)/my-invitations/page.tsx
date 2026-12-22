@@ -1,4 +1,5 @@
 'use client'
+import { kakaoShareButtons } from '@/lib/kakaoShareButtons'
 
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { saveQrImage } from '@/lib/saveQrImage'
@@ -616,7 +617,7 @@ export default function MyInvitationsPage() {
           imageHeight: kakaoImgSize.h,
           link: { mobileWebUrl: url, webUrl: url },
         },
-        buttons: [{ title: '모바일 청첩장 보기', link: { mobileWebUrl: url, webUrl: url } }],
+        buttons: kakaoShareButtons(url, shareInvitation.id, { viewTitle: '모바일 청첩장 보기', hasVenue: !!shareInvitation.venue_name }),  // + 위치보기
       })
     } else {
       navigator.clipboard.writeText(url)

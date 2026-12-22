@@ -1,4 +1,5 @@
 'use client'
+import { kakaoShareButtons } from '@/lib/kakaoShareButtons'
 
 import { useState } from 'react'
 
@@ -180,15 +181,8 @@ export default function GuestList({
                 webUrl: link,
               },
             },
-            buttons: [
-              {
-                title: '청첩장 보기',
-                link: {
-                  mobileWebUrl: link,
-                  webUrl: link,
-                },
-              },
-            ],
+            // 청첩장 보기 + 위치보기
+            buttons: kakaoShareButtons(link, inviteId),
           })
         } else {
           // SDK가 아직 로딩 중 - 링크 복사로 대체

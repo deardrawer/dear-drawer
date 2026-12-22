@@ -1,4 +1,5 @@
 'use client'
+import { kakaoShareButtons } from '@/lib/kakaoShareButtons'
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
@@ -233,14 +234,15 @@ export default function Step6Publish({
       kakaoWindow.Kakao.Share.sendDefault({
         objectType: 'feed',
         content: {
-          title: `${invitation.groom.name || '신랑'} ❤️ ${invitation.bride.name || '신부'}의 결혼식`,
-          description: '모바일 청첩장이 도착했습니다',
+          // 공유 제목 · 설명은 고객이 정한 값으로 (비워 두면 기본 문구) — 발행 단계 버튼만 고정 문구로 보내던 문제 (2026-12-22)
+          title: (inv.meta?.title || '').trim() || `${invitation.groom.name || '신랑'} ❤️ ${invitation.bride.name || '신부'}의 결혼식`,
+          description: (inv.meta?.description || '').trim() || '모바일 청첩장이 도착했습니다',
           imageUrl,
           imageWidth: kakaoImgSize.w,
           imageHeight: kakaoImgSize.h,
           link: { mobileWebUrl: invitationUrl, webUrl: invitationUrl },
         },
-        buttons: [{ title: '청첩장 보기', link: { mobileWebUrl: invitationUrl, webUrl: invitationUrl } }],
+        buttons: kakaoShareButtons(invitationUrl, invitationId, { hasVenue: !!(invitation.wedding?.venue?.address || invitation.wedding?.venue?.name) }),  // 청첩장 보기 + 위치보기
       })
     } else {
       navigator.clipboard.writeText(invitationUrl)

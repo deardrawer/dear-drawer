@@ -1,4 +1,5 @@
 'use client'
+import { kakaoShareButtons } from '@/lib/kakaoShareButtons'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import type { Invitation } from '@/types/invitation'
@@ -1391,7 +1392,7 @@ export default function InvitationClientClassic({ invitation, content, isPaid, i
       kw.Kakao.Share.sendDefault({
         objectType: 'feed',
         content: { title, description: desc, imageUrl: img || 'https://invite.deardrawer.com/og-image.png', imageWidth: sz.w, imageHeight: sz.h, link: { mobileWebUrl: shareUrl, webUrl: shareUrl } },
-        buttons: [{ title: tr('청첩장 보기', 'View Invitation'), link: { mobileWebUrl: shareUrl, webUrl: shareUrl } }],
+        buttons: kakaoShareButtons(shareUrl, invitation?.id ? String(invitation.id) : null, { viewTitle: tr('청첩장 보기', 'View Invitation'), hasVenue: !!venue.address }),  // + 위치보기
       })
     } else {
       // 카카오 SDK 를 못 쓰는 환경(미리보기 등) → 링크 복사로 대신

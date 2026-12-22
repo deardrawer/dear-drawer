@@ -1,4 +1,5 @@
 'use client'
+import { kakaoShareButtons } from '@/lib/kakaoShareButtons'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { getButtonBgLightColor } from '@/lib/colorUtils'
@@ -389,15 +390,8 @@ export default function GuestFloatingButton({ themeColors, fonts, invitation, op
             webUrl: invitationUrl,
           },
         },
-        buttons: [
-          {
-            title: '모바일 청첩장 보기',
-            link: {
-              mobileWebUrl: invitationUrl,
-              webUrl: invitationUrl,
-            },
-          },
-        ],
+        // 청첩장 보기 + 위치보기 (예식장 주소가 있을 때)
+        buttons: kakaoShareButtons(invitationUrl, invitation.invitationId, { viewTitle: '모바일 청첩장 보기', hasVenue: showLocation !== false && !!(invitation.venue_address || invitation.venue_name) }),
       })
       closeModal()
     } else {

@@ -1,4 +1,5 @@
 'use client'
+import { kakaoShareButtons } from '@/lib/kakaoShareButtons'
 
 import { useState, useEffect, useRef } from 'react'
 import { saveQrImage } from '@/lib/saveQrImage'
@@ -278,15 +279,8 @@ export default function ShareModal({
             webUrl: invitationUrl,
           },
         },
-        buttons: [
-          {
-            title: '모바일 청첩장 보기',
-            link: {
-              mobileWebUrl: invitationUrl,
-              webUrl: invitationUrl,
-            },
-          },
-        ],
+        // 청첩장 보기 + 위치보기 (예식장 주소가 있을 때)
+        buttons: kakaoShareButtons(invitationUrl, invitationId, { viewTitle: '모바일 청첩장 보기', hasVenue: !!(venueAddress || venueName) }),
       })
     } catch (error) {
       console.error('Kakao share error:', error)

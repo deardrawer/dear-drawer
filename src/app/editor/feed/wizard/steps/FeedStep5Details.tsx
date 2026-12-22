@@ -1,4 +1,5 @@
 'use client'
+import AccountRevealField from '@/components/editor/AccountRevealField'
 
 import SharedRsvpLinkField from '@/components/editor/SharedRsvpLinkField'
 import type { FeedInvitationData } from '../../page'
@@ -118,6 +119,7 @@ export default function FeedStep5Details({
         <h3 className="text-base font-semibold text-gray-900">
           마음 전하실 곳
         </h3>
+        <AccountRevealField value={data.accountReveal} weddingDate={data.wedding?.date} onChange={(v) => updateData({ accountReveal: v })} />
 
         <div className="space-y-4">
           {/* 신랑측 계좌 */}

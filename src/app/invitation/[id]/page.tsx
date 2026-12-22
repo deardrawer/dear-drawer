@@ -1,4 +1,5 @@
 import { getInvitationById, getInvitationBySlug, getInvitationByAlias, recordPageView, getGuestById, recordGuestView } from "@/lib/db";
+import { guestSafeContent, guestSafeRow } from "@/lib/accountReveal";
 import { preloadFirstScreenImage } from "@/lib/firstScreenImage";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -171,6 +172,9 @@ export default async function InvitationPage({ params, searchParams }: PageProps
       console.error("Failed to parse invitation content:", e);
     }
   }
+  // 계좌 공개 시점 전이면 하객에게 보내기 전에 계좌를 지움 (화면 · 페이지 데이터 모두)
+  invitationContent = guestSafeContent(invitationContent, invitation.wedding_date);
+  const guestInvitation = guestSafeRow(invitation);
 
   const isPaid = invitation.is_paid === 1;
   // 첫 화면(잠금화면) 사진은 페이지를 열자마자 받기 시작
@@ -180,7 +184,7 @@ export default async function InvitationPage({ params, searchParams }: PageProps
   if (invitation.template_id === 'narrative-thankyou') {
     return (
       <InvitationClientThankYou
-        invitation={invitation}
+        invitation={guestInvitation}
         content={invitationContent}
         isPaid={isPaid}
         isPreview={isPreview}
@@ -206,7 +210,7 @@ export default async function InvitationPage({ params, searchParams }: PageProps
 
   return (
     <ClientComponent
-      invitation={invitation}
+      invitation={guestInvitation}
       content={invitationContent}
       isPaid={isPaid}
       isPreview={isPreview}

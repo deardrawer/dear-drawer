@@ -175,6 +175,7 @@ export interface PhonePerson extends PhoneAvatarFields {
 }
 
 export interface PhoneData {
+  accountReveal?: import('@/lib/accountReveal').AccountReveal  // 계좌 공개 시점 (없으면 바로 공개)
   /** D-Day 팝업 — 다른 템플릿과 같은 모양 (lib/ddayPopupTypes) */
   ddayPopup?: DdayPopupData
   groom: PhonePerson

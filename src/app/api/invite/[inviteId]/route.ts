@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { guestSafeContent, guestSafeRow } from "@/lib/accountReveal";
 import { getInvitationById, recordPageView } from "@/lib/db";
 
 // GET: 청첩장 정보 조회 (공개 API)
@@ -41,7 +42,7 @@ export async function GET(
         main_image: invitation.main_image,
         gallery_images: invitation.gallery_images,
         greeting_message: invitation.greeting_message,
-        content: invitation.content,
+        content: guestSafeRow(invitation).content,  // 계좌 공개 시점 전이면 계좌를 지운 내용
         is_paid: invitation.is_paid,
       },
     });

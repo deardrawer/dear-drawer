@@ -24,6 +24,7 @@ const PhoneLockIntro = dynamic(() => import('@/components/invitation/phone/Phone
 
 // Feed 에디터용 데이터 타입
 export interface FeedInvitationData {
+  accountReveal?: import('@/lib/accountReveal').AccountReveal  // 계좌 공개 시점 (없으면 바로 공개)
   id?: string
 
   // Display ID (e.g. "mj♥sy")

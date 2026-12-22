@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { guestSafeContent, guestSafeRow } from "@/lib/accountReveal";
 import { cookies } from 'next/headers'
 import { getPostDrawerByShareSlug, shareCookieToken, isPostDrawerLockedByExpiry } from '@/lib/postDrawer'
 import { getInvitationById } from '@/lib/db'
@@ -79,5 +80,6 @@ export default async function SharePage({ params }: { params: Promise<{ shareSlu
   } catch {
     content = null
   }
-  return <InvitationBody invitation={inv} content={content} isPaid={inv.is_paid === 1} />
+  // 계좌 공개 시점 전이면 계좌를 지움
+  return <InvitationBody invitation={guestSafeRow(inv)} content={guestSafeContent(content, inv.wedding_date)} isPaid={inv.is_paid === 1} />
 }

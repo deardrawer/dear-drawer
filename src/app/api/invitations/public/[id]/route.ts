@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { guestSafeContent, guestSafeRow } from "@/lib/accountReveal";
 import { getInvitationById, recordPageView } from "@/lib/db";
 
 interface RouteParams {
@@ -25,7 +26,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       console.error("Failed to record page view:", e);
     }
 
-    return NextResponse.json({ invitation });
+    // 계좌 공개 시점 전이면 계좌를 지운 내용
+    return NextResponse.json({ invitation: guestSafeRow(invitation) });
   } catch (error) {
     console.error("Get public invitation error:", error);
     return NextResponse.json(

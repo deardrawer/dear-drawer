@@ -1,4 +1,5 @@
 'use client'
+import AccountRevealField from '@/components/editor/AccountRevealField'
 
 import { useState } from 'react'
 import { Plus, Trash2, ChevronUp, ChevronDown } from 'lucide-react'
@@ -518,6 +519,9 @@ export default function EssayStep3Details({ data, updateData, updateNestedData, 
           </h3>
           <Switch checked={data.sectionVisibility.bankAccounts} onCheckedChange={v => updateNestedData('sectionVisibility.bankAccounts', v)} />
         </div>
+        {data.sectionVisibility.bankAccounts && (
+          <AccountRevealField value={data.accountReveal} weddingDate={data.wedding?.date} onChange={(v) => updateData({ accountReveal: v })} />
+        )}
 
         {data.sectionVisibility.bankAccounts && (
           <div className="space-y-4">

@@ -1,4 +1,5 @@
 'use client'
+import AccountRevealField from '@/components/editor/AccountRevealField'
 
 import { useState, useRef, useEffect } from 'react'
 import WeddingDateNote from '@/components/editor/WeddingDateNote'
@@ -1958,6 +1959,9 @@ export default function ParentsStep3Content({
             onCheckedChange={(checked) => updateNestedData('accounts.enabled', checked)}
           />
         </div>
+        {data.accounts?.enabled !== false && (
+          <AccountRevealField value={data.accountReveal} weddingDate={data.wedding?.date} onChange={(v) => updateData({ accountReveal: v })} />
+        )}
 
         {data.accounts?.enabled !== false && (
           <div className="space-y-1.5">

@@ -469,6 +469,7 @@ export interface ParentsInvitationContent {
   shareEnabled?: boolean  // 맨 아래 공유(카카오톡 공유 · 링크 복사) 표시 — 기본 켬
   shareCaption?: string  // 공유 버튼 위 작은 문구 — undefined 면 기본, '' 면 숨김
   rsvpGuide?: 'bottom' | 'date' | 'venue'  // 참석 여부 안내 방식 — 하단 팝업형(기본) · 예식 일정부터 · 예식 장소부터 화면 아래 버튼
+  accountReveal?: import('@/lib/accountReveal').AccountReveal  // 계좌 공개 시점 (없으면 바로 공개)
   rsvpNotice?: string
 
   // 디자인

@@ -1,4 +1,5 @@
 'use client'
+import AccountRevealField from '@/components/editor/AccountRevealField'
 
 /**
  * THE PHONE 에디터 — 폰 화면이 곧 편집 캔버스.
@@ -1790,6 +1791,7 @@ function PhoneEditorContent() {
     if (screen === 'gift') return (
       <Section title="마음 전하기">
         {appToggle('gift')}
+        <AccountRevealField value={data.accountReveal} weddingDate={data.wedding?.date} onChange={(v) => update(d => ({ ...d, accountReveal: v }))} />
         {designPick('giftStyle', 'gift', [['mail', '메일', '두 사람이 보낸 편지'], ['invite', '유리 시트', '사진 위 계좌 목록']])}
         <Field label="제목"><input className={inputCls} value={data.phone.giftTitle ?? ''} placeholder={GIFT_TITLE} onChange={e => setPhone({ giftTitle: e.target.value })} /></Field>
         <Field label="글"><textarea rows={4} className={inputCls} value={data.phone.giftMessage ?? GIFT_MESSAGE} onChange={e => setPhone({ giftMessage: e.target.value })} /></Field>

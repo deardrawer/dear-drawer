@@ -1,4 +1,5 @@
 'use client'
+import AccountRevealField from '@/components/editor/AccountRevealField'
 
 import { ChevronUp, ChevronDown } from 'lucide-react'
 import { Input } from '@/components/ui/input'
@@ -112,6 +113,7 @@ export default function ClassicStepContent({ data, updateNestedData, invitationI
       {/* 마음 전하실 곳 (계좌) */}
       <section className="space-y-4">
         <h3 className="text-base font-semibold text-gray-900">마음 전하실 곳</h3>
+        <AccountRevealField value={data.accountReveal} weddingDate={data.wedding?.date} onChange={(v) => updateNestedData('accountReveal', v)} />
 
         <div className="space-y-1.5">
           <Label className="text-sm font-medium">안내 문구 (선택)</Label>

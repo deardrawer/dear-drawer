@@ -1,4 +1,5 @@
 import { getInvitationById, getInvitationBySlug, getGuestById, getGreetingTemplateById, recordPageView, recordGuestView } from "@/lib/db";
+import { guestSafeContent, guestSafeRow } from "@/lib/accountReveal";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import InvitationClientPage from "./InvitationClientPage";
@@ -218,7 +219,7 @@ export default async function InvitationPage({ params, searchParams }: PageProps
   const initialInvitation = {
     id: invitation.id,
     template_id: invitation.template_id,
-    content: invitation.content,
+    content: guestSafeRow(invitation).content,  // 계좌 공개 시점 전이면 계좌를 지운 내용
     is_paid: invitation.is_paid,
   };
 

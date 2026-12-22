@@ -40,6 +40,7 @@ export interface ClassicPersonInfo {
 }
 
 export interface ClassicInvitationData {
+  accountReveal?: import('@/lib/accountReveal').AccountReveal  // 계좌 공개 시점 (없으면 바로 공개)
   id?: string
   slug?: string
 

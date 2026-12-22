@@ -18,6 +18,7 @@ import '@/components/dday/dday-popup.css'
 
 // Essay 에디터용 데이터 타입
 export interface EssayInvitationData {
+  accountReveal?: import('@/lib/accountReveal').AccountReveal  // 계좌 공개 시점 (없으면 바로 공개)
   id?: string
 
   // 콘텐츠 모드: 러브스토리 or 인터뷰

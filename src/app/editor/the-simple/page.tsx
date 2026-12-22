@@ -1,4 +1,5 @@
 'use client'
+import AccountRevealField from '@/components/editor/AccountRevealField'
 
 import { Suspense, useEffect, useRef, useState } from 'react'
 import WeddingDateNote from '@/components/editor/WeddingDateNote'
@@ -282,6 +283,7 @@ import type { DdayPopupData } from '@/lib/ddayPopupTypes'
  * THE SIMPLE 에디터 데이터 타입
  */
 export interface TheSimpleInvitationData {
+  accountReveal?: import('@/lib/accountReveal').AccountReveal  // 계좌 공개 시점 (없으면 바로 공개)
   id?: string
   slug?: string
 
@@ -2493,14 +2495,17 @@ function TheSimpleEditorContent() {
                         // 계좌번호 안내 에디터
                         if (type === 'account') {
                           return (
-                            <AccountEditor
-                              value={data.sections.account}
-                              onChange={(next) =>
-                                updateData({
-                                  sections: { ...data.sections, account: next },
-                                })
-                              }
-                            />
+                            <div className="space-y-5">
+                              <AccountRevealField value={data.accountReveal} weddingDate={data.wedding?.date} onChange={(v) => updateData({ accountReveal: v })} />
+                              <AccountEditor
+                                value={data.sections.account}
+                                onChange={(next) =>
+                                  updateData({
+                                    sections: { ...data.sections, account: next },
+                                  })
+                                }
+                              />
+                            </div>
                           )
                         }
 

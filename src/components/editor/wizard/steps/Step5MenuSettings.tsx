@@ -1,4 +1,5 @@
 'use client'
+import AccountRevealField from '@/components/editor/AccountRevealField'
 
 import { useEditorStore } from '@/store/editorStore'
 import { Input } from '@/components/ui/input'
@@ -1018,6 +1019,9 @@ export default function Step5MenuSettings() {
             onCheckedChange={() => toggleSectionVisibility('bankAccounts')}
           />
         </div>
+        {invitation.sectionVisibility.bankAccounts && (
+          <AccountRevealField value={invitation.accountReveal} weddingDate={invitation.wedding?.date} onChange={(v) => updateField('accountReveal', v)} />
+        )}
 
         {invitation.sectionVisibility.bankAccounts && (isMagazine || isFilm) && (
           <div className="flex items-center justify-between p-3 rounded-lg" style={{ background: 'var(--ed-surface-2)', border: '1px solid var(--ed-border)' }}>

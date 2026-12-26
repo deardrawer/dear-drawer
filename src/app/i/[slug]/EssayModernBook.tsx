@@ -5,6 +5,8 @@
 // 기존 에세이 콘텐츠 필드(chapters/interviews, greeting, gallery, wedding, accounts, rsvp…)를 그대로 읽는다 — 새 필수 필드 없음.
 import { useState, useEffect, useRef, useCallback, type CSSProperties, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
 import RsvpForm from '@/components/invitation/RsvpForm'
+import GuestbookOwnActions, { GuestbookPasswordField } from '@/components/invitation/GuestbookOwnActions'
+import { saveKeyFromResponse } from '@/lib/guestbookKeys'
 import { parseDateOnly } from '@/lib/dateOnly'
 
 // ===== 데이터 타입 (에세이 콘텐츠 중 이 컨셉이 읽는 부분) =====
@@ -14,7 +16,7 @@ interface MPerson { name?: string; nameEn?: string; firstName?: string; phone?: 
 interface MChapter { title?: string; subtitle?: string; body?: string; photo?: string; photoCrop?: { x: number; y: number; width: number; height: number }; location?: string; date?: string }
 interface MInterview { question?: string; answer?: string; answerer?: string }
 interface MInfoItem { title?: string; content?: string; enabled?: boolean; buttonText?: string; url?: string }
-interface MGuestMsg { id?: string; guest_name?: string; message?: string; created_at?: string }
+interface MGuestMsg { hasPassword?: boolean; id?: string; guest_name?: string; message?: string; created_at?: string }
 interface MCropSettings { cropX?: number; cropY?: number; cropWidth?: number; cropHeight?: number }
 
 export interface ModernEssayData {
@@ -818,6 +820,7 @@ function Guestbook({ data, invitationId, isSample }: { data: ModernEssayData; in
   const essay = data.content?.guestbookEssay ? paras(data.content.guestbookEssay).join(' ') : '이야기의 마지막 페이지는 여러분의 한 마디로 채워집니다. 축하, 응원, 안부 한 줄도 저희에게는 소중한 선물이에요.'
   const [messages, setMessages] = useState<MGuestMsg[]>(isSample ? data.content?.sampleGuestbook || [] : [])
   const [name, setName] = useState('')
+  const [guestPassword, setGuestPassword] = useState('')
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => {
@@ -832,8 +835,8 @@ function Guestbook({ data, invitationId, isSample }: { data: ModernEssayData; in
     if (isSample) { setMessages((prev) => [{ id: `s-${Date.now()}`, guest_name: name.trim(), message: message.trim() }, ...prev]); setName(''); setMessage(''); return }
     setSubmitting(true)
     try {
-      const res = await fetch('/api/guestbook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invitationId, guestName: name.trim(), message: message.trim() }) })
-      if (res.ok) { const d = await res.json() as { data?: MGuestMsg } & MGuestMsg; setMessages((prev) => [d.data || d, ...prev]); setName(''); setMessage('') }
+      const res = await fetch('/api/guestbook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invitationId, guestName: name.trim(), message: message.trim(), password: guestPassword || undefined }) })
+      if (res.ok) { const d = await res.json() as { data?: MGuestMsg } & MGuestMsg; saveKeyFromResponse(invitationId, d); setMessages((prev) => [d.data || d, ...prev]); setName(''); setMessage(''); setGuestPassword('') }
     } catch { /* 무시 */ }
     setSubmitting(false)
   }
@@ -845,6 +848,7 @@ function Guestbook({ data, invitationId, isSample }: { data: ModernEssayData; in
       <div className="es-f14" style={{ fontFamily: BODY, fontSize: 14.5, lineHeight: 1.8, color: SUB, marginTop: 12, wordBreak: 'keep-all' }}>{essay}</div>
       <div style={{ marginTop: 22 }}>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="성함" maxLength={20} style={inputStyle} />
+        <GuestbookPasswordField value={guestPassword} onChange={setGuestPassword} style={{ ...inputStyle, marginTop: 6 }} />
         <textarea value={message} onChange={(e) => setMessage(e.target.value)} placeholder="축하의 한 마디를 남겨 주세요" maxLength={500} rows={3} style={{ ...inputStyle, resize: 'none', lineHeight: 1.7, marginTop: 6 }} />
         <button onClick={submit} disabled={disabled} style={{ display: 'block', width: '100%', height: 48, marginTop: 16, background: INK, color: '#fff', fontFamily: SANS, fontSize: 14, fontWeight: 600, opacity: disabled ? 0.35 : 1 }}>{submitting ? '남기는 중…' : '남기기'}</button>
       </div>
@@ -854,6 +858,10 @@ function Guestbook({ data, invitationId, isSample }: { data: ModernEssayData; in
             <div key={m.id || k} style={{ padding: '14px 0', borderTop: `1px solid ${LINE}`, fontFamily: SANS }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: INK }}>{m.guest_name}</div>
               <div style={{ fontSize: 13, color: SUB, lineHeight: 1.7, marginTop: 4, wordBreak: 'keep-all' }}>{m.message}</div>
+              {m.id && <GuestbookOwnActions invitationId={isSample ? null : invitationId} message={{ id: m.id, message: m.message || '', hasPassword: m.hasPassword }}
+                onUpdated={(id, text) => setMessages((prev) => prev.map((x) => x.id === id ? { ...x, message: text } : x))}
+                onDeleted={(id) => setMessages((prev) => prev.filter((x) => x.id !== id))}
+                style={{ fontFamily: SANS, fontSize: 11, marginTop: 6, color: SUB }} />}
             </div>
           ))}
         </div>

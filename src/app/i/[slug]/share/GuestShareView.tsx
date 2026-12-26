@@ -3,6 +3,7 @@
  * 흰 바탕 · 대표 사진 커버 · 세리프 이름 · 두 사람 말투
  */
 import type { CSSProperties, ReactNode } from 'react'
+import { BackToInvitationLink } from '@/lib/returnFromShare'
 import type { ShareLook } from '@/lib/guestShareLook'
 import { GUEST_SHARE_OPEN_DAYS } from '@/lib/guestShareLook'
 import { PHONE_FONT_VARS } from '@/components/invitation/phone/phoneFonts'
@@ -106,7 +107,7 @@ export function GsCoverLayout({ look, dim = 0, children, bottom }: { look: Share
 export function GsStatusScreen({ look, kind, invitationHref }: { look: ShareLook; kind: 'before' | 'closed' | 'off'; invitationHref?: string | null }) {
   const dday = look.since !== null && look.since < 0 ? `D-${-look.since}` : null
   return (
-    <GsCoverLayout look={look} dim={0.35} bottom={invitationHref ? <a href={invitationHref} style={gsBtn(false)}>청첩장 보기</a> : undefined}>
+    <GsCoverLayout look={look} dim={0.35} bottom={invitationHref ? <BackToInvitationLink href={invitationHref} style={gsBtn(false)}>청첩장 보기</BackToInvitationLink> : undefined}>
       <GsNames look={look} />
       {kind === 'before' && (
         <>

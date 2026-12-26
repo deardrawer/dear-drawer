@@ -1,4 +1,6 @@
 'use client'
+import GuestbookOwnActions, { GuestbookPasswordField } from '@/components/invitation/GuestbookOwnActions'
+import { saveKeyFromResponse } from '@/lib/guestbookKeys'
 import { kakaoShareButtons } from '@/lib/kakaoShareButtons'
 
 import { preloadOpeningImage } from '@/lib/imageLoading'
@@ -1118,7 +1120,7 @@ function BankAccountsSection({ data, theme }: { data: any; theme: ThemeConfig })
 function GuestbookSection({ data, invitationId, theme, isSample }: { data: any; invitationId: string; theme: ThemeConfig; isSample?: boolean }) {
   const sampleMessages = data.content?.sampleGuestbook || []
   const [messages, setMessages] = useState<any[]>(isSample ? sampleMessages : [])
-  const [name, setName] = useState(''); const [message, setMessage] = useState('')
+  const [name, setName] = useState(''); const [guestPassword, setGuestPassword] = useState(''); const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false); const [showAll, setShowAll] = useState(false)
   const questions: string[] = data.content?.guestbookQuestions || ['두 사람에게 축하 메시지를 남겨주세요']
   const [currentQ, setCurrentQ] = useState(0)
@@ -1127,7 +1129,7 @@ function GuestbookSection({ data, invitationId, theme, isSample }: { data: any; 
     if (!name.trim() || !message.trim()) return
     if (isSample) { setMessages(prev => [{ id: `s-${Date.now()}`, guest_name: name.trim(), message: message.trim(), created_at: new Date().toISOString() }, ...prev]); setName(''); setMessage(''); return }
     setSubmitting(true)
-    try { const res = await fetch('/api/guestbook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invitationId, guestName: name.trim(), message: message.trim(), question: questions[currentQ] || null }) }); if (res.ok) { const d = await res.json() as any; setMessages(prev => [d.data || d, ...prev]); setName(''); setMessage('') } } catch {}
+    try { const res = await fetch('/api/guestbook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invitationId, guestName: name.trim(), message: message.trim(), password: guestPassword || undefined, question: questions[currentQ] || null }) }); if (res.ok) { const d = await res.json() as any; saveKeyFromResponse(invitationId, d); setMessages(prev => [d.data || d, ...prev]); setName(''); setMessage(''); setGuestPassword('') } } catch {}
     setSubmitting(false)
   }
   const visible = showAll ? messages : messages.slice(0, 3)
@@ -1143,6 +1145,7 @@ function GuestbookSection({ data, invitationId, theme, isSample }: { data: any; 
           {questions.length > 1 && <button onClick={() => setCurrentQ((currentQ + 1) % questions.length)} className="block mx-auto mb-4" style={{ fontFamily: "'Pretendard', sans-serif", fontSize: '11px', color: theme.gray, background: 'none', border: 'none', cursor: 'pointer' }}>다른 질문 보기 →</button>}
           <div className="space-y-3 mb-8">
             <input value={name} onChange={e => setName(e.target.value)} onFocus={e => setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)} placeholder="이름" maxLength={20} className="w-full px-4 py-3 text-sm outline-none" style={{ border: `0.5px solid ${theme.divider}`, background: theme.cardBg, color: theme.text }} />
+            <GuestbookPasswordField value={guestPassword} onChange={setGuestPassword} className="w-full px-4 py-3 text-sm outline-none" style={{ border: `0.5px solid ${theme.divider}`, background: theme.cardBg, color: theme.text }} />
             <textarea value={message} onChange={e => setMessage(e.target.value)} onFocus={e => setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)} placeholder="축하 메시지를 남겨주세요" rows={3} maxLength={500} className="w-full px-4 py-3 text-sm outline-none resize-none" style={{ border: `0.5px solid ${theme.divider}`, background: theme.cardBg, color: theme.text }} />
             <button onClick={handleSubmit} disabled={submitting || !name.trim() || !message.trim()} className="w-full py-3 text-sm font-medium disabled:opacity-50" style={{ background: theme.accent, color: '#FFF' }}>{submitting ? '등록 중...' : '메시지 남기기'}</button>
           </div>
@@ -1154,6 +1157,10 @@ function GuestbookSection({ data, invitationId, theme, isSample }: { data: any; 
                   <span style={{ fontFamily: "'Pretendard', sans-serif", fontSize: '10px', color: theme.gray }}>{new Date(m.created_at).toLocaleDateString('ko-KR')}</span>
                 </div>
                 <p style={{ fontFamily: "'Pretendard', sans-serif", fontSize: '13px', lineHeight: 1.7, color: theme.text }}>{m.message}</p>
+                <GuestbookOwnActions invitationId={isSample ? null : invitationId} message={m}
+                  onUpdated={(id, text) => setMessages(prev => prev.map(m => m.id === id ? { ...m, message: text } : m))}
+                  onDeleted={(id) => setMessages(prev => prev.filter(m => m.id !== id))}
+                  style={{ fontFamily: "'Pretendard', sans-serif", fontSize: '11px', marginTop: '6px', color: theme.gray }} />
               </div>
             ))}
             {!showAll && messages.length > 3 && <button onClick={() => setShowAll(true)} className="w-full py-3 text-sm" style={{ color: theme.gray, background: 'none', border: `0.5px solid ${theme.divider}`, cursor: 'pointer' }}>더 보기 ({messages.length - 3}개)</button>}
@@ -1943,14 +1950,14 @@ function PaperBankAccounts({ data }: { data: any }) {
 function PaperGuestbook({ data, invitationId, isSample }: { data: any; invitationId: string; isSample?: boolean }) {
   const sampleMessages = data.content?.sampleGuestbook || []
   const [messages, setMessages] = useState<any[]>(isSample ? sampleMessages : [])
-  const [name, setName] = useState(''); const [message, setMessage] = useState('')
+  const [name, setName] = useState(''); const [guestPassword, setGuestPassword] = useState(''); const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => { if (isSample) return; fetch(`/api/guestbook?invitationId=${invitationId}`).then(r => r.json()).then((d: any) => setMessages(d.messages || d.data || [])).catch(() => {}) }, [invitationId, isSample])
   const handleSubmit = async () => {
     if (!name.trim() || !message.trim()) return
     if (isSample) { setMessages(prev => [{ id: `s-${Date.now()}`, guest_name: name.trim(), message: message.trim(), created_at: new Date().toISOString() }, ...prev]); setName(''); setMessage(''); return }
     setSubmitting(true)
-    try { const res = await fetch('/api/guestbook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invitationId, guestName: name.trim(), message: message.trim() }) }); if (res.ok) { const d = await res.json() as any; setMessages(prev => [d.data || d, ...prev]); setName(''); setMessage('') } } catch {}
+    try { const res = await fetch('/api/guestbook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invitationId, guestName: name.trim(), message: message.trim(), password: guestPassword || undefined }) }); if (res.ok) { const d = await res.json() as any; saveKeyFromResponse(invitationId, d); setMessages(prev => [d.data || d, ...prev]); setName(''); setMessage(''); setGuestPassword('') } } catch {}
     setSubmitting(false)
   }
 
@@ -1966,6 +1973,7 @@ function PaperGuestbook({ data, invitationId, isSample }: { data: any; invitatio
               width: '100%', padding: '12px 16px', fontFamily: "'Pretendard', sans-serif", fontSize: '14px',
               color: paperColors.text, background: 'transparent', border: `1px solid ${paperColors.accent}`, borderRadius: '4px', outline: 'none',
             }} />
+            <GuestbookPasswordField value={guestPassword} onChange={setGuestPassword} style={{ width: '100%', padding: '12px 16px', fontFamily: "'Pretendard', sans-serif", fontSize: '14px', color: paperColors.text, background: 'transparent', border: `1px solid ${paperColors.accent}`, borderRadius: '4px', outline: 'none' }} />
             <textarea value={message} onChange={e => setMessage(e.target.value)} onFocus={e => setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)} placeholder="메시지를 남겨주세요" rows={3} maxLength={500} style={{
               width: '100%', padding: '12px 16px', fontFamily: "'Pretendard', sans-serif", fontSize: '14px',
               color: paperColors.text, background: 'transparent', border: `1px solid ${paperColors.accent}`, borderRadius: '4px', outline: 'none', resize: 'none',
@@ -1985,6 +1993,10 @@ function PaperGuestbook({ data, invitationId, isSample }: { data: any; invitatio
                 <span style={{ fontFamily: "'Pretendard', sans-serif", fontSize: '10px', color: paperColors.muted }}>{new Date(m.created_at).toLocaleDateString('ko-KR')}</span>
               </div>
               <p style={{ fontFamily: "'Pretendard', sans-serif", fontSize: '13px', lineHeight: 1.7, color: paperColors.text }}>{m.message}</p>
+              <GuestbookOwnActions invitationId={isSample ? null : invitationId} message={m}
+                onUpdated={(id, text) => setMessages(prev => prev.map(m => m.id === id ? { ...m, message: text } : m))}
+                onDeleted={(id) => setMessages(prev => prev.filter(m => m.id !== id))}
+                style={{ fontFamily: "'Pretendard', sans-serif", fontSize: '11px', marginTop: '6px', color: paperColors.muted }} />
             </div>
           </PaperReveal>
         ))}
@@ -4741,14 +4753,14 @@ function BookGuestbook({ data, invitationId, isSample }: { data: any; invitation
   const guestbookEssay = data.content?.guestbookEssay || `이야기의 마지막 페이지는\n여러분의 따뜻한 한 마디로 채워집니다.\n\n축하, 응원, 혹은 그냥 안부 한 줄도\n저희에게는 소중한 선물이에요.`
   const sampleMessages = data.content?.sampleGuestbook || []
   const [messages, setMessages] = useState<any[]>(isSample ? sampleMessages : [])
-  const [name, setName] = useState(''); const [message, setMessage] = useState('')
+  const [name, setName] = useState(''); const [guestPassword, setGuestPassword] = useState(''); const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => { if (isSample) return; fetch(`/api/guestbook?invitationId=${invitationId}`).then(r => r.json()).then((d: any) => setMessages(d.messages || d.data || [])).catch(() => {}) }, [invitationId, isSample])
   const handleSubmit = async () => {
     if (!name.trim() || !message.trim()) return
     if (isSample) { setMessages(prev => [{ id: `s-${Date.now()}`, guest_name: name.trim(), message: message.trim(), created_at: new Date().toISOString() }, ...prev]); setName(''); setMessage(''); return }
     setSubmitting(true)
-    try { const res = await fetch('/api/guestbook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invitationId, guestName: name.trim(), message: message.trim() }) }); if (res.ok) { const d = await res.json() as any; setMessages(prev => [d.data || d, ...prev]); setName(''); setMessage('') } } catch {}
+    try { const res = await fetch('/api/guestbook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invitationId, guestName: name.trim(), message: message.trim(), password: guestPassword || undefined }) }); if (res.ok) { const d = await res.json() as any; saveKeyFromResponse(invitationId, d); setMessages(prev => [d.data || d, ...prev]); setName(''); setMessage(''); setGuestPassword('') } } catch {}
     setSubmitting(false)
   }
 
@@ -4765,6 +4777,7 @@ function BookGuestbook({ data, invitationId, isSample }: { data: any; invitation
           {/* Form */}
           <div style={{ background: bookInfoColors.pageBg, padding: '20px 22px', marginBottom: '20px', opacity: 0, animation: 'bkFadeIn 1.2s ease-out 400ms forwards' }}>
             <input value={name} onChange={e => setName(e.target.value)} onClick={e => e.stopPropagation()} onFocus={e => setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)} placeholder="이름" maxLength={20} style={{ width: '100%', border: 'none', borderBottom: `1px solid ${bookInfoColors.divider}40`, background: 'none', padding: '9px 0', fontFamily: "'Pretendard', sans-serif", fontSize: '12.5px', fontWeight: 300, color: bookInfoColors.text, outline: 'none' }} />
+            <div onClick={e => e.stopPropagation()}><GuestbookPasswordField value={guestPassword} onChange={setGuestPassword} style={{ width: '100%', border: 'none', borderBottom: `1px solid ${bookInfoColors.divider}40`, background: 'none', padding: '9px 0', fontFamily: "'Pretendard', sans-serif", fontSize: '12.5px', fontWeight: 300, color: bookInfoColors.text, outline: 'none', marginTop: '10px' }} /></div>
             <textarea value={message} onChange={e => setMessage(e.target.value)} onClick={e => e.stopPropagation()} onFocus={e => setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)} placeholder="축하 메시지를 남겨주세요" maxLength={500} style={{ width: '100%', border: 'none', borderBottom: `1px solid ${bookInfoColors.divider}40`, background: 'none', padding: '9px 0', fontFamily: "'Pretendard', sans-serif", fontSize: '12.5px', fontWeight: 300, color: bookInfoColors.text, outline: 'none', resize: 'none', lineHeight: 1.8, marginTop: '10px', height: '68px' }} />
             <button onClick={(e) => { e.stopPropagation(); handleSubmit() }} disabled={submitting || !name.trim() || !message.trim()} style={{ display: 'block', marginTop: '14px', marginLeft: 'auto', fontFamily: "'BonmyeongjoSourceHanSerif', serif", fontSize: '7.5px', letterSpacing: '3px', color: bookInfoColors.muted, textTransform: 'uppercase' as const, padding: '7px 18px', border: `1px solid ${bookInfoColors.divider}40`, background: 'none', cursor: 'pointer', opacity: (submitting || !name.trim() || !message.trim()) ? 0.5 : 1 }}>{submitting ? '...' : 'Submit'}</button>
           </div>
@@ -4775,6 +4788,12 @@ function BookGuestbook({ data, invitationId, isSample }: { data: any; invitation
                 <div key={m.id} style={{ background: bookInfoColors.pageBg, padding: '16px 20px', marginBottom: '8px' }}>
                   <div style={{ fontSize: '11px', fontWeight: 400, color: bookInfoColors.heading, marginBottom: '4px' }}>{m.guest_name}</div>
                   <div style={{ fontSize: '12px', fontWeight: 300, color: bookInfoColors.muted, lineHeight: 1.8 }}>{m.message}</div>
+                  <div onClick={e => e.stopPropagation()}>
+                  <GuestbookOwnActions invitationId={isSample ? null : invitationId} message={m}
+                    onUpdated={(id, text) => setMessages(prev => prev.map(m => m.id === id ? { ...m, message: text } : m))}
+                    onDeleted={(id) => setMessages(prev => prev.filter(m => m.id !== id))}
+                    style={{ fontFamily: "'Pretendard', sans-serif", fontSize: '10.5px', marginTop: '6px', color: bookInfoColors.muted }} />
+                  </div>
                 </div>
               ))}
             </div>

@@ -1,5 +1,9 @@
 'use client'
 
+import GuestbookOwnActions, { GuestbookPasswordField } from '@/components/invitation/GuestbookOwnActions'
+import { saveKeyFromResponse } from '@/lib/guestbookKeys'
+import { isOwnShareUrl, isReturningFromShare, useRememberShareReturn } from '@/lib/returnFromShare'
+
 import { preloadOpeningImage } from '@/lib/imageLoading'
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import dynamic from 'next/dynamic'
@@ -36,6 +40,7 @@ interface Room {
 }
 
 interface GuestbookMessage {
+  hasPassword?: boolean
   id: string
   guest_name: string
   message: string
@@ -1942,6 +1947,12 @@ function GuidancePost({
 
   const pastelBgs = ['#F0F7FF', '#FFF5F5', '#F5FFF0', '#FFF8E1', '#F3F0FF', '#FFF0F7', '#F0FFFA', '#FFFBF0']
   const { currentIndex: activeSlide, setCurrentIndex: setActiveSlide, style: guidanceSwipeStyle, handlers: guidanceHandlers, containerRef: guidanceContainerRef } = useSwipeCarousel(items.length || 1)
+  // 사진 공유 화면에서 돌아온 경우 — 넘겨 두었던 사진 공유 카드 그대로
+  const shareSlide = items.findIndex((it) => isOwnShareUrl(it.url))
+  useEffect(() => {
+    if (shareSlide > 0 && isReturningFromShare()) setActiveSlide(shareSlide)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const avatarSettings = content?.media?.profileAvatarSettings || null
 
   if (items.length === 0) return null
@@ -1982,8 +1993,8 @@ function GuidancePost({
                   {item.buttonText && item.url && (
                     <a
                       href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      // 우리 사진 공유 화면은 같은 창에서 — '청첩장 보기'로 보던 자리에 돌아옴. 바깥 주소는 새 창
+                      {...(isOwnShareUrl(item.url) ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
                       className="inline-block mt-5 px-6 py-2.5 rounded-full text-[13px] font-semibold text-white"
                       style={{ background: '#0095F6' }}
                     >
@@ -2055,6 +2066,7 @@ function GuestbookSection({
 }) {
   const [messages, setMessages] = useState<GuestbookMessage[]>([])
   const [guestName, setGuestName] = useState('')
+  const [guestPassword, setGuestPassword] = useState('')
   const [guestMessage, setGuestMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showAll, setShowAll] = useState(false)
@@ -2102,12 +2114,15 @@ function GuestbookSection({
           guestName: guestName.trim(),
           message: guestMessage.trim(),
           question: guestbookQuestions[currentQuestionIndex] || null,
+          password: guestPassword || undefined,
         }),
       })
       if (res.ok) {
         const data: { data?: GuestbookMessage } = await res.json()
+        saveKeyFromResponse(invitationId, data)
         if (data.data) setMessages((prev) => [data.data!, ...prev])
         setGuestName('')
+        setGuestPassword('')
         setGuestMessage('')
         alert('방명록이 등록되었습니다!')
       }
@@ -2176,6 +2191,13 @@ function GuestbookSection({
               <p className="text-[11px] mt-0.5" style={{ color: '#6E6E6E' }}>
                 {timeAgo(msg.created_at)}
               </p>
+              <GuestbookOwnActions
+                invitationId={isSample ? null : invitationId}
+                message={msg}
+                onUpdated={(id, text) => setMessages(prev => prev.map(m => m.id === id ? { ...m, message: text } : m))}
+                onDeleted={(id) => setMessages(prev => prev.filter(m => m.id !== id))}
+                style={{ fontSize: '11px', marginTop: '2px', color: '#6E6E6E' }}
+              />
             </div>
           </div>
         ))}
@@ -2195,6 +2217,12 @@ function GuestbookSection({
           onChange={(e) => setGuestName(e.target.value)}
           onFocus={e => setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)}
           placeholder="이름"
+          className="w-full text-[13px] py-2 px-3 rounded-lg outline-none"
+          style={{ background: '#FAFAFA', border: '1px solid #DBDBDB', color: '#262626' }}
+        />
+        <GuestbookPasswordField
+          value={guestPassword}
+          onChange={setGuestPassword}
           className="w-full text-[13px] py-2 px-3 rounded-lg outline-none"
           style={{ background: '#FAFAFA', border: '1px solid #DBDBDB', color: '#262626' }}
         />
@@ -3421,6 +3449,8 @@ function InvitationClientExhibitContent({
   // THE PHONE 잠금화면 인트로 — 잠금(lock) → 열림(open, 위로 밀려 사라지는 중) → 끝(done). 에디터 미리보기에서는 건너뜀(따로 '미리보기' 버튼)
   const phoneIntro = content?.phoneIntro as PhoneIntroSettings | undefined
   const [introStage, setIntroStage] = useState<'lock' | 'open' | 'done'>(phoneIntro?.enabled && !isPreview ? 'lock' : 'done')
+  // 사진 공유 화면 갔다가 '청첩장 보기'로 돌아올 때 — 새로 불러오게 되면 인트로 없이 보던 자리로
+  useRememberShareReturn(isPreview || isSample ? null : invitation?.id, () => setIntroStage('done'))
   const bgmEnabled = !!(content?.bgm?.enabled && content?.bgm?.url)
   // 잠금을 푸는 손가락 동작에 맞춰 배경음악 시작 (자동재생 막힘 없음)
   const handleIntroUnlock = useCallback(() => {

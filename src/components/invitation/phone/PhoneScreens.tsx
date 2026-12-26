@@ -16,6 +16,9 @@ import ZoomableImage from '@/components/invitation/ZoomableImage'
 import { YouTubeLite } from '@/components/invitation/YouTubeLite'
 import { loadKakaoMapSDK } from '@/lib/geunnalKakaoMap'
 import { getBgmPresetByUrl } from '@/lib/bgmPresets'
+import GuestbookOwnActions, { GuestbookPasswordField } from '@/components/invitation/GuestbookOwnActions'
+import { saveKeyFromResponse } from '@/lib/guestbookKeys'
+import { useRememberShareReturn } from '@/lib/returnFromShare'
 import {
   krPhoneFamily, homePagesOf, FOLDER_DEFAULT_APPS, defaultSearchItems, youtubeId, APP_META, GRID, PHONE_W, SIZE_SPAN, POSTER_PHOTO_H,
   cellX, cellY, cellHFor, spanH, spanW, ddayCount, PHONE_H, widgetLink, ddayText, weddingParts,
@@ -83,8 +86,9 @@ function RollClock({ to }: { to: string }) {
 }
 
 /* ───────── 방명록 — 하객 화면에선 실제 글, 에디터에선 예시 ───────── */
-interface GbMsg { id: string; name: string; message: string; at?: string; mine?: boolean }
-const GuestbookCtx = createContext<{ list: GbMsg[]; post: (name: string, message: string) => Promise<boolean> } | null>(null)
+interface GbMsg { id: string; name: string; message: string; at?: string; mine?: boolean; hasPassword?: boolean }
+// ownerId: 수정·삭제를 서버에 보낼 청첩장 id (에디터 미리보기 · 샘플은 null)
+const GuestbookCtx = createContext<{ list: GbMsg[]; post: (name: string, message: string, password?: string) => Promise<boolean>; ownerId: string | null; update: (id: string, text: string) => void; remove: (id: string) => void } | null>(null)
 const GB_SAMPLE: GbMsg[] = [
   { id: 's1', name: '하늘', message: '결혼 진심으로 축하해! 둘이 정말 잘 어울려 🤍' },
   { id: 's2', name: '수빈', message: '청첩장 너무 예쁘다. 그날 꼭 갈게!' },
@@ -93,7 +97,7 @@ const GB_SAMPLE: GbMsg[] = [
 ]
 function useGuestbook() {
   const ctx = useContext(GuestbookCtx)
-  return ctx || { list: GB_SAMPLE, post: async () => false }
+  return ctx || { list: GB_SAMPLE, post: async () => false, ownerId: null as string | null, update: () => {}, remove: () => {} }
 }
 const gbDate = (at?: string) => { if (!at) return ''; const d = new Date(at); return isNaN(d.getTime()) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일` }
 
@@ -5192,12 +5196,13 @@ function Directions({ data, ink, sub, line, icon }: { data: PhoneData; ink: stri
 
 /* ───────── 방명록 — 축하 대화방 · 메모 보드 ───────── */
 function GuestbookApp({ data, onBack }: AppProps) {
-  const { list, post } = useGuestbook()
+  const { list, post, ownerId, update, remove } = useGuestbook()
   const accent = data.phone.accent
   const gst = screenStyle(data, 'guestbook')
   const board = gst === 'board'
   const title = data.phone.guestbookTitle || ({ board: '축하 메모', post: '저희 결혼합니다', notify: '축하 알림' } as Record<string, string>)[gst] || '축하 메시지'
   const [name, setName] = useState('')
+  const [pw, setPw] = useState('')
   const [msg, setMsg] = useState('')
   const [sending, setSending] = useState(false)
   const [note, setNote] = useState('')
@@ -5205,14 +5210,19 @@ function GuestbookApp({ data, onBack }: AppProps) {
   const send = async () => {
     if (!name.trim() || !msg.trim() || sending) { setNote(!name.trim() ? '이름을 적어 주세요' : '메시지를 적어 주세요'); return }
     setSending(true)
-    const ok = await post(name.trim(), msg.trim())
+    const ok = await post(name.trim(), msg.trim(), pw || undefined)
     setSending(false)
-    if (ok) { setMsg(''); setNote(''); setSheet(false) } else setNote('실제 청첩장에서 남길 수 있어요')
+    if (ok) { setMsg(''); setPw(''); setNote(''); setSheet(false) } else setNote('실제 청첩장에서 남길 수 있어요')
   }
+  // 내가 남긴 글(또는 비밀번호가 있는 글)의 수정·삭제 — 실제 청첩장에서만
+  const own = (m: GbMsg, style: CSSProperties) => ownerId ? (
+    <GuestbookOwnActions invitationId={ownerId} message={m} onUpdated={update} onDeleted={remove} style={style} />
+  ) : null
   const field: CSSProperties = { font: 'inherit', border: 0, outline: 0, background: '#F2F2F5', borderRadius: 18, padding: '0 14px', fontSize: 15, color: '#111111', minWidth: 0 }
   const form = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <input value={name} onChange={e => setName(e.target.value)} placeholder="이름" maxLength={20} style={{ ...field, height: 36, width: 120 }} />
+      {ownerId && <GuestbookPasswordField value={pw} onChange={setPw} style={{ ...field, height: 36, width: 160 }} />}
       <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
         <textarea value={msg} onChange={e => setMsg(e.target.value)} placeholder="축하 메시지" maxLength={500} rows={1} style={{ ...field, flex: 1, minHeight: 38, maxHeight: 96, padding: '9px 14px', resize: 'none', lineHeight: 1.4 }} />
         <button type="button" onClick={send} aria-label="보내기" style={{ width: 38, height: 38, borderRadius: '50%', border: 0, background: msg.trim() ? accent : '#D1D1D6', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
@@ -5269,6 +5279,7 @@ function GuestbookApp({ data, onBack }: AppProps) {
                 <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, lineHeight: 1.5, wordBreak: 'keep-all', whiteSpace: 'pre-line' }}>
                   <span style={{ fontWeight: 700, marginRight: 6 }}>{m.name}</span>{m.message}
                   {gbDate(m.at) && <span style={{ display: 'block', fontSize: 12, color: IOS.gray, marginTop: 2 }}>{gbDate(m.at)}</span>}
+                  {own(m, { fontSize: 12, color: IOS.gray, marginTop: 2 })}
                 </span>
                 <PhoneIcon name="heart" color="#D1D1D6" size={13} />
               </div>
@@ -5299,6 +5310,7 @@ function GuestbookApp({ data, onBack }: AppProps) {
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 700 }}>{m.name}<span style={{ fontSize: 12.5, fontWeight: 500, color: '#6C6C70' }}>{m.mine ? '지금' : gbDate(m.at)}</span></span>
                     <span style={{ display: 'block', fontSize: 14, lineHeight: 1.45, marginTop: 1, wordBreak: 'keep-all', whiteSpace: 'pre-line' }}>{m.message}</span>
+                    {own(m, { fontSize: 12, color: '#6C6C70', marginTop: 2 })}
                   </span>
                 </div>
               ))}
@@ -5326,6 +5338,7 @@ function GuestbookApp({ data, onBack }: AppProps) {
                 <div key={m.id} style={{ breakInside: 'avoid', marginBottom: 10, background: tints[i % tints.length], borderRadius: 4, padding: '14px 14px 12px', boxShadow: '0 4px 10px rgba(60,50,30,0.10)', transform: `rotate(${[-1.2, 0.8, -0.4, 1.1][i % 4]}deg)` }}>
                   <div style={{ fontSize: 14.5, lineHeight: 1.55, whiteSpace: 'pre-line', wordBreak: 'keep-all' }}>{m.message}</div>
                   <div style={{ fontSize: 12, color: 'rgba(0,0,0,0.5)', marginTop: 10, display: 'flex', justifyContent: 'space-between' }}><span>— {m.name}</span><span>{gbDate(m.at)}</span></div>
+                  {own(m, { fontSize: 12, color: 'rgba(0,0,0,0.5)', marginTop: 4 })}
                 </div>
               ))}
             </div>
@@ -5353,6 +5366,7 @@ function GuestbookApp({ data, onBack }: AppProps) {
             <div key={m.id} style={{ display: 'flex', flexDirection: 'column', alignItems: m.mine ? 'flex-end' : 'flex-start' }}>
               {!m.mine && <span style={{ fontSize: 12, color: IOS.gray, margin: '0 0 3px 12px' }}>{m.name}{gbDate(m.at) ? ` · ${gbDate(m.at)}` : ''}</span>}
               <span style={{ maxWidth: '78%', padding: '9px 13px', borderRadius: 18, background: m.mine ? accent : '#EFEFF2', color: m.mine ? '#FFFFFF' : '#111111', fontSize: 15, lineHeight: 1.45, whiteSpace: 'pre-line', wordBreak: 'keep-all' }}>{m.message}</span>
+              {own(m, { fontSize: 12, color: IOS.gray, margin: m.mine ? '3px 12px 0 0' : '3px 0 0 12px' })}
             </div>
           ))}
           {!list.length && <p style={{ textAlign: 'center', fontSize: 14, color: IOS.gray, marginTop: 40 }}>첫 축하 메시지를 보내 주세요.</p>}
@@ -6029,6 +6043,8 @@ export function PhoneFlow({ data, height, renderRsvp, startScreen = 'lock', invi
   // 처음 열 때만 잠금화면 등장 연출 — 잠금화면을 떠나거나 6초 지나면 끝
   const [intro, setIntro] = useState(startScreen === 'lock')
   useEffect(() => { if (!intro) return; const id = setTimeout(() => setIntro(false), 7000); return () => clearTimeout(id) }, [intro])
+  // 사진 공유 화면 갔다가 '청첩장 보기'로 돌아올 때 — 새로 불러오게 되면 잠금화면 없이 홈으로
+  useRememberShareReturn(invitationId && !invitationId.startsWith('sample') ? invitationId : null, () => { setIntro(false); setScreen('home') }, () => 0, () => {})
   useEffect(() => { if (screen !== 'lock') setIntro(false) }, [screen])
   // 잠금화면을 보는 동안 홈 화면 사진을 미리 받아 둠 — 홈 배경 · 잠금 사진은 원본, 위젯 사진은 작은 판(작은 위젯) · 원본(큰 위젯)
   useEffect(() => {
@@ -6277,17 +6293,20 @@ export function PhoneFlow({ data, height, renderRsvp, startScreen = 'lock', invi
     let off = false
     fetch(`/api/guestbook?invitationId=${invitationId}`).then(r => r.json())
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .then((d: any) => { if (!off) setGb((d.data || d.messages || []).map((m: any) => ({ id: String(m.id), name: m.guest_name, message: m.message, at: m.created_at }))) })
+      .then((d: any) => { if (!off) setGb((d.data || d.messages || []).map((m: any) => ({ id: String(m.id), name: m.guest_name, message: m.message, at: m.created_at, hasPassword: !!m.hasPassword }))) })
       .catch(() => { if (!off) setGb([]) })
     return () => { off = true }
   }, [invitationId, isSampleInv])
-  const postGb = async (name: string, message: string) => {
+  const postGb = async (name: string, message: string, password?: string) => {
     if (!invitationId) return false
     if (isSampleInv) { setGb(prev => [{ id: `me-${Date.now()}`, name, message, at: new Date().toISOString(), mine: true }, ...(prev || [])]); return true }
     try {
-      const res = await fetch('/api/guestbook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invitationId, guestName: name, message }) })
+      const res = await fetch('/api/guestbook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invitationId, guestName: name, message, password }) })
       if (!res.ok) return false
-      setGb(prev => [{ id: `me-${Date.now()}`, name, message, at: new Date().toISOString(), mine: true }, ...(prev || [])])
+      // 서버가 준 글 id 로 저장해야 바로 수정 · 삭제할 수 있음
+      let newId = `me-${Date.now()}`
+      try { const json: { data?: { id?: string | number } } = await res.json(); saveKeyFromResponse(invitationId, json); if (json?.data?.id != null) newId = String(json.data.id) } catch { /* ignore */ }
+      setGb(prev => [{ id: newId, name, message, at: new Date().toISOString(), mine: true, hasPassword: !!password }, ...(prev || [])])
       return true
     } catch { return false }
   }
@@ -6400,7 +6419,7 @@ export function PhoneFlow({ data, height, renderRsvp, startScreen = 'lock', invi
   return (
     <ChromeHideCtx.Provider value={bumpChrome}>
     <PhotoShareCtx.Provider value={photoShareHref ?? null}>
-    <GuestbookCtx.Provider value={invitationId ? { list: gb || [], post: postGb } : null}>
+    <GuestbookCtx.Provider value={invitationId ? { list: gb || [], post: postGb, ownerId: isSampleInv ? null : invitationId, update: (id, text) => setGb(prev => (prev || []).map(m => m.id === id ? { ...m, message: text } : m)), remove: id => setGb(prev => (prev || []).filter(m => m.id !== id)) } : null}>
     <MusicCtx.Provider value={{ playing, toggle: toggleMusic, has: !!audioUrl }}>
     <div ref={rootRef} style={{ position: 'relative', width: PHONE_W, height, overflow: 'hidden', background: '#000' }}
       onPointerDownCapture={e => { const r = rootRef.current?.getBoundingClientRect(); if (!r) return; const sc = r.width / PHONE_W || 1; tapAt.current = { x: (e.clientX - r.left) / sc, y: (e.clientY - r.top) / sc, t: performance.now() } }}>

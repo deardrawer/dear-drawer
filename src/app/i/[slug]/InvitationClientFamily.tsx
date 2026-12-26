@@ -1,4 +1,6 @@
 'use client'
+import GuestbookOwnActions, { GuestbookPasswordField } from '@/components/invitation/GuestbookOwnActions'
+import { saveKeyFromResponse } from '@/lib/guestbookKeys'
 
 import { preloadOpeningImage, usePrefetchAfter, useVisible } from '@/lib/imageLoading'
 import { FIXED_TEXT_WIDTH_CSS, useFrameWidthVar } from '@/lib/fixedTextWidth'
@@ -4225,6 +4227,7 @@ interface GuestbookMessage {
   message: string
   question: string | null
   created_at: string
+  hasPassword?: boolean
 }
 
 // Intro Page Component - Screen-based transitions like original template
@@ -4920,6 +4923,7 @@ function MainPage({ invitation, invitationId, fonts, themeColors: themeColorsRaw
   // 방명록 상태
   const [guestbookMessages, setGuestbookMessages] = useState<GuestbookMessage[]>(isSample ? sampleGuestbookMessages : [])
   const [guestName, setGuestName] = useState('')
+  const [guestPassword, setGuestPassword] = useState('')
   const [guestMessage, setGuestMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -4979,15 +4983,18 @@ function MainPage({ invitation, invitationId, fonts, themeColors: themeColorsRaw
           guestName: guestName.trim(),
           message: guestMessage.trim(),
           question: invitation.content.guestbookQuestions[currentQuestionIndex] || null,
+          password: guestPassword || undefined,
         }),
       })
 
       if (res.ok) {
-        const data: { data?: GuestbookMessage } = await res.json()
+        const data: { data?: GuestbookMessage; editKey?: string } = await res.json()
+        saveKeyFromResponse(invitationId, data)
         if (data.data) {
           setGuestbookMessages((prev) => [data.data!, ...prev])
         }
         setGuestName('')
+        setGuestPassword('')
         setGuestMessage('')
         alert('방명록이 등록되었습니다!')
       } else {
@@ -5436,6 +5443,12 @@ function MainPage({ invitation, invitationId, fonts, themeColors: themeColorsRaw
                 placeholder="이름"
                 maxLength={20}
               />
+              <GuestbookPasswordField
+                value={guestPassword}
+                onChange={setGuestPassword}
+                className="w-full px-3.5 py-3 border border-gray-200 rounded-lg typo-caption"
+                style={{ background: '#fafafa', color: themeColors.text }}
+              />
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -5479,6 +5492,16 @@ function MainPage({ invitation, invitationId, fonts, themeColors: themeColorsRaw
                     )}
                     <p className="typo-caption mb-1" style={{ fontFamily: fonts.displayKr, color: themeColors.text }}>{msg.message}</p>
                     <p className="typo-caption text-gray-400">- {msg.guest_name}</p>
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <GuestbookOwnActions
+                        invitationId={isSample ? null : invitationId}
+                        message={msg}
+                        onUpdated={(id, text) => setGuestbookMessages(prev => prev.map(m => m.id === id ? { ...m, message: text } : m))}
+                        onDeleted={(id) => setGuestbookMessages(prev => prev.filter(m => m.id !== id))}
+                        className="text-gray-400"
+                        style={{ fontSize: '10px', marginTop: '4px' }}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>

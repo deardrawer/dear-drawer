@@ -1,4 +1,6 @@
 'use client'
+import GuestbookOwnActions, { GuestbookPasswordField } from '@/components/invitation/GuestbookOwnActions'
+import { saveKeyFromResponse } from '@/lib/guestbookKeys'
 
 import { preloadOpeningImage, usePrefetchAfter, useVisible } from '@/lib/imageLoading'
 import { FIXED_TEXT_WIDTH_CSS, useFrameWidthVar } from '@/lib/fixedTextWidth'
@@ -3959,6 +3961,7 @@ interface GuestbookMessage {
   message: string
   question: string | null
   created_at: string
+  hasPassword?: boolean  // 하객이 비밀번호를 정한 글 (다른 기기에서도 수정 · 삭제)
 }
 
 // Intro Page Component - Screen-based transitions like original template
@@ -4738,6 +4741,7 @@ function MainPage({ invitation, invitationId, fonts, themeColors: themeColorsRaw
   const [guestbookMessages, setGuestbookMessages] = useState<GuestbookMessage[]>(isSample ? sampleGuestbookMessages : [])
   const [guestName, setGuestName] = useState('')
   const [guestMessage, setGuestMessage] = useState('')
+  const [guestPassword, setGuestPassword] = useState('')  // 방명록 비밀번호 (선택)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   // BGM fade out/in when video plays
@@ -4834,16 +4838,20 @@ function MainPage({ invitation, invitationId, fonts, themeColors: themeColorsRaw
           guestName: guestName.trim(),
           message: guestMessage.trim(),
           question: invitation.content.guestbookQuestions[currentQuestionIndex] || null,
+          password: guestPassword || undefined,
         }),
       })
 
       if (res.ok) {
         const data: { data?: GuestbookMessage } = await res.json()
+        // 이 브라우저에 글 열쇠 저장 → 같은 브라우저에서 수정 · 삭제
+        saveKeyFromResponse(invitationId, data)
         if (data.data) {
           setGuestbookMessages((prev) => [data.data!, ...prev])
         }
         setGuestName('')
         setGuestMessage('')
+        setGuestPassword('')
         alert('방명록이 등록되었습니다!')
       } else {
         alert('등록에 실패했습니다. 다시 시도해주세요.')
@@ -5232,6 +5240,12 @@ function MainPage({ invitation, invitationId, fonts, themeColors: themeColorsRaw
                 placeholder="이름"
                 maxLength={20}
               />
+              <GuestbookPasswordField
+                value={guestPassword}
+                onChange={setGuestPassword}
+                className="w-full px-3.5 py-3 border border-gray-200 rounded-lg text-[11px] font-light"
+                style={{ background: '#fafafa', color: themeColors.text }}
+              />
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -5280,6 +5294,15 @@ function MainPage({ invitation, invitationId, fonts, themeColors: themeColorsRaw
                     )}
                     <p className="text-[11px] font-light leading-[1.6] mb-1" style={{ fontFamily: fonts.displayKr, color: themeColors.text }}>{msg.message}</p>
                     <p className="text-[8px] font-light text-gray-400">- {msg.guest_name}</p>
+                    {/* 내가 쓴 글 — 수정 · 삭제 */}
+                    <GuestbookOwnActions
+                      invitationId={isSample ? null : invitationId}
+                      message={msg}
+                      onUpdated={(id, text) => setGuestbookMessages((prev) => prev.map((m) => (m.id === id ? { ...m, message: text } : m)))}
+                      onDeleted={(id) => setGuestbookMessages((prev) => prev.filter((m) => m.id !== id))}
+                      className="text-gray-400"
+                      style={{ fontSize: 9, marginTop: 2 }}
+                    />
                   </div>
                   )
                 })}

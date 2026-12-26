@@ -1,4 +1,6 @@
 'use client'
+import GuestbookOwnActions, { GuestbookPasswordField } from '@/components/invitation/GuestbookOwnActions'
+import { saveKeyFromResponse } from '@/lib/guestbookKeys'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import GuestFloatingButton from '@/components/invitation/GuestFloatingButton'
@@ -1751,6 +1753,7 @@ function GuestbookSection({ invitation, invitationId, fonts, themeColors, isSamp
   const { ref, isVisible } = useScrollReveal()
   const [messages, setMessages] = useState<any[]>(isSample ? sampleGuestbookMessages : [])
   const [name, setName] = useState('')
+  const [guestPassword, setGuestPassword] = useState('')
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [showAllMessages, setShowAllMessages] = useState(false)
@@ -1804,12 +1807,14 @@ function GuestbookSection({ invitation, invitationId, fonts, themeColors, isSamp
           guestName: name.trim(),
           message: message.trim(),
           question: questions[currentQuestionIndex] || null,
+          password: guestPassword || undefined,
         }),
       })
       if (res.ok) {
         const data = await res.json() as any
+        saveKeyFromResponse(invitationId, data)
         setMessages(prev => [data.data || data, ...prev])
-        setName(''); setMessage('')
+        setName(''); setMessage(''); setGuestPassword('')
       }
     } catch {}
     setSubmitting(false)
@@ -1880,6 +1885,7 @@ function GuestbookSection({ invitation, invitationId, fonts, themeColors, isSamp
             maxLength={20}
             style={{ fontFamily: fonts.body, fontSize: '13px', padding: '10px 12px', border: `0.5px solid ${(themeColors as any).cardDivider || themeColors.divider}`, background: (themeColors as any).cardSurface || themeColors.cardBg, outline: 'none', width: '100%', color: (themeColors as any).cardText || themeColors.text, ['--mag-ph' as any]: (themeColors as any).cardGray || themeColors.gray }}
           />
+        <GuestbookPasswordField value={guestPassword} onChange={setGuestPassword} className="mag-field" style={{ fontFamily: fonts.body, fontSize: '13px', padding: '10px 12px', border: `0.5px solid ${(themeColors as any).cardDivider || themeColors.divider}`, background: (themeColors as any).cardSurface || themeColors.cardBg, outline: 'none', width: '100%', color: (themeColors as any).cardText || themeColors.text, ['--mag-ph' as any]: (themeColors as any).cardGray || themeColors.gray }} />
         <textarea
           className="mag-field"
           value={message}
@@ -1926,7 +1932,10 @@ function GuestbookSection({ invitation, invitationId, fonts, themeColors, isSamp
               )}
               <p style={{ fontFamily: fonts.body, fontSize: '12px', lineHeight: 1.7, color: (themeColors as any).cardText || themeColors.text, marginBottom: '8px', whiteSpace: 'pre-line' }}>{msg.message}</p>
               <div className="flex items-center justify-between">
-                <span style={{ fontFamily: fonts.body, fontSize: '11px', fontWeight: 500, color: (themeColors as any).cardGray || themeColors.gray }}>— {msg.guest_name}</span>
+                <span>
+                  <span style={{ fontFamily: fonts.body, fontSize: '11px', fontWeight: 500, color: (themeColors as any).cardGray || themeColors.gray }}>— {msg.guest_name}</span>
+                  <GuestbookOwnActions invitationId={isSample ? null : invitationId} message={msg} onUpdated={(id, text) => setMessages(prev => prev.map(m => m.id === id ? { ...m, message: text } : m))} onDeleted={(id) => setMessages(prev => prev.filter(m => m.id !== id))} style={{ marginLeft: 8, fontSize: '10px', marginTop: '4px', color: (themeColors as any).cardGray || themeColors.gray }} />
+                </span>
                 <span style={{ fontFamily: fonts.display, fontSize: '10px', color: (themeColors as any).cardGray || themeColors.gray, opacity: 0.5 }}>
                   {msg.created_at ? new Date(msg.created_at).toLocaleDateString() : ''}
                 </span>

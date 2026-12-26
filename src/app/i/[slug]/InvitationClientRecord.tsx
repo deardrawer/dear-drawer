@@ -1,5 +1,7 @@
 'use client'
 
+import GuestbookOwnActions, { GuestbookPasswordField } from '@/components/invitation/GuestbookOwnActions'
+import { saveKeyFromResponse } from '@/lib/guestbookKeys'
 import { RecordDaysCover, RecordLpCover } from '@/components/invitation/record/RecordIntros'
 import { useState, useEffect, useRef, useCallback, createContext, useContext, Fragment, useSyncExternalStore } from 'react'
 import GuestFloatingButton from '@/components/invitation/GuestFloatingButton'
@@ -1986,6 +1988,7 @@ function FanMailSection({ invitation, invitationId, fonts, tc, isSample, bgOverr
   const dt = (text: string) => fonts.isScript ? text.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ') : text
   const [messages, setMessages] = useState<any[]>(isSample ? sampleFanMailMessages : [])
   const [name, setName] = useState('')
+  const [guestPassword, setGuestPassword] = useState('')
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [expanded, setExpanded] = useState(false)
@@ -2013,8 +2016,8 @@ function FanMailSection({ invitation, invitationId, fonts, tc, isSample, bgOverr
     setSubmitting(true)
     try {
       const res = await fetch('/api/guestbook', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ invitationId, guestName: name.trim(), message: message.trim(), question: questions[qIdx] || null }) })
-      if (res.ok) { const data: any = await res.json(); setMessages(prev => [data.data || data, ...prev]); setName(''); setMessage('') }
+        body: JSON.stringify({ invitationId, guestName: name.trim(), message: message.trim(), question: questions[qIdx] || null, password: guestPassword || undefined }) })
+      if (res.ok) { const data: any = await res.json(); saveKeyFromResponse(invitationId, data); setMessages(prev => [data.data || data, ...prev]); setName(''); setMessage(''); setGuestPassword('') }
     } catch {} setSubmitting(false)
   }
 
@@ -2058,6 +2061,7 @@ function FanMailSection({ invitation, invitationId, fonts, tc, isSample, bgOverr
         </div>
         <div className="mb-8 space-y-3">
           <input value={name} onChange={e => setName(e.target.value)} onFocus={e => setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)} placeholder="이름" maxLength={20} style={inputStyle} />
+          <GuestbookPasswordField value={guestPassword} onChange={setGuestPassword} style={inputStyle} />
           <textarea value={message} onChange={e => setMessage(e.target.value)} onFocus={e => setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)} placeholder="메시지를 남겨주세요 (100자 이내)" rows={3} maxLength={100}
             style={{ ...inputStyle, resize: 'none' as const }} />
           <button onClick={handleSubmit} disabled={submitting}
@@ -2077,6 +2081,10 @@ function FanMailSection({ invitation, invitationId, fonts, tc, isSample, bgOverr
                   <span style={{ fontFamily: fonts.body, fontSize: '11px', color: tc.cardText }}>&mdash; {msg.guest_name}</span>
                   <span style={{ fontFamily: fonts.display, fontSize: '9px', color: tc.cardText, opacity: 0.4 }}>{msg.created_at ? new Date(msg.created_at).toLocaleDateString() : ''}</span>
                 </div>
+                <GuestbookOwnActions invitationId={isSample ? null : invitationId} message={msg}
+                  onUpdated={(id, text) => setMessages(prev => prev.map(m => m.id === id ? { ...m, message: text } : m))}
+                  onDeleted={(id) => setMessages(prev => prev.filter(m => m.id !== id))}
+                  style={{ fontFamily: fonts.body, fontSize: '10px', marginTop: '4px', color: tc.cardText, opacity: 0.5 }} />
               </div>
             ))}
             {!expanded && messages.length > 4 && (

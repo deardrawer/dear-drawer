@@ -5,6 +5,7 @@ import { validateFile, validateBatch, GUEST_SHARE_LIMITS, type FileKind } from '
 import { putFileToR2 } from '@/lib/guestUploadClient'
 import type { ShareLook } from '@/lib/guestShareLook'
 import { GS, GsShell, GsCoverLayout, GsNames, GsName, GsSign, GsTitle, GsSub, GsBottom, GsStatusScreen, gsBtn } from './GuestShareView'
+import { BackToInvitationLink } from '@/lib/returnFromShare'
 
 interface Props {
   slug: string
@@ -437,7 +438,7 @@ function DoneView({ look, items, name, onMore, invitationHref }: { look: ShareLo
       </div>
       <GsBottom>
         <button type="button" onClick={onMore} style={gsBtn(true)}>사진·영상 더 보내기</button>
-        {invitationHref && <a href={invitationHref} style={gsBtn(false)}>청첩장 다시 보기</a>}
+        {invitationHref && <BackToInvitationLink href={invitationHref} style={gsBtn(false)}>청첩장 다시 보기</BackToInvitationLink>}
       </GsBottom>
     </GsShell>
   )

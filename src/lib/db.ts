@@ -724,6 +724,10 @@ export interface GuestbookMessage {
   // 0021: 출처(guestbook/photo_share)와 공개여부(NULL=공개 폴백)를 분리
   source?: string | null;
   is_public?: number | null;
+  // 0032: 하객이 자기 글을 수정 · 삭제 — 해시는 서버에서만 씀 (응답에서 빼고 보냄)
+  edit_key_hash?: string | null;
+  password_hash?: string | null;
+  edited_at?: string | null;
 }
 
 export interface GuestbookInput {
@@ -731,21 +735,23 @@ export interface GuestbookInput {
   guest_name: string;
   message: string;
   question?: string;
+  edit_key_hash?: string | null;
+  password_hash?: string | null;
 }
 
 // 방명록 메시지 생성
-export async function createGuestbookMessage(input: GuestbookInput): Promise<GuestbookMessage> {
+export async function createGuestbookMessage(input: GuestbookInput & { id?: string }): Promise<GuestbookMessage> {
   const db = await getDB();
-  const id = generateId();
+  const id = input.id || generateId();
   const now = new Date().toISOString();
 
   const result = await db
     .prepare(
-      `INSERT INTO guestbook_messages (id, invitation_id, guest_name, message, question, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO guestbook_messages (id, invitation_id, guest_name, message, question, created_at, edit_key_hash, password_hash)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        RETURNING *`
     )
-    .bind(id, input.invitation_id, input.guest_name, input.message, input.question || null, now)
+    .bind(id, input.invitation_id, input.guest_name, input.message, input.question || null, now, input.edit_key_hash || null, input.password_hash || null)
     .first<GuestbookMessage>();
 
   if (!result) {
@@ -786,6 +792,24 @@ export async function getGuestbookMessages(invitationId: string, includePrivate 
     .all<GuestbookMessage>();
 
   return result.results || [];
+}
+
+// 방명록 메시지 하나 (하객 수정 · 삭제 확인용)
+export async function getGuestbookMessage(messageId: string, invitationId: string): Promise<GuestbookMessage | null> {
+  const db = await getDB();
+  return (await db
+    .prepare("SELECT * FROM guestbook_messages WHERE id = ? AND invitation_id = ?")
+    .bind(messageId, invitationId)
+    .first<GuestbookMessage>()) || null;
+}
+
+// 방명록 메시지 내용 고치기 (하객)
+export async function updateGuestbookMessageText(messageId: string, invitationId: string, message: string): Promise<GuestbookMessage | null> {
+  const db = await getDB();
+  return (await db
+    .prepare("UPDATE guestbook_messages SET message = ?, edited_at = ? WHERE id = ? AND invitation_id = ? RETURNING *")
+    .bind(message, new Date().toISOString(), messageId, invitationId)
+    .first<GuestbookMessage>()) || null;
 }
 
 // 방명록 메시지 삭제

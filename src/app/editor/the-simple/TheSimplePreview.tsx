@@ -15,6 +15,8 @@ import ZoomableImage from '@/components/invitation/ZoomableImage'
 import './the-simple-preview.css'
 import '@/components/dday/dday-popup.css'
 import { parseDateOnly } from '@/lib/dateOnly'
+import GuestbookOwnActions, { GuestbookPasswordField } from '@/components/invitation/GuestbookOwnActions'
+import { saveKeyFromResponse } from '@/lib/guestbookKeys'
 
 /* ── AutoFitGroup + AutoFitText: 양가 부모님 이름 넘침 방지 (모듈 레벨) ── */
 function AutoFitGroup({ children, className, style }: {
@@ -2129,6 +2131,7 @@ function GuestbookForm({
   onSubmitted?: () => void
 }) {
   const [name, setName] = useState('')
+  const [guestPassword, setGuestPassword] = useState('')
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
@@ -2145,10 +2148,13 @@ function GuestbookForm({
           invitationId,
           guestName: name.trim(),
           message: message.trim(),
+          password: guestPassword || undefined,
         }),
       })
       if (res.ok) {
+        try { saveKeyFromResponse(invitationId, await res.json()) } catch { /* ignore */ }
         setName('')
+        setGuestPassword('')
         setMessage('')
         setDone(true)
         setTimeout(() => setDone(false), 2000)
@@ -2159,7 +2165,7 @@ function GuestbookForm({
     } finally {
       setSubmitting(false)
     }
-  }, [name, message, invitationId, submitting, onSubmitted])
+  }, [name, guestPassword, message, invitationId, submitting, onSubmitted])
 
   return (
     <div className="ts-gb-form">
@@ -2171,6 +2177,7 @@ function GuestbookForm({
         maxLength={50}
         className="ts-gb-input"
       />
+      {invitationId && <GuestbookPasswordField value={guestPassword} onChange={setGuestPassword} className="ts-gb-input" />}
       <textarea
         value={message}
         onChange={(e) => setMessage(e.target.value)}
@@ -2569,20 +2576,22 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
 
 
   // 게스트북 메시지 fetch (실제 청첩장에서만)
-  const [guestbookMessages, setGuestbookMessages] = useState<{ name: string; date: string; text: string }[]>([])
+  const [guestbookMessages, setGuestbookMessages] = useState<{ id?: string; hasPassword?: boolean; name: string; date: string; text: string }[]>([])
   const [gbFetchKey, setGbFetchKey] = useState(0)
 
   useEffect(() => {
     if (!data.id) return
     let cancelled = false
     fetch(`/api/guestbook?invitationId=${data.id}`)
-      .then((r) => r.ok ? r.json() as Promise<{ data: { guest_name: string; message: string; created_at: string }[] }> : null)
+      .then((r) => r.ok ? r.json() as Promise<{ data: { id?: string | number; guest_name: string; message: string; created_at: string; hasPassword?: boolean }[] }> : null)
       .then((json) => {
         if (cancelled || !json?.data) return
         setGuestbookMessages(
           json.data.map((m) => {
             const d = new Date(m.created_at)
             return {
+              id: m.id != null ? String(m.id) : undefined,
+              hasPassword: m.hasPassword,
               name: m.guest_name,
               date: `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, '0')}`,
               text: m.message,
@@ -2593,6 +2602,17 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
       .catch(() => {})
     return () => { cancelled = true }
   }, [data.id, gbFetchKey])
+
+  const renderGbOwn = (s: { id?: string; hasPassword?: boolean; text: string }, style: React.CSSProperties) =>
+    data.id && s.id ? (
+      <GuestbookOwnActions
+        invitationId={data.id}
+        message={{ id: s.id, message: s.text, hasPassword: s.hasPassword }}
+        onUpdated={(id, text) => setGuestbookMessages((prev) => prev.map((m) => (m.id === id ? { ...m, text } : m)))}
+        onDeleted={(id) => setGuestbookMessages((prev) => prev.filter((m) => m.id !== id))}
+        style={style}
+      />
+    ) : null
 
   const handleGuestbookSubmitted = useCallback(() => {
     setGbFetchKey((k) => k + 1)
@@ -5376,6 +5396,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
                   >
                     {s.text}
                   </p>
+                  {renderGbOwn(s, { fontSize: 'calc(10px * var(--ts-font-scale, 1))', marginTop: 6 })}
                 </div>
               ))}
             </div>
@@ -5482,6 +5503,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
                   >
                     {s.text}
                   </p>
+                  {renderGbOwn(s, { fontSize: 'calc(10px * var(--ts-font-scale, 1))', marginTop: 6 })}
                 </div>
               ))}
             </div>
@@ -5544,6 +5566,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
                 >
                   {entries[0].name} · {entries[0].date}
                 </div>
+                {renderGbOwn(entries[0], { fontSize: 'calc(10px * var(--ts-font-scale, 1))', marginTop: 6 })}
               </div>
             )}
             <div
@@ -5648,6 +5671,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
                 >
                   {s.text}
                 </p>
+                {renderGbOwn(s, { fontSize: 'calc(10px * var(--ts-font-scale, 1))', marginTop: 6 })}
               </div>
             ))}
             <GuestbookForm invitationId={data.id} onSubmitted={handleGuestbookSubmitted} />
@@ -5666,6 +5690,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
             <div key={i} className="ts-gb-entry">
               <div className="ts-gb-meta">{s.name} · {s.date}</div>
               <p className="ts-gb-text">{s.text}</p>
+              {renderGbOwn(s, { fontSize: 11, marginTop: 6 })}
             </div>
           ))}
           <GuestbookForm invitationId={data.id} onSubmitted={handleGuestbookSubmitted} />

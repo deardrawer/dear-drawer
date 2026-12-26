@@ -1,4 +1,6 @@
 'use client'
+import GuestbookOwnActions, { GuestbookPasswordField } from '@/components/invitation/GuestbookOwnActions'
+import { saveKeyFromResponse } from '@/lib/guestbookKeys'
 
 import { useState, useEffect, useRef, useCallback, Fragment } from 'react'
 import GuestFloatingButton from '@/components/invitation/GuestFloatingButton'
@@ -2122,6 +2124,7 @@ function AudienceReviews({ invitation, invitationId, fonts, tc, isSample, bgOver
   const dfs = (px: number) => `${Math.round(px * (fonts.ds || 1))}px`
   const [messages, setMessages] = useState<any[]>(isSample ? sampleGuestbookMessages : [])
   const [name, setName] = useState('')
+  const [guestPassword, setGuestPassword] = useState('')
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [showAllMessages, setShowAllMessages] = useState(false)
@@ -2186,8 +2189,8 @@ function AudienceReviews({ invitation, invitationId, fonts, tc, isSample, bgOver
     setSubmitting(true)
     try {
       const res = await fetch('/api/guestbook', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ invitationId, guestName: name.trim(), message: message.trim(), question: questions[qIdx] || null }) })
-      if (res.ok) { const data: any = await res.json(); setMessages(prev => [data.data || data, ...prev]); setName(''); setMessage('') }
+        body: JSON.stringify({ invitationId, guestName: name.trim(), message: message.trim(), question: questions[qIdx] || null, password: guestPassword || undefined }) })
+      if (res.ok) { const data: any = await res.json(); saveKeyFromResponse(invitationId, data); setMessages(prev => [data.data || data, ...prev]); setName(''); setMessage(''); setGuestPassword('') }
     } catch {} setSubmitting(false)
   }
 
@@ -2219,7 +2222,10 @@ function AudienceReviews({ invitation, invitationId, fonts, tc, isSample, bgOver
       {invitation.content?.guestbookShowQuestion !== false && msg.question && <p style={{ fontFamily: fonts.body, fontSize: '10px', color: tc.gray, marginBottom: '6px', opacity: 0.7 }}>Q. {msg.question}</p>}
       <p style={{ fontFamily: fonts.body, fontSize: '12px', lineHeight: 1.6, color: isDark ? tc.text : (tc.cardText || tc.text), marginBottom: '8px', whiteSpace: 'pre-line' }}>{msg.message}</p>
       <div className="flex items-center justify-between">
-        <span style={{ fontFamily: fonts.body, fontSize: '11px', fontWeight: 500, color: tc.gray }}>&mdash; {msg.guest_name}</span>
+        <span>
+          <span style={{ fontFamily: fonts.body, fontSize: '11px', fontWeight: 500, color: tc.gray }}>&mdash; {msg.guest_name}</span>
+          <GuestbookOwnActions invitationId={isSample ? null : invitationId} message={msg} onUpdated={(id, text) => setMessages(prev => prev.map(m => m.id === id ? { ...m, message: text } : m))} onDeleted={(id) => setMessages(prev => prev.filter(m => m.id !== id))} style={{ marginLeft: 8, fontSize: '10px', marginTop: '4px', color: tc.gray }} />
+        </span>
         <span style={{ fontFamily: fonts.display, fontSize: dfs(10), color: tc.gray, opacity: 0.5 }}>{msg.created_at ? new Date(msg.created_at).toLocaleDateString() : ''}</span>
       </div>
     </div>
@@ -2247,6 +2253,7 @@ function AudienceReviews({ invitation, invitationId, fonts, tc, isSample, bgOver
       </div>
       <div className="mb-8 space-y-3">
         <input value={name} onChange={e => setName(e.target.value)} onFocus={e => setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)} placeholder="이름" maxLength={20} style={inputStyle} />
+        <GuestbookPasswordField value={guestPassword} onChange={setGuestPassword} style={inputStyle} />
         <textarea value={message} onChange={e => setMessage(e.target.value)} onFocus={e => setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)} placeholder="메시지를 남겨주세요 (100자 이내)" rows={3} maxLength={100}
           style={{ ...inputStyle, resize: 'none' as const }} />
         <button onClick={handleSubmit} disabled={submitting}
@@ -2305,7 +2312,10 @@ function AudienceReviews({ invitation, invitationId, fonts, tc, isSample, bgOver
               {invitation.content?.guestbookShowQuestion !== false && msg.question && <p style={{ fontFamily: fonts.body, fontSize: '10px', color: tc.cardGray || tc.gray, marginBottom: '6px', opacity: 0.6 }}>Q. {msg.question}</p>}
               <p style={{ fontFamily: fonts.body, fontSize: '12px', lineHeight: 1.6, color: tc.cardText || tc.text, marginBottom: '8px', whiteSpace: 'pre-line' }}>{msg.message}</p>
               <div className="flex items-center justify-between">
-                <span style={{ fontFamily: fonts.body, fontSize: '11px', color: tc.cardGray || tc.gray }}>&mdash; {msg.guest_name}</span>
+                <span>
+                  <span style={{ fontFamily: fonts.body, fontSize: '11px', color: tc.cardGray || tc.gray }}>&mdash; {msg.guest_name}</span>
+                  <GuestbookOwnActions invitationId={isSample ? null : invitationId} message={msg} onUpdated={(id, text) => setMessages(prev => prev.map(m => m.id === id ? { ...m, message: text } : m))} onDeleted={(id) => setMessages(prev => prev.filter(m => m.id !== id))} style={{ marginLeft: 8, fontSize: '10px', marginTop: '4px', color: tc.cardGray || tc.gray }} />
+                </span>
                 <span style={{ fontFamily: fonts.display, fontSize: dfs(9), color: tc.cardGray || tc.gray, opacity: 0.4 }}>{msg.created_at ? new Date(msg.created_at).toLocaleDateString() : ''}</span>
               </div>
             </div>

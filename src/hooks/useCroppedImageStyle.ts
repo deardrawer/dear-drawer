@@ -21,6 +21,10 @@ interface CroppedImageStyle {
 
 // 이미지 자연 크기 캐시 (동일 이미지 반복 로드 방지)
 const imageSizeCache = new Map<string, { w: number; h: number }>()
+// 같은 사진의 작은 판(_thumb) · 원본(_web · _hqweb)은 비율이 같음 — 계산은 비율만 쓰므로 한 칸으로 묶음
+const sizeKey = (s: string) => s.replace(/_(thumb|hqweb|web)\.webp/, '.webp')
+/** underSrc(작은 판)를 아래에 깔고 원본을 위에 — 원본이 도착하면 그 위로 선명하게 덮임 (흐린 판에 멈추지 않게 · 2026-12-27) */
+const layered = (src: string, under?: string) => (under && under !== src ? `url(${src}), url(${under})` : `url(${src})`)
 
 /**
  * 이미지 크롭 데이터 + 컨테이너 크기를 기반으로 정확한 CSS 스타일 계산
@@ -30,7 +34,8 @@ const imageSizeCache = new Map<string, { w: number; h: number }>()
 export function useCroppedImageStyle(
   src: string | undefined,
   crop: CropData | undefined,
-  containerRef: React.RefObject<HTMLDivElement | null>
+  containerRef: React.RefObject<HTMLDivElement | null>,
+  underSrc?: string
 ): CroppedImageStyle | null {
   const [style, setStyle] = useState<CroppedImageStyle | null>(null)
   const prevKey = useRef('')
@@ -51,7 +56,7 @@ export function useCroppedImageStyle(
       const px = crop?.positionX || 0
       const py = crop?.positionY || 0
       setStyle({
-        backgroundImage: `url(${src})`,
+        backgroundImage: layered(src, underSrc),
         backgroundSize: s > 1 ? `${s * 100}%` : 'cover',
         backgroundPosition: `${50 - px}% ${50 - py}%`,
         backgroundRepeat: 'no-repeat',
@@ -90,7 +95,7 @@ export function useCroppedImageStyle(
       const adjustY = (cropRenderedH - containerH) / 2
 
       setStyle({
-        backgroundImage: `url(${src})`,
+        backgroundImage: layered(src, underSrc),
         backgroundSize: `${renderedW}px ${renderedH}px`,
         backgroundPosition: `-${offsetX + adjustX}px -${offsetY + adjustY}px`,
         backgroundRepeat: 'no-repeat',
@@ -98,24 +103,29 @@ export function useCroppedImageStyle(
     }
 
     // 캐시 확인
-    const cached = imageSizeCache.get(src)
+    const cached = imageSizeCache.get(sizeKey(src))
     if (cached) {
       applyStyle(cached.w, cached.h)
       return
     }
 
-    // 이미지 로드하여 자연 크기 측정
-    const img = new Image()
-    img.onload = () => {
-      imageSizeCache.set(src, { w: img.naturalWidth, h: img.naturalHeight })
-      applyStyle(img.naturalWidth, img.naturalHeight)
+    // 이미지 로드하여 자연 크기 측정 — 작은 판이 있으면 같이 받아 먼저 온 쪽 비율로 (원본을 다 받을 때까지 기다리지 않게)
+    let done = false
+    for (const u of underSrc && underSrc !== src ? [src, underSrc] : [src]) {
+      const img = new Image()
+      img.onload = () => {
+        if (done || !img.naturalWidth) return
+        done = true
+        imageSizeCache.set(sizeKey(src), { w: img.naturalWidth, h: img.naturalHeight })
+        applyStyle(img.naturalWidth, img.naturalHeight)
+      }
+      img.src = u
     }
-    img.src = src
-  }, [src, crop?.cropX, crop?.cropY, crop?.cropWidth, crop?.cropHeight, crop?.scale, crop?.positionX, crop?.positionY, containerRef])
+  }, [src, underSrc, crop?.cropX, crop?.cropY, crop?.cropWidth, crop?.cropHeight, crop?.scale, crop?.positionX, crop?.positionY, containerRef])
 
   useEffect(() => {
     // 키 생성하여 불필요한 재계산 방지
-    const key = `${src}-${crop?.cropX}-${crop?.cropY}-${crop?.cropWidth}-${crop?.cropHeight}-${crop?.positionX}-${crop?.positionY}-${crop?.scale}`
+    const key = `${src}-${underSrc}-${crop?.cropX}-${crop?.cropY}-${crop?.cropWidth}-${crop?.cropHeight}-${crop?.positionX}-${crop?.positionY}-${crop?.scale}`
     if (key === prevKey.current) return
     prevKey.current = key
 

@@ -230,17 +230,17 @@ function Photo({ src, crop, style, empty, mono, small }: { src?: string; crop?: 
   const cropped = !!(crop && (crop.cropWidth || crop.scale))
   // 잘라 쓴 사진도 작은 판으로 (자른 영역은 비율이라 작은 판에도 그대로 맞음)
   const cropSrc = useThumbUrl(src, isSmall && cropped)
-  // 큰 사진 — 작은 판 먼저, 원본은 다 받은 뒤에
-  const bigSrc = useProgressiveSrc(src, !isSmall)
+  // 큰 사진 — 작은 판을 아래에 깔고 원본을 위에 (원본이 오면 그 위로 선명하게 덮임 · 바꿔 끼우며 기다리지 않음 · 2026-12-27)
+  const under = !isSmall && src ? thumbOf(src) || undefined : undefined
   const st: CSSProperties = { ...style, ...(mono ? { filter: 'grayscale(1) contrast(1.02)' } : null) }
   if (!src) return <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', ...style }}>{empty}</div>
   if (cropped) {
-    const u = isSmall ? cropSrc || src : bigSrc
-    return u ? <CroppedImageDiv src={u} crop={crop} className="w-full h-full" style={st} /> : <div style={{ width: '100%', height: '100%', ...style }} />
+    const u = isSmall ? cropSrc || src : src
+    return <CroppedImageDiv src={u} underSrc={isSmall ? undefined : under} crop={crop} className="w-full h-full" style={st} />
   }
   const th = isSmall ? thumbOf(src) : null
   if (th) return <ThumbImg src={src} thumb={th} style={st} />
-  return <div style={{ width: '100%', height: '100%', backgroundImage: bigSrc ? `url(${bigSrc})` : undefined, backgroundSize: 'cover', backgroundPosition: 'center 30%', ...st }} />
+  return <div style={{ width: '100%', height: '100%', backgroundImage: under ? `url(${src}), url(${under})` : `url(${src})`, backgroundSize: 'cover', backgroundPosition: 'center 30%', ...st }} />
 }
 
 /* ───────── 글꼴 도우미 ───────── */
@@ -5222,7 +5222,7 @@ function GuestbookApp({ data, onBack }: AppProps) {
   const form = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <input value={name} onChange={e => setName(e.target.value)} placeholder="이름" maxLength={20} style={{ ...field, height: 36, width: 120 }} />
-      {ownerId && <GuestbookPasswordField value={pw} onChange={setPw} style={{ ...field, height: 36, width: 160 }} />}
+      {ownerId && <GuestbookPasswordField value={pw} onChange={setPw} style={{ ...field, height: 36, width: 220, maxWidth: '100%', boxSizing: 'border-box' }} />}
       <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
         <textarea value={msg} onChange={e => setMsg(e.target.value)} placeholder="축하 메시지" maxLength={500} rows={1} style={{ ...field, flex: 1, minHeight: 38, maxHeight: 96, padding: '9px 14px', resize: 'none', lineHeight: 1.4 }} />
         <button type="button" onClick={send} aria-label="보내기" style={{ width: 38, height: 38, borderRadius: '50%', border: 0, background: msg.trim() ? accent : '#D1D1D6', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>

@@ -2233,14 +2233,14 @@ function GuestbookSection({
             onChange={(e) => setGuestMessage(e.target.value)}
             onFocus={e => setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)}
             placeholder="댓글 달기..."
-            className="flex-1 text-[13px] py-2 px-3 rounded-lg outline-none"
+            className="flex-1 min-w-0 text-[13px] py-2 px-3 rounded-lg outline-none"
             style={{ background: '#FAFAFA', border: '1px solid #DBDBDB', color: '#262626' }}
             onKeyDown={(e) => { if (e.key === 'Enter') handleSubmit() }}
           />
           <button
             onClick={handleSubmit}
             disabled={isSubmitting || !guestName.trim() || !guestMessage.trim()}
-            className="text-[13px] font-semibold px-3 py-2 disabled:opacity-30"
+            className="shrink-0 whitespace-nowrap text-[13px] font-semibold px-3 py-2 disabled:opacity-30"
             style={{ color: '#0095F6' }}
           >
             게시

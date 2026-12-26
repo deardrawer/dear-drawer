@@ -21,6 +21,8 @@ import { createSampleInvitation, ourSampleContent, familySampleContent, theSimpl
 
 import GuestShareFab from "./GuestShareFab";
 import { getCoupleGuestShareByUser } from "@/lib/postDrawer";
+import { daysSinceWeddingKST } from "@/lib/weddingLifecycle";
+import { GUEST_SHARE_OPEN_DAYS } from "@/lib/guestShareLook";
 import { isPublicViewClosed } from "@/lib/weddingLifecycle";
 import { isAdminViewer } from "@/lib/adminCookie";
 import PublicClosedNotice from "@/components/invitation/PublicClosedNotice";
@@ -199,7 +201,14 @@ export default async function InvitationPage({ params, searchParams }: PageProps
   const fabVisible = invitationContent?.meta?.guestShareFab !== false; // 청첩장별 팝업 표시 토글(기본 true)
   // 하객 공유는 커플(서랍) 단위 — 커플 공유가 켜져 있고 이 청첩장의 팝업 토글이 켜져 있을 때만 FAB 표시. 커플 링크로 연결.
   const coupleShare = !isSampleInvitation && !isPreview && isPaid ? await getCoupleGuestShareByUser(realInvitation.user_id) : null;
+  // 떠 있는 버튼(FAB)은 사진을 받는 기간(예식 당일 ~ +10일, '미리 열기'면 예식 전부터)에만 — 사진 공유 화면의 열림 기준과 같음 (2026-12-27)
+  // THE PHONE 카메라 · FEED 연결(photoShareHref)은 기간과 상관없이 그대로
+  const shareSince = coupleShare
+    ? daysSinceWeddingKST(String(realInvitation.wedding_date || invitationContent?.wedding?.date || coupleShare.weddingDate || "").slice(0, 10) || null)
+    : null;
+  const shareOpenNow = shareSince === null || ((shareSince >= 0 || !!coupleShare?.earlyOpen) && shareSince <= GUEST_SHARE_OPEN_DAYS);
   const guestShareOn = !isSampleInvitation && !isPreview && isPaid && fabVisible && !!(coupleShare?.enabled && coupleShare?.slug);
+  const fabOn = guestShareOn && shareOpenNow;
   const coupleShareHref = coupleShare?.slug ? `/photo/${coupleShare.slug}` : '';
 
   // 공개 링크 접근제어(실제 청첩장만; preview/sample 제외):
@@ -232,7 +241,7 @@ export default async function InvitationPage({ params, searchParams }: PageProps
           isPreview={isPreview}
           isSample={isSampleInvitation}
         />
-        {guestShareOn && <GuestShareFab href={coupleShareHref} />}
+        {fabOn && <GuestShareFab href={coupleShareHref} />}
       </>
     );
   }
@@ -269,7 +278,7 @@ export default async function InvitationPage({ params, searchParams }: PageProps
         // FEED 잠금화면 인트로 — THE PHONE 처럼 잠금화면 카메라 버튼으로도 사진 공유
         photoShareHref={isExhibit && guestShareOn ? coupleShareHref : null}
       />
-      {guestShareOn && <GuestShareFab href={coupleShareHref} />}
+      {fabOn && <GuestShareFab href={coupleShareHref} />}
     </>
   );
 }

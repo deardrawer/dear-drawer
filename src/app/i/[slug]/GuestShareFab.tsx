@@ -12,6 +12,19 @@ import { useEffect, useState } from 'react'
  */
 export default function GuestShareFab({ href }: { href: string }) {
   const [shown, setShown] = useState(false)
+  // 방명록 · 참석 여부 등 글자를 입력하는 동안(휴대폰 키보드가 올라와 있을 때)은 입력칸을 가리지 않게 숨김
+  const [typing, setTyping] = useState(false)
+  useEffect(() => {
+    const isField = (el: Element | null) => !!el && (el.tagName === 'TEXTAREA' || (el as HTMLElement).isContentEditable ||
+      (el.tagName === 'INPUT' && !/^(button|submit|checkbox|radio|range|color|file|reset|image)$/i.test((el as HTMLInputElement).type)))
+    const onIn = (e: FocusEvent) => { if (isField(e.target as Element)) setTyping(true) }
+    // 다음 칸으로 옮겨 가는 사이에 깜빡이지 않게 — 포커스가 정리된 뒤 확인
+    const onOut = () => { setTimeout(() => setTyping(isField(document.activeElement)), 120) }
+    document.addEventListener('focusin', onIn)
+    document.addEventListener('focusout', onOut)
+    return () => { document.removeEventListener('focusin', onIn); document.removeEventListener('focusout', onOut) }
+  }, [])
+  const visible = shown && !typing
 
   useEffect(() => {
     const onScroll = (e: Event) => {
@@ -36,9 +49,9 @@ export default function GuestShareFab({ href }: { href: string }) {
     <a
       href={href}
       aria-label="하객 사진 공유"
-      aria-hidden={!shown}
-      tabIndex={shown ? 0 : -1}
-      className={`fixed right-4 bottom-24 z-[60] flex items-center gap-1.5 rounded-full bg-neutral-900/90 px-4 py-2.5 text-sm font-medium text-white shadow-lg backdrop-blur transition-all duration-300 active:scale-95 ${shown ? 'opacity-100 translate-y-0' : 'pointer-events-none translate-y-3 opacity-0'}`}
+      aria-hidden={!visible}
+      tabIndex={visible ? 0 : -1}
+      className={`fixed right-4 bottom-24 z-[60] flex items-center gap-1.5 rounded-full bg-neutral-900/90 px-4 py-2.5 text-sm font-medium text-white shadow-lg backdrop-blur transition-all duration-300 active:scale-95 ${visible ? 'opacity-100 translate-y-0' : 'pointer-events-none translate-y-3 opacity-0'}`}
     >
       <span aria-hidden>📷</span>
       <span>사진 공유</span>

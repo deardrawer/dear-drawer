@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { getGuestbookKey, removeGuestbookKey } from '@/lib/guestbookKeys'
 
@@ -256,9 +256,30 @@ function EditSheet({ invitationId, message, editKey, theme, onClose, onUpdated, 
 export function GuestbookPasswordField({ value, onChange, className, style }: { value: string; onChange: (v: string) => void; className?: string; style?: React.CSSProperties }) {
   // 1~3자리만 넣었으면 보내기 전에 알려 줌 (그대로 보내면 서버가 거절)
   const short = value.length > 0 && value.length < 4
+  const inputRef = useRef<HTMLInputElement>(null)
+  const noteRef = useRef<HTMLSpanElement>(null)
+  // 안내는 비밀번호 칸에 붙이고(4px), 다음 칸과는 그 템플릿의 칸 간격만큼 띄움 — 템플릿마다 gap · margin 방식이 달라 그려진 뒤 재서 맞춤
+  useLayoutEffect(() => {
+    const input = inputRef.current, note = noteRef.current
+    if (!input || !note) return
+    const prev = input.previousElementSibling as HTMLElement | null
+    const fieldGap = prev && prev.getBoundingClientRect().height > 0 ? input.getBoundingClientRect().top - prev.getBoundingClientRect().bottom : 10
+    const gap = Math.max(8, Math.min(24, Math.round(fieldGap)))
+    for (let i = 0; i < 2; i++) {
+      const cs = getComputedStyle(note)
+      const above = note.getBoundingClientRect().top - input.getBoundingClientRect().bottom
+      note.style.marginTop = `${parseFloat(cs.marginTop) - (above - 4)}px`
+      const next = note.nextElementSibling as HTMLElement | null
+      if (next) {
+        const below = next.getBoundingClientRect().top - note.getBoundingClientRect().bottom
+        note.style.marginBottom = `${parseFloat(getComputedStyle(note).marginBottom) + (gap - below)}px`
+      }
+    }
+  }, [])
   return (
     <>
       <input
+        ref={inputRef}
         type="password"
         inputMode="numeric"
         autoComplete="new-password"
@@ -269,7 +290,10 @@ export function GuestbookPasswordField({ value, onChange, className, style }: { 
         className={className}
         style={style}
       />
-      {short && <span style={{ display: 'block', width: '100%', fontSize: 11, lineHeight: 1.4, color: '#C0392B', margin: '2px 0 4px', textAlign: 'left' }}>숫자 4자리로 입력해 주세요</span>}
+      {/* 왜 쓰는지 — 같은 기기는 비밀번호 없이도 고칠 수 있음. 1~3자리만 넣었으면 그 자리에 안내 */}
+      <span ref={noteRef} style={{ display: 'block', width: '100%', fontSize: 11, lineHeight: 1.45, letterSpacing: '-0.01em', color: short ? '#C0392B' : 'inherit', opacity: short ? 1 : 0.55, margin: '4px 0 0', padding: '0 2px', textAlign: 'left', boxSizing: 'border-box' }}>
+        {short ? '숫자 4자리로 입력해 주세요' : '메시지 수정 및 삭제 시 사용됩니다.'}
+      </span>
     </>
   )
 }

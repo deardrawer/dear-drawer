@@ -75,6 +75,7 @@ interface GuestFloatingButtonProps {
     rsvpMealOption?: boolean
     rsvpShuttleOption?: boolean
     rsvpAfterPartyOption?: boolean
+    rsvpOptionTitles?: { meal?: string; shuttle?: string; afterParty?: string }
     rsvpPhoneOption?: boolean
     rsvpSideDetail?: boolean
     rsvpSideDetailOptions?: {
@@ -721,6 +722,9 @@ export default function GuestFloatingButton({ themeColors, fonts, invitation, op
                       </div>
                     </div>
                   )}
+                  {invitation.rsvpMealOption && rsvpForm.attendance === 'yes' && invitation.rsvpOptionTitles?.meal?.trim() && (
+                    <p className="text-xs font-medium mb-2" style={{ color: '#333' }}>{invitation.rsvpOptionTitles.meal.trim()}</p>
+                  )}
                   {invitation.rsvpMealOption && rsvpForm.attendance === 'yes' && (
                     <div className="flex gap-2 mb-4">
                       <button onClick={() => setRsvpForm({ ...rsvpForm, mealAttendance: 'yes' })} className="flex-1 py-3 rounded-lg text-sm transition-all" style={{ background: rsvpForm.mealAttendance === 'yes' ? selBg : '#fafafa', color: rsvpForm.mealAttendance === 'yes' ? selText : '#333' }}>{isEn ? 'Yes' : '식사 예정'}</button>
@@ -729,7 +733,7 @@ export default function GuestFloatingButton({ themeColors, fonts, invitation, op
                   )}
                   {invitation.rsvpShuttleOption && rsvpForm.attendance === 'yes' && (
                     <div className="mb-4">
-                      <p className="text-xs font-medium mb-2" style={{ color: '#333' }}>{isEn ? 'Shuttle Bus' : '대절버스 이용 여부'}</p>
+                      <p className="text-xs font-medium mb-2" style={{ color: '#333' }}>{invitation.rsvpOptionTitles?.shuttle?.trim() || (isEn ? 'Shuttle Bus' : '대절버스 이용 여부')}</p>
                       <div className="flex gap-2">
                         <button onClick={() => setRsvpForm({ ...rsvpForm, shuttleBus: 'yes' })} className="flex-1 py-3 rounded-lg text-sm transition-all" style={{ background: rsvpForm.shuttleBus === 'yes' ? selBg : '#fafafa', color: rsvpForm.shuttleBus === 'yes' ? selText : '#333' }}>{isEn ? 'Yes' : '이용 예정'}</button>
                         <button onClick={() => setRsvpForm({ ...rsvpForm, shuttleBus: 'no' })} className="flex-1 py-3 rounded-lg text-sm transition-all" style={{ background: rsvpForm.shuttleBus === 'no' ? selBg : '#fafafa', color: rsvpForm.shuttleBus === 'no' ? selText : '#333' }}>{isEn ? 'No' : '이용 안 함'}</button>
@@ -738,7 +742,7 @@ export default function GuestFloatingButton({ themeColors, fonts, invitation, op
                   )}
                   {invitation.rsvpAfterPartyOption && rsvpForm.attendance === 'yes' && (
                     <div className="mb-4">
-                      <p className="text-xs font-medium mb-2" style={{ color: '#333' }}>{isEn ? 'After-party' : '애프터파티 참석 여부'}</p>
+                      <p className="text-xs font-medium mb-2" style={{ color: '#333' }}>{invitation.rsvpOptionTitles?.afterParty?.trim() || (isEn ? 'After-party' : '애프터파티 참석 여부')}</p>
                       <div className="flex gap-2">
                         <button onClick={() => setRsvpForm({ ...rsvpForm, afterParty: 'yes' })} className="flex-1 py-3 rounded-lg text-sm transition-all" style={{ background: rsvpForm.afterParty === 'yes' ? selBg : '#fafafa', color: rsvpForm.afterParty === 'yes' ? selText : '#333' }}>{isEn ? 'Yes' : '참석'}</button>
                         <button onClick={() => setRsvpForm({ ...rsvpForm, afterParty: 'no' })} className="flex-1 py-3 rounded-lg text-sm transition-all" style={{ background: rsvpForm.afterParty === 'no' ? selBg : '#fafafa', color: rsvpForm.afterParty === 'no' ? selText : '#333' }}>{isEn ? 'No' : '불참'}</button>

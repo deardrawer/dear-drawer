@@ -457,6 +457,8 @@ export interface ParentsInvitationContent {
   rsvpMealOption?: boolean
   rsvpShuttleOption?: boolean
   rsvpAfterPartyOption?: boolean
+  /** 식사 · 대절버스 · 애프터파티 질문 제목 — 비우면 기본 제목 */
+  rsvpOptionTitles?: { meal?: string; shuttle?: string; afterParty?: string }
   sharedRsvpEnabled?: boolean
   rsvpSideOption?: boolean
   rsvpPhoneOption?: boolean

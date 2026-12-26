@@ -317,6 +317,15 @@ export default function FeedStep5Details({
               />
               <span className="text-sm text-gray-700">식사 여부 입력 허용</span>
             </div>
+            {data.rsvpMealOption && (
+              <input
+                className={inputClass + ' ml-12 !w-[calc(100%-3rem)]'}
+                value={data.rsvpOptionTitles?.meal ?? ''}
+                onChange={(e) => updateData({ rsvpOptionTitles: { ...data.rsvpOptionTitles, meal: e.target.value } })}
+                placeholder="식사 여부"
+                aria-label="식사 여부 제목"
+              />
+            )}
 
             <div className="flex items-center gap-3">
               <ToggleSwitch
@@ -325,6 +334,15 @@ export default function FeedStep5Details({
               />
               <span className="text-sm text-gray-700">대절버스 이용 여부 입력 허용</span>
             </div>
+            {data.rsvpShuttleOption && (
+              <input
+                className={inputClass + ' ml-12 !w-[calc(100%-3rem)]'}
+                value={data.rsvpOptionTitles?.shuttle ?? ''}
+                onChange={(e) => updateData({ rsvpOptionTitles: { ...data.rsvpOptionTitles, shuttle: e.target.value } })}
+                placeholder="대절버스 이용 여부"
+                aria-label="대절버스 이용 여부 제목"
+              />
+            )}
 
             <div className="flex items-center gap-3">
               <ToggleSwitch
@@ -333,6 +351,15 @@ export default function FeedStep5Details({
               />
               <span className="text-sm text-gray-700">애프터파티 참석 여부 입력 허용</span>
             </div>
+            {data.rsvpAfterPartyOption && (
+              <input
+                className={inputClass + ' ml-12 !w-[calc(100%-3rem)]'}
+                value={data.rsvpOptionTitles?.afterParty ?? ''}
+                onChange={(e) => updateData({ rsvpOptionTitles: { ...data.rsvpOptionTitles, afterParty: e.target.value } })}
+                placeholder="애프터파티 참석 여부"
+                aria-label="애프터파티 참석 여부 제목"
+              />
+            )}
 
             <div className="flex items-center gap-3">
               <ToggleSwitch

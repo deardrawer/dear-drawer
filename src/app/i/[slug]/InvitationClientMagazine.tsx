@@ -2148,7 +2148,7 @@ function RsvpSection({ invitation, invitationId, fonts, themeColors, bgOverride 
 
         {invitation.rsvpMealOption && attendance === 'yes' && (
           <div>
-            <span style={{ fontFamily: fonts.body, fontSize: '13px', color: ((themeColors as any).cardGray || themeColors.gray), display: 'block', marginBottom: '6px' }}>식사 여부</span>
+            <span style={{ fontFamily: fonts.body, fontSize: '13px', color: ((themeColors as any).cardGray || themeColors.gray), display: 'block', marginBottom: '6px' }}>{invitation.rsvpOptionTitles?.meal?.trim() || '식사 여부'}</span>
             <div className="grid grid-cols-2 gap-2">
               {([{ v: 'yes' as const, l: '식사 예정' }, { v: 'no' as const, l: '식사 안 함' }]).map(opt => (
                 <button key={opt.v} onClick={() => setMealAttendance(mealAttendance === opt.v ? '' : opt.v)}
@@ -2162,7 +2162,7 @@ function RsvpSection({ invitation, invitationId, fonts, themeColors, bgOverride 
 
         {invitation.rsvpShuttleOption && attendance === 'yes' && (
           <div>
-            <span style={{ fontFamily: fonts.body, fontSize: '13px', color: ((themeColors as any).cardGray || themeColors.gray), display: 'block', marginBottom: '6px' }}>대절버스 이용 여부</span>
+            <span style={{ fontFamily: fonts.body, fontSize: '13px', color: ((themeColors as any).cardGray || themeColors.gray), display: 'block', marginBottom: '6px' }}>{invitation.rsvpOptionTitles?.shuttle?.trim() || '대절버스 이용 여부'}</span>
             <div className="grid grid-cols-2 gap-2">
               {([{ v: 'yes' as const, l: '이용 예정' }, { v: 'no' as const, l: '이용 안 함' }]).map(opt => (
                 <button key={opt.v} onClick={() => setShuttleBus(shuttleBus === opt.v ? '' : opt.v)}
@@ -2176,7 +2176,7 @@ function RsvpSection({ invitation, invitationId, fonts, themeColors, bgOverride 
 
         {invitation.rsvpAfterPartyOption && attendance === 'yes' && (
           <div>
-            <span style={{ fontFamily: fonts.body, fontSize: '13px', color: ((themeColors as any).cardGray || themeColors.gray), display: 'block', marginBottom: '6px' }}>애프터파티 참석 여부</span>
+            <span style={{ fontFamily: fonts.body, fontSize: '13px', color: ((themeColors as any).cardGray || themeColors.gray), display: 'block', marginBottom: '6px' }}>{invitation.rsvpOptionTitles?.afterParty?.trim() || '애프터파티 참석 여부'}</span>
             <div className="grid grid-cols-2 gap-2">
               {([{ v: 'yes' as const, l: '참석' }, { v: 'no' as const, l: '불참' }]).map(opt => (
                 <button key={opt.v} onClick={() => setAfterParty(afterParty === opt.v ? '' : opt.v)}
@@ -2514,6 +2514,8 @@ function transformToDisplayData(invitation: Invitation, content: InvitationConte
     rsvpMealOption: content.rsvpMealOption ?? false,
     rsvpShuttleOption: content.rsvpShuttleOption ?? false,
     rsvpAfterPartyOption: content.rsvpAfterPartyOption ?? false,
+
+    rsvpOptionTitles: content.rsvpOptionTitles,
     rsvpNotice: content.rsvpNotice ?? '',
     rsvpPhoneOption: content.rsvpPhoneOption ?? false,
     rsvpSideDetail: content.rsvpSideDetail ?? false,
@@ -2959,6 +2961,7 @@ function InvitationClientMagazineContent({
                     rsvpMealOption: invitation.rsvpMealOption,
                     rsvpShuttleOption: invitation.rsvpShuttleOption,
                     rsvpAfterPartyOption: invitation.rsvpAfterPartyOption,
+                    rsvpOptionTitles: invitation.rsvpOptionTitles,
                     rsvpNotice: invitation.rsvpNotice,
                     rsvpPhoneOption: invitation.rsvpPhoneOption,
                     rsvpSideDetail: invitation.rsvpSideDetail,

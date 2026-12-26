@@ -44,6 +44,7 @@ export interface ModernEssayData {
   rsvpMealOption?: boolean
   rsvpShuttleOption?: boolean
   rsvpAfterPartyOption?: boolean
+  rsvpOptionTitles?: { meal?: string; shuttle?: string; afterParty?: string }
   rsvpNotice?: string
   deceasedDisplayStyle?: string
 }
@@ -727,7 +728,7 @@ export default function EssayModernBook({ data, invitationId, isSample, hasBgm, 
                 {data.rsvpDeadline ? `${parseDateOnly(data.rsvpDeadline).getMonth() + 1}월 ${parseDateOnly(data.rsvpDeadline).getDate()}일까지 ` : ''}참석 여부를 알려주시면 정성껏 자리를 준비하겠습니다.
               </div>
               <div className="mb-no-turn" style={{ marginTop: 24 }}>
-                <RsvpForm invitationId={invitationId} primaryColor={ACC} showMealOption={data.rsvpMealOption} showShuttleOption={data.rsvpShuttleOption} showAfterPartyOption={data.rsvpAfterPartyOption} notice={data.rsvpNotice} />
+                <RsvpForm invitationId={invitationId} primaryColor={ACC} showMealOption={data.rsvpMealOption} showShuttleOption={data.rsvpShuttleOption} showAfterPartyOption={data.rsvpAfterPartyOption} optionTitles={data.rsvpOptionTitles} notice={data.rsvpNotice} />
               </div>
             </div>
           </Sheet>

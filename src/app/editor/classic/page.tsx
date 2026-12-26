@@ -192,6 +192,8 @@ export interface ClassicInvitationData {
     classicHostSide?: 'both' | 'groom' | 'bride' // 혼주 올림: 표시할 측
     classicRsvpMeal?: boolean // 식사 여부 입력
     classicRsvpShuttle?: boolean // 대절버스 이용 여부 입력
+    classicRsvpAfterParty?: boolean // 애프터파티 참석 여부 입력
+    rsvpOptionTitles?: { meal?: string; shuttle?: string; afterParty?: string } // 추가 질문 제목 커스텀 (비면 기본 제목)
     sharedRsvpEnabled?: boolean // 별도 RSVP 링크 (RSVP 폼만 공유)
     sharedRsvpShareTitle?: string // 별도 RSVP 링크 카카오 공유 제목 (커스텀)
     sharedRsvpShareDesc?: string // 별도 RSVP 링크 카카오 공유 설명 (커스텀)

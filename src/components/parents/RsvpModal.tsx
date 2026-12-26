@@ -31,9 +31,10 @@ interface RsvpModalProps {
   senderSide?: 'groom' | 'bride'
   rsvpCaption?: string  // 창 위 작은 문구 — undefined 면 기본, '' 면 숨김
   rsvpTitle?: string  // 창 제목 — 같은 규칙
+  rsvpOptionTitles?: { meal?: string; shuttle?: string; afterParty?: string }  // 식사 · 대절버스 · 애프터파티 제목 — 비우면 기본
 }
 
-export default function RsvpModal({ onSubmit, isPreview = false, invitationId, rsvpMealOption = false, rsvpShuttleOption = false, rsvpAfterPartyOption = false, rsvpNotice, rsvpPhoneOption = false, rsvpSideDetail = false, rsvpSideDetailOptions, rsvpMessagePlaceholder, senderSide, rsvpCaption, rsvpTitle, guide = 'bottom', inline = false }: RsvpModalProps) {
+export default function RsvpModal({ onSubmit, isPreview = false, invitationId, rsvpMealOption = false, rsvpShuttleOption = false, rsvpAfterPartyOption = false, rsvpNotice, rsvpPhoneOption = false, rsvpSideDetail = false, rsvpSideDetailOptions, rsvpMessagePlaceholder, senderSide, rsvpOptionTitles, rsvpCaption, rsvpTitle, guide = 'bottom', inline = false }: RsvpModalProps) {
   const floatingButton = guide === 'date' && !inline
   // 오시는 길 다음 자리(inline)도 다른 섹션처럼 — 화면 가운데 오면 또렷해지고, 처음 보일 때 차례로 떠오름
   const inlineHL = useSectionHighlight('rsvp')
@@ -512,7 +513,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
       {rsvpMealOption && formData.attendance === 'yes' && (
         <div>
           <label className="block text-[13px] mb-2 font-medium" style={{ color: C_INK }}>
-            식사 여부
+            {rsvpOptionTitles?.meal?.trim() || '식사 여부'}
           </label>
           <div className="flex gap-2">
             {[
@@ -540,7 +541,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
       {rsvpShuttleOption && formData.attendance === 'yes' && (
         <div>
           <label className="block text-[13px] mb-2 font-medium" style={{ color: C_INK }}>
-            대절버스 이용 여부
+            {rsvpOptionTitles?.shuttle?.trim() || '대절버스 이용 여부'}
           </label>
           <div className="flex gap-2">
             {[
@@ -568,7 +569,7 @@ export default function RsvpModal({ onSubmit, isPreview = false, invitationId, r
       {rsvpAfterPartyOption && formData.attendance === 'yes' && (
         <div>
           <label className="block text-[13px] mb-2 font-medium" style={{ color: C_INK }}>
-            애프터파티 참석 여부
+            {rsvpOptionTitles?.afterParty?.trim() || '애프터파티 참석 여부'}
           </label>
           <div className="flex gap-2">
             {[

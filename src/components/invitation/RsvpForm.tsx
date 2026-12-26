@@ -17,6 +17,8 @@ interface RsvpFormProps {
   showMealOption?: boolean
   showShuttleOption?: boolean
   showAfterPartyOption?: boolean
+  /** 추가 질문 제목 커스텀 (비면 기본 제목) */
+  optionTitles?: { meal?: string; shuttle?: string; afterParty?: string }
   showPhoneOption?: boolean
   showSideDetail?: boolean
   sideDetailOptions?: {
@@ -48,6 +50,7 @@ export default function RsvpForm({
   showMealOption = false,
   showShuttleOption = false,
   showAfterPartyOption = false,
+  optionTitles,
   showPhoneOption = false,
   showSideDetail = false,
   sideDetailOptions,
@@ -412,7 +415,7 @@ export default function RsvpForm({
       {/* 식사 여부 (참석 + 옵션 ON 시만) */}
       {showMealOption && attendance === 'attending' && (
         <div className="space-y-2">
-          <Label>식사 여부</Label>
+          <Label>{optionTitles?.meal?.trim() || '식사 여부'}</Label>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -452,7 +455,7 @@ export default function RsvpForm({
       {/* 대절버스 (참석 + 옵션 ON 시만) */}
       {showShuttleOption && attendance === 'attending' && (
         <div className="space-y-2">
-          <Label>대절버스 이용 여부</Label>
+          <Label>{optionTitles?.shuttle?.trim() || '대절버스 이용 여부'}</Label>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -492,7 +495,7 @@ export default function RsvpForm({
       {/* 애프터파티 (참석 + 옵션 ON 시만) */}
       {showAfterPartyOption && attendance === 'attending' && (
         <div className="space-y-2">
-          <Label>애프터파티 참석 여부</Label>
+          <Label>{optionTitles?.afterParty?.trim() || '애프터파티 참석 여부'}</Label>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"

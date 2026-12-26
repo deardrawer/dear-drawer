@@ -30,6 +30,7 @@ export default function FeedPreview({ data, fullscreen: _fullscreen }: FeedPrevi
     rsvpMealOption: data.rsvpMealOption,
     rsvpShuttleOption: data.rsvpShuttleOption,
     rsvpAfterPartyOption: data.rsvpAfterPartyOption,
+    rsvpOptionTitles: data.rsvpOptionTitles,
     rsvpPhoneOption: data.rsvpPhoneOption,
     rsvpSideDetail: data.rsvpSideDetail,
     rsvpSideDetailOptions: data.rsvpSideDetailOptions,

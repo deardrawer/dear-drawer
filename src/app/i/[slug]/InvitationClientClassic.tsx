@@ -2768,6 +2768,8 @@ export default function InvitationClientClassic({ invitation, content, isPaid, i
                 hideNotice
                 meal={cc.classicRsvpMeal}
                 shuttle={cc.classicRsvpShuttle}
+                afterParty={cc.classicRsvpAfterParty}
+                optionTitles={cc.rsvpOptionTitles}
                 phone={cc.classicRsvpPhone}
                 sideDetail={cc.classicRsvpSideDetail}
                 sideDetailOptions={cc.classicRsvpSideDetailOptions}

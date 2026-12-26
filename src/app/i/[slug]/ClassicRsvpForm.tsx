@@ -16,6 +16,9 @@ interface Props {
   isPreview?: boolean
   meal?: boolean
   shuttle?: boolean
+  afterParty?: boolean
+  /** 추가 질문 제목 커스텀 (비면 기본 제목) */
+  optionTitles?: { meal?: string; shuttle?: string; afterParty?: string }
   phone?: boolean
   sideDetail?: boolean
   sideDetailOptions?: Record<string, boolean>
@@ -43,7 +46,7 @@ const SIDE_ITEMS = [
   { key: 'brideMother', label: '신부 어머니', labelEn: "Bride's mother", side: 'bride' as const, detail: 'mother' as const },
 ]
 
-export default function ClassicRsvpForm({ invitationId, isPreview, meal, shuttle, phone, sideDetail, sideDetailOptions, notice, messagePlaceholder, messageLabel, lang, initialAttend, hideNotice, onClose, tokens }: Props) {
+export default function ClassicRsvpForm({ invitationId, isPreview, meal, shuttle, afterParty, optionTitles, phone, sideDetail, sideDetailOptions, notice, messagePlaceholder, messageLabel, lang, initialAttend, hideNotice, onClose, tokens }: Props) {
   const { INK, IVORY, PAPER, inkA, F_BODY, F_LABEL } = tokens
   const isEn = lang === 'en'
   const tr = (ko: string, en: string) => (isEn ? en : ko)
@@ -54,6 +57,7 @@ export default function ClassicRsvpForm({ invitationId, isPreview, meal, shuttle
   const [attend, setAttend] = useState<Attend | null>(initialAttend ?? null)
   const [mealYn, setMealYn] = useState<'yes' | 'no' | null>(null)
   const [shuttleYn, setShuttleYn] = useState<'yes' | 'no' | null>(null)
+  const [afterPartyYn, setAfterPartyYn] = useState<'yes' | 'no' | null>(null)
   const [count, setCount] = useState(1)
   const [msg, setMsg] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -89,6 +93,7 @@ export default function ClassicRsvpForm({ invitationId, isPreview, meal, shuttle
           sideDetail: sideDetail && detail ? detail : undefined,
           mealAttendance: meal && attend === 'attending' ? (mealYn || undefined) : undefined,
           shuttleBus: shuttle && attend === 'attending' ? (shuttleYn || undefined) : undefined,
+          afterParty: afterParty && attend === 'attending' ? (afterPartyYn || undefined) : undefined,
         }),
       })
       const data = await res.json() as { error?: string }
@@ -170,7 +175,7 @@ export default function ClassicRsvpForm({ invitationId, isPreview, meal, shuttle
               </div>
               {meal && (
                 <div>
-                  <span style={labelStyle}>{tr('식사 여부', 'MEAL')}</span>
+                  <span style={labelStyle}>{optionTitles?.meal?.trim() || tr('식사 여부', 'MEAL')}</span>
                   <div style={{ display: 'flex', gap: 7 }}>
                     <Choice active={mealYn === 'yes'} onClick={() => setMealYn('yes')}>{tr('식사 예정', 'Yes')}</Choice>
                     <Choice active={mealYn === 'no'} onClick={() => setMealYn('no')}>{tr('식사 안 함', 'No')}</Choice>
@@ -179,10 +184,19 @@ export default function ClassicRsvpForm({ invitationId, isPreview, meal, shuttle
               )}
               {shuttle && (
                 <div>
-                  <span style={labelStyle}>{tr('대절버스 이용 여부', 'SHUTTLE BUS')}</span>
+                  <span style={labelStyle}>{optionTitles?.shuttle?.trim() || tr('대절버스 이용 여부', 'SHUTTLE BUS')}</span>
                   <div style={{ display: 'flex', gap: 7 }}>
                     <Choice active={shuttleYn === 'yes'} onClick={() => setShuttleYn('yes')}>{tr('이용 예정', 'Yes')}</Choice>
                     <Choice active={shuttleYn === 'no'} onClick={() => setShuttleYn('no')}>{tr('이용 안 함', 'No')}</Choice>
+                  </div>
+                </div>
+              )}
+              {afterParty && (
+                <div>
+                  <span style={labelStyle}>{optionTitles?.afterParty?.trim() || tr('애프터파티 참석 여부', 'AFTER PARTY')}</span>
+                  <div style={{ display: 'flex', gap: 7 }}>
+                    <Choice active={afterPartyYn === 'yes'} onClick={() => setAfterPartyYn('yes')}>{tr('참석', 'Yes')}</Choice>
+                    <Choice active={afterPartyYn === 'no'} onClick={() => setAfterPartyYn('no')}>{tr('불참', 'No')}</Choice>
                   </div>
                 </div>
               )}

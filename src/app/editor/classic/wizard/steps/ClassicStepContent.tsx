@@ -245,14 +245,30 @@ export default function ClassicStepContent({ data, updateNestedData, invitationI
           {([
             { key: 'classicRsvpMeal', label: '식사 여부 입력 받기' },
             { key: 'classicRsvpShuttle', label: '대절버스 이용 여부 입력 받기' },
+            { key: 'classicRsvpAfterParty', label: '애프터파티 참석 여부 입력 받기' },
             { key: 'classicRsvpPhone', label: '연락처 뒷자리(4자리) 입력 받기' },
             { key: 'classicRsvpSideDetail', label: '본인 / 아버지 / 어머니 구분 받기' },
             { key: 'sharedRsvpEnabled', label: '별도 RSVP 링크 (RSVP 폼만 공유)' },
           ] as const).map((opt) => (
-            <label key={opt.key} className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-              <input type="checkbox" checked={!!data.content[opt.key]} onChange={(e) => updateNestedData(`content.${opt.key}`, e.target.checked)} />
-              {opt.label}
-            </label>
+            <div key={opt.key} className="space-y-1.5">
+              <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                <input type="checkbox" checked={!!data.content[opt.key]} onChange={(e) => updateNestedData(`content.${opt.key}`, e.target.checked)} />
+                {opt.label}
+              </label>
+              {(opt.key === 'classicRsvpMeal' || opt.key === 'classicRsvpShuttle' || opt.key === 'classicRsvpAfterParty') && data.content[opt.key] && (() => {
+                const tk = opt.key === 'classicRsvpMeal' ? 'meal' : opt.key === 'classicRsvpShuttle' ? 'shuttle' : 'afterParty'
+                const ph = opt.key === 'classicRsvpMeal' ? '식사 여부' : opt.key === 'classicRsvpShuttle' ? '대절버스 이용 여부' : '애프터파티 참석 여부'
+                return (
+                  <Input
+                    value={data.content.rsvpOptionTitles?.[tk] ?? ''}
+                    onChange={(e) => updateNestedData('content.rsvpOptionTitles', { ...data.content.rsvpOptionTitles, [tk]: e.target.value })}
+                    placeholder={ph}
+                    aria-label={`${ph} 제목`}
+                    className="text-sm bg-white ml-6 w-[calc(100%-1.5rem)]"
+                  />
+                )
+              })()}
+            </div>
           ))}
           <SharedRsvpLinkField
             enabled={data.content.sharedRsvpEnabled ?? false}

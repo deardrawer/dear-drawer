@@ -2210,6 +2210,7 @@ function RsvpModal({
   showMealOption,
   showShuttleOption,
   showAfterPartyOption,
+  optionTitles,
   showPhoneOption,
   showSideDetail,
   sideDetailOptions,
@@ -2224,6 +2225,7 @@ function RsvpModal({
   showMealOption?: boolean
   showShuttleOption?: boolean
   showAfterPartyOption?: boolean
+  optionTitles?: { meal?: string; shuttle?: string; afterParty?: string }
   showPhoneOption?: boolean
   showSideDetail?: boolean
   sideDetailOptions?: { groomSelf?: boolean; groomFather?: boolean; groomMother?: boolean; brideSelf?: boolean; brideFather?: boolean; brideMother?: boolean }
@@ -2480,7 +2482,7 @@ function RsvpModal({
               )}
               {showMealOption && attendance === 'attending' && (
                 <div>
-                  <span style={{ fontFamily: 'var(--font-ko)', fontSize: 'calc(13px * var(--ts-font-scale, 1))', color: 'var(--ink)', display: 'block', marginBottom: 6 }}>{isEn ? 'Meal' : '식사 여부'}</span>
+                  <span style={{ fontFamily: 'var(--font-ko)', fontSize: 'calc(13px * var(--ts-font-scale, 1))', color: 'var(--ink)', display: 'block', marginBottom: 6 }}>{optionTitles?.meal?.trim() || (isEn ? 'Meal' : '식사 여부')}</span>
                   <div className="ts-rsvp-modal-toggle">
                     <button type="button" className={`ts-rsvp-modal-opt ${mealAttendance === 'yes' ? 'active' : ''}`} onClick={() => setMealAttendance('yes')}>{isEn ? 'Yes' : '식사 예정'}</button>
                     <button type="button" className={`ts-rsvp-modal-opt ${mealAttendance === 'no' ? 'active' : ''}`} onClick={() => setMealAttendance('no')}>{isEn ? 'No' : '식사 안 함'}</button>
@@ -2489,7 +2491,7 @@ function RsvpModal({
               )}
               {showShuttleOption && attendance === 'attending' && (
                 <div>
-                  <span style={{ fontFamily: 'var(--font-ko)', fontSize: 'calc(13px * var(--ts-font-scale, 1))', color: 'var(--ink)', display: 'block', marginBottom: 6 }}>{isEn ? 'Shuttle Bus' : '대절버스 이용'}</span>
+                  <span style={{ fontFamily: 'var(--font-ko)', fontSize: 'calc(13px * var(--ts-font-scale, 1))', color: 'var(--ink)', display: 'block', marginBottom: 6 }}>{optionTitles?.shuttle?.trim() || (isEn ? 'Shuttle Bus' : '대절버스 이용')}</span>
                   <div className="ts-rsvp-modal-toggle">
                     <button type="button" className={`ts-rsvp-modal-opt ${shuttleBus === 'yes' ? 'active' : ''}`} onClick={() => setShuttleBus('yes')}>{isEn ? 'Yes' : '이용 예정'}</button>
                     <button type="button" className={`ts-rsvp-modal-opt ${shuttleBus === 'no' ? 'active' : ''}`} onClick={() => setShuttleBus('no')}>{isEn ? 'No' : '이용 안 함'}</button>
@@ -2498,7 +2500,7 @@ function RsvpModal({
               )}
               {showAfterPartyOption && attendance === 'attending' && (
                 <div>
-                  <span style={{ fontFamily: 'var(--font-ko)', fontSize: 'calc(13px * var(--ts-font-scale, 1))', color: 'var(--ink)', display: 'block', marginBottom: 6 }}>{isEn ? 'After-party' : '애프터파티 참석'}</span>
+                  <span style={{ fontFamily: 'var(--font-ko)', fontSize: 'calc(13px * var(--ts-font-scale, 1))', color: 'var(--ink)', display: 'block', marginBottom: 6 }}>{optionTitles?.afterParty?.trim() || (isEn ? 'After-party' : '애프터파티 참석')}</span>
                   <div className="ts-rsvp-modal-toggle">
                     <button type="button" className={`ts-rsvp-modal-opt ${afterParty === 'yes' ? 'active' : ''}`} onClick={() => setAfterParty('yes')}>{isEn ? 'Yes' : '참석'}</button>
                     <button type="button" className={`ts-rsvp-modal-opt ${afterParty === 'no' ? 'active' : ''}`} onClick={() => setAfterParty('no')}>{isEn ? 'No' : '불참'}</button>
@@ -6487,7 +6489,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
         <div style={{ height: 72 }} />
       </div>
       </div>{/* /ts-body-wrap */}
-      <RsvpModal open={rsvpOpen} onClose={() => { setRsvpOpen(false); setRsvpInitAttendance(undefined) }} invitationId={data.id} showMealOption={data.sections.rsvp.showMealOption} showShuttleOption={data.sections.rsvp.showShuttleOption} showAfterPartyOption={data.sections.rsvp.showAfterPartyOption} showPhoneOption={data.sections.rsvp.showPhoneOption} showSideDetail={data.sections.rsvp.showSideDetail} sideDetailOptions={data.sections.rsvp.sideDetailOptions} rsvpNotice={data.sections.rsvp.rsvpNotice} messagePlaceholder={data.sections.rsvp.messagePlaceholder} initialAttendance={rsvpInitAttendance} language={data.language} />
+      <RsvpModal open={rsvpOpen} onClose={() => { setRsvpOpen(false); setRsvpInitAttendance(undefined) }} invitationId={data.id} showMealOption={data.sections.rsvp.showMealOption} showShuttleOption={data.sections.rsvp.showShuttleOption} showAfterPartyOption={data.sections.rsvp.showAfterPartyOption} optionTitles={data.sections.rsvp.optionTitles} showPhoneOption={data.sections.rsvp.showPhoneOption} showSideDetail={data.sections.rsvp.showSideDetail} sideDetailOptions={data.sections.rsvp.sideDetailOptions} rsvpNotice={data.sections.rsvp.rsvpNotice} messagePlaceholder={data.sections.rsvp.messagePlaceholder} initialAttendance={rsvpInitAttendance} language={data.language} />
       <GalleryLightbox images={lightboxImages} isOpen={lightboxOpen} initialIndex={lightboxIndex} onClose={() => setLightboxOpen(false)} variant={data.lightboxVariant ?? 1} zoomEnabled={data.galleryZoomEnabled === true} />
       {/* 네비게이션 프리뷰 */}
       {(() => {
@@ -6557,6 +6559,7 @@ export default function TheSimplePreview({ data, skipIntroBgFade, onVideoPlay, o
               rsvpMealOption: data.sections.rsvp?.showMealOption,
               rsvpShuttleOption: data.sections.rsvp?.showShuttleOption,
               rsvpAfterPartyOption: data.sections.rsvp?.showAfterPartyOption,
+              rsvpOptionTitles: data.sections.rsvp?.optionTitles,
               rsvpPhoneOption: data.sections.rsvp?.showPhoneOption,
               rsvpSideDetail: data.sections.rsvp?.showSideDetail,
               rsvpSideDetailOptions: data.sections.rsvp?.sideDetailOptions,

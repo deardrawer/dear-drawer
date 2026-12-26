@@ -46,12 +46,12 @@ function PfOverlay({ children }: { children: ReactNode }) {
   return host ? createPortal(children, host) : <>{children}</>
 }
 export const LOCK_INTRO_CSS = `
-@keyframes pfWake { 0% { filter: brightness(0); transform: scale(1.05); } 35% { filter: brightness(0.35); } 100% { filter: none; transform: none; } }
+@keyframes pfWake { 0% { filter: brightness(0.4); transform: scale(1.04); } 100% { filter: none; transform: none; } }
 @keyframes pfUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes pfPop { 0% { opacity: 0; transform: translateY(26px) scale(0.94); } 60% { opacity: 1; transform: translateY(-4px) scale(1.01); } 100% { opacity: 1; transform: none; } }
 @keyframes pfRoll { from { transform: translateY(0); } to { transform: translateY(calc(var(--n) * -1em)); } }
 @keyframes pfNudge { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(22px); } 55% { transform: translateX(0); } 70% { transform: translateX(9px); } }
-.pf-intro { animation: pfWake 0.9s cubic-bezier(0.22, 0.7, 0.2, 1) both; transform-origin: 50% 40%; }
+.pf-intro { animation: pfWake 0.6s cubic-bezier(0.22, 0.7, 0.2, 1) both; transform-origin: 50% 40%; }
 .pf-intro [data-ed="clock"] > * { animation: pfUp 0.6s cubic-bezier(0.22, 0.7, 0.2, 1) both; }
 .pf-intro [data-ed="clock"] > *:nth-child(1) { animation-delay: 0.35s; }
 .pf-intro [data-ed="clock"] > *:nth-child(2) { animation-delay: 0.45s; }

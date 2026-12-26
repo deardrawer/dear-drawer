@@ -2205,8 +2205,11 @@ function PhoneEditorContent() {
               <span className="text-xs block" style={{ color: 'var(--ed-text-muted)' }}>받을 항목</span>
               {tog('rsvpAllowGuestCount', '동반 인원', data.rsvpAllowGuestCount !== false)}
               {tog('rsvpMealOption', '식사 여부', !!data.rsvpMealOption)}
+              {data.rsvpMealOption && <input className={inputCls + ' !py-1.5 text-xs'} value={data.rsvpOptionTitles?.meal ?? ''} onChange={e => update(d => ({ ...d, rsvpOptionTitles: { ...(d.rsvpOptionTitles || {}), meal: e.target.value } }))} placeholder="식사 여부" aria-label="식사 여부 질문 제목" />}
               {tog('rsvpShuttleOption', '대절버스 이용', !!data.rsvpShuttleOption)}
+              {data.rsvpShuttleOption && <input className={inputCls + ' !py-1.5 text-xs'} value={data.rsvpOptionTitles?.shuttle ?? ''} onChange={e => update(d => ({ ...d, rsvpOptionTitles: { ...(d.rsvpOptionTitles || {}), shuttle: e.target.value } }))} placeholder="대절버스 이용 여부" aria-label="대절버스 질문 제목" />}
               {tog('rsvpAfterPartyOption', '애프터파티 참석', !!data.rsvpAfterPartyOption)}
+              {data.rsvpAfterPartyOption && <input className={inputCls + ' !py-1.5 text-xs'} value={data.rsvpOptionTitles?.afterParty ?? ''} onChange={e => update(d => ({ ...d, rsvpOptionTitles: { ...(d.rsvpOptionTitles || {}), afterParty: e.target.value } }))} placeholder="애프터파티 참석 여부" aria-label="애프터파티 질문 제목" />}
               {tog('rsvpPhoneOption', '연락처 뒷자리 4자리', !!data.rsvpPhoneOption)}
               {tog('rsvpSideDetail', '부모님 하객 구분', !!data.rsvpSideDetail)}
               {data.rsvpSideDetail && (
@@ -2932,7 +2935,7 @@ function PhoneEditorContent() {
         <div style={{ pointerEvents: 'none' }}>
           <RsvpForm invitationId="editor-preview" primaryColor={data.phone.accent} initialAttendance={opts?.attendance}
             allowGuestCount={rsvpPreview.allowGuestCount} showMealOption={rsvpPreview.showMealOption} showShuttleOption={rsvpPreview.showShuttleOption}
-            showAfterPartyOption={rsvpPreview.showAfterPartyOption} showPhoneOption={rsvpPreview.showPhoneOption} showSideDetail={rsvpPreview.showSideDetail}
+            showAfterPartyOption={rsvpPreview.showAfterPartyOption} optionTitles={rsvpPreview.optionTitles}showPhoneOption={rsvpPreview.showPhoneOption} showSideDetail={rsvpPreview.showSideDetail}
             sideDetailOptions={rsvpPreview.sideDetailOptions} notice={rsvpPreview.notice} messagePlaceholder={rsvpPreview.messagePlaceholder} />
         </div>
       )

@@ -1181,7 +1181,7 @@ function RsvpSection({ data, invitationId, theme }: { data: any; invitationId: s
             <h3 style={{ fontFamily: "'Pretendard', sans-serif", fontSize: '15px', color: theme.heading }}>참석 여부</h3>
             {data.rsvpDeadline && <p style={{ fontFamily: "'Pretendard', sans-serif", fontSize: '12px', color: theme.gray, marginTop: '8px' }}>{parseDateOnly(data.rsvpDeadline).toLocaleDateString('ko-KR')}까지 알려주세요</p>}
           </div>
-          <RsvpForm invitationId={invitationId} primaryColor={theme.accent} showMealOption={data.rsvpMealOption} showShuttleOption={data.rsvpShuttleOption} showAfterPartyOption={data.rsvpAfterPartyOption} showPhoneOption={data.rsvpPhoneOption} showSideDetail={data.rsvpSideDetail} sideDetailOptions={data.rsvpSideDetailOptions} notice={data.rsvpNotice} messagePlaceholder={data.rsvpMessagePlaceholder} />
+          <RsvpForm invitationId={invitationId} primaryColor={theme.accent} showMealOption={data.rsvpMealOption} showShuttleOption={data.rsvpShuttleOption} showAfterPartyOption={data.rsvpAfterPartyOption} optionTitles={data.rsvpOptionTitles} showPhoneOption={data.rsvpPhoneOption} showSideDetail={data.rsvpSideDetail} sideDetailOptions={data.rsvpSideDetailOptions} notice={data.rsvpNotice} messagePlaceholder={data.rsvpMessagePlaceholder} />
         </div>
       </div>
     </ScrollSection>
@@ -1751,7 +1751,7 @@ function PaperRsvp({ data, invitationId }: { data: any; invitationId: string }) 
             {selected === 'attend' && data.rsvpMealOption && (
               <PaperReveal delay={0}>
                 <div style={{ marginTop: '16px' }}>
-                  <p style={{ fontFamily: "'Pretendard', sans-serif", fontSize: '13px', color: paperColors.muted, marginBottom: '8px' }}>식사 여부</p>
+                  <p style={{ fontFamily: "'Pretendard', sans-serif", fontSize: '13px', color: paperColors.muted, marginBottom: '8px' }}>{data.rsvpOptionTitles?.meal?.trim() || '식사 여부'}</p>
                   <div className="flex gap-3" style={{ maxWidth: '280px', margin: '0 auto' }}>
                     {([{ v: 'yes' as const, l: '식사 예정' }, { v: 'no' as const, l: '식사 안 함' }]).map(opt => (
                       <button key={opt.v} onClick={() => setMealAttendance(mealAttendance === opt.v ? '' : opt.v)}
@@ -1766,7 +1766,7 @@ function PaperRsvp({ data, invitationId }: { data: any; invitationId: string }) 
             {selected === 'attend' && data.rsvpShuttleOption && (
               <PaperReveal delay={0}>
                 <div style={{ marginTop: '16px' }}>
-                  <p style={{ fontFamily: "'Pretendard', sans-serif", fontSize: '13px', color: paperColors.muted, marginBottom: '8px' }}>대절버스 이용 여부</p>
+                  <p style={{ fontFamily: "'Pretendard', sans-serif", fontSize: '13px', color: paperColors.muted, marginBottom: '8px' }}>{data.rsvpOptionTitles?.shuttle?.trim() || '대절버스 이용 여부'}</p>
                   <div className="flex gap-3" style={{ maxWidth: '280px', margin: '0 auto' }}>
                     {([{ v: 'yes' as const, l: '이용 예정' }, { v: 'no' as const, l: '이용 안 함' }]).map(opt => (
                       <button key={opt.v} onClick={() => setShuttleBus(shuttleBus === opt.v ? '' : opt.v)}
@@ -1781,7 +1781,7 @@ function PaperRsvp({ data, invitationId }: { data: any; invitationId: string }) 
             {selected === 'attend' && data.rsvpAfterPartyOption && (
               <PaperReveal delay={0}>
                 <div style={{ marginTop: '16px' }}>
-                  <p style={{ fontFamily: "'Pretendard', sans-serif", fontSize: '13px', color: paperColors.muted, marginBottom: '8px' }}>애프터파티 참석 여부</p>
+                  <p style={{ fontFamily: "'Pretendard', sans-serif", fontSize: '13px', color: paperColors.muted, marginBottom: '8px' }}>{data.rsvpOptionTitles?.afterParty?.trim() || '애프터파티 참석 여부'}</p>
                   <div className="flex gap-3" style={{ maxWidth: '280px', margin: '0 auto' }}>
                     {([{ v: 'yes' as const, l: '참석' }, { v: 'no' as const, l: '불참' }]).map(opt => (
                       <button key={opt.v} onClick={() => setAfterParty(afterParty === opt.v ? '' : opt.v)}
@@ -3300,7 +3300,7 @@ function BookFullscreenModal({ type, onChangeType, onClose, data, invitationId, 
               )}
               {data.rsvpMealOption && rsvpForm.attendance === 'yes' && (
                 <div className="mb-3">
-                  <span className="text-sm mb-1.5 block" style={{ color: bookColors.text }}>식사 여부</span>
+                  <span className="text-sm mb-1.5 block" style={{ color: bookColors.text }}>{data.rsvpOptionTitles?.meal?.trim() || '식사 여부'}</span>
                   <div className="grid grid-cols-2 gap-2">
                     {([{ v: 'yes' as const, l: '식사 예정' }, { v: 'no' as const, l: '식사 안 함' }]).map(opt => (
                       <button key={opt.v} onClick={() => setRsvpForm({ ...rsvpForm, mealAttendance: rsvpForm.mealAttendance === opt.v ? '' : opt.v })} className="py-3 rounded-xl text-sm transition-all" style={{ background: rsvpForm.mealAttendance === opt.v ? accent : `${accent}08`, color: rsvpForm.mealAttendance === opt.v ? '#fff' : bookColors.text }}>
@@ -3312,7 +3312,7 @@ function BookFullscreenModal({ type, onChangeType, onClose, data, invitationId, 
               )}
               {data.rsvpShuttleOption && rsvpForm.attendance === 'yes' && (
                 <div className="mb-3">
-                  <span className="text-sm mb-1.5 block" style={{ color: bookColors.text }}>대절버스 이용 여부</span>
+                  <span className="text-sm mb-1.5 block" style={{ color: bookColors.text }}>{data.rsvpOptionTitles?.shuttle?.trim() || '대절버스 이용 여부'}</span>
                   <div className="grid grid-cols-2 gap-2">
                     {([{ v: 'yes' as const, l: '이용 예정' }, { v: 'no' as const, l: '이용 안 함' }]).map(opt => (
                       <button key={opt.v} onClick={() => setRsvpForm({ ...rsvpForm, shuttleBus: rsvpForm.shuttleBus === opt.v ? '' : opt.v })} className="py-3 rounded-xl text-sm transition-all" style={{ background: rsvpForm.shuttleBus === opt.v ? accent : `${accent}08`, color: rsvpForm.shuttleBus === opt.v ? '#fff' : bookColors.text }}>
@@ -3324,7 +3324,7 @@ function BookFullscreenModal({ type, onChangeType, onClose, data, invitationId, 
               )}
               {data.rsvpAfterPartyOption && rsvpForm.attendance === 'yes' && (
                 <div className="mb-3">
-                  <span className="text-sm mb-1.5 block" style={{ color: bookColors.text }}>애프터파티 참석 여부</span>
+                  <span className="text-sm mb-1.5 block" style={{ color: bookColors.text }}>{data.rsvpOptionTitles?.afterParty?.trim() || '애프터파티 참석 여부'}</span>
                   <div className="grid grid-cols-2 gap-2">
                     {([{ v: 'yes' as const, l: '참석' }, { v: 'no' as const, l: '불참' }]).map(opt => (
                       <button key={opt.v} onClick={() => setRsvpForm({ ...rsvpForm, afterParty: rsvpForm.afterParty === opt.v ? '' : opt.v })} className="py-3 rounded-xl text-sm transition-all" style={{ background: rsvpForm.afterParty === opt.v ? accent : `${accent}08`, color: rsvpForm.afterParty === opt.v ? '#fff' : bookColors.text }}>
@@ -4815,7 +4815,7 @@ function BookRsvp({ data, invitationId }: { data: any; invitationId: string }) {
           <div style={{ fontFamily: "'BonmyeongjoSourceHanSerif', serif", fontSize: '8px', fontWeight: 400, letterSpacing: '3px', color: bookInfoColors.muted, textTransform: 'uppercase' as const, marginBottom: '24px', animation: 'bkTrack 1.3s ease-out 500ms both' }}>RSVP</div>
           {data.rsvpDeadline && <div style={{ fontSize: '11.5px', fontWeight: 300, color: bookInfoColors.muted, marginBottom: '24px', opacity: 0, animation: 'bkFadeIn 1s ease-out 300ms forwards' }}>{parseDateOnly(data.rsvpDeadline).toLocaleDateString('ko-KR')}까지 회신 부탁드립니다</div>}
           <div style={{ background: bookInfoColors.pageBg, padding: '24px 22px', opacity: 0, animation: 'bkFadeIn 1.2s ease-out 500ms forwards' }} onClick={e => e.stopPropagation()}>
-            <RsvpForm invitationId={invitationId} primaryColor={bookInfoColors.accent} showMealOption={data.rsvpMealOption} showShuttleOption={data.rsvpShuttleOption} showAfterPartyOption={data.rsvpAfterPartyOption} notice={data.rsvpNotice} />
+            <RsvpForm invitationId={invitationId} primaryColor={bookInfoColors.accent} showMealOption={data.rsvpMealOption} showShuttleOption={data.rsvpShuttleOption} showAfterPartyOption={data.rsvpAfterPartyOption} optionTitles={data.rsvpOptionTitles} notice={data.rsvpNotice} />
           </div>
         </div>
       </div>

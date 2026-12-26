@@ -424,6 +424,7 @@ export interface InvitationContent {
   rsvpMealOption?: boolean       // 식사 여부 옵션 표시 (기본 false)
   rsvpShuttleOption?: boolean    // 대절버스 옵션 표시 (기본 false)
   rsvpAfterPartyOption?: boolean // 애프터파티 참석 옵션 표시 (기본 false)
+  rsvpOptionTitles?: { meal?: string; shuttle?: string; afterParty?: string } // 추가 질문 제목 커스텀 (비면 기본 제목)
   sharedRsvpEnabled?: boolean    // 별도 RSVP 링크(/i/{slug}/rsvp) 활성화 (기본 false)
   sharedRsvpShareTitle?: string  // 별도 RSVP 링크 카카오 공유 제목 (커스텀)
   sharedRsvpShareDesc?: string   // 별도 RSVP 링크 카카오 공유 설명 (커스텀)

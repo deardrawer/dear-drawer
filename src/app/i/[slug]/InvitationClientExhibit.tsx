@@ -2491,6 +2491,7 @@ function RsvpDmModal({
   rsvpMealOption,
   rsvpShuttleOption,
   rsvpAfterPartyOption,
+  rsvpOptionTitles,
   rsvpNotice,
   rsvpPhoneOption,
   rsvpSideDetail,
@@ -2508,6 +2509,7 @@ function RsvpDmModal({
   rsvpMealOption?: boolean
   rsvpShuttleOption?: boolean
   rsvpAfterPartyOption?: boolean
+  rsvpOptionTitles?: { meal?: string; shuttle?: string; afterParty?: string }
   rsvpNotice?: string
   rsvpPhoneOption?: boolean
   rsvpSideDetail?: boolean
@@ -2761,7 +2763,7 @@ function RsvpDmModal({
               {/* Meal */}
               {rsvpMealOption && attendance === 'attending' && (
                 <div>
-                  <label className="text-[11px] font-medium mb-1.5 block" style={{ color: '#6E6E6E' }}>식사 여부</label>
+                  <label className="text-[11px] font-medium mb-1.5 block" style={{ color: '#6E6E6E' }}>{rsvpOptionTitles?.meal?.trim() || '식사 여부'}</label>
                   <div className="flex gap-2">
                     {([{ v: 'yes' as const, l: '식사 예정' }, { v: 'no' as const, l: '식사 안 함' }]).map(opt => (
                       <button key={opt.v} onClick={() => setMealAttendance(mealAttendance === opt.v ? '' : opt.v)}
@@ -2777,7 +2779,7 @@ function RsvpDmModal({
               {/* Shuttle */}
               {rsvpShuttleOption && attendance === 'attending' && (
                 <div>
-                  <label className="text-[11px] font-medium mb-1.5 block" style={{ color: '#6E6E6E' }}>대절버스 이용 여부</label>
+                  <label className="text-[11px] font-medium mb-1.5 block" style={{ color: '#6E6E6E' }}>{rsvpOptionTitles?.shuttle?.trim() || '대절버스 이용 여부'}</label>
                   <div className="flex gap-2">
                     {([{ v: 'yes' as const, l: '이용 예정' }, { v: 'no' as const, l: '이용 안 함' }]).map(opt => (
                       <button key={opt.v} onClick={() => setShuttleBus(shuttleBus === opt.v ? '' : opt.v)}
@@ -2793,7 +2795,7 @@ function RsvpDmModal({
               {/* After Party */}
               {rsvpAfterPartyOption && attendance === 'attending' && (
                 <div>
-                  <label className="text-[11px] font-medium mb-1.5 block" style={{ color: '#6E6E6E' }}>애프터파티 참석 여부</label>
+                  <label className="text-[11px] font-medium mb-1.5 block" style={{ color: '#6E6E6E' }}>{rsvpOptionTitles?.afterParty?.trim() || '애프터파티 참석 여부'}</label>
                   <div className="flex gap-2">
                     {([{ v: 'yes' as const, l: '참석' }, { v: 'no' as const, l: '불참' }]).map(opt => (
                       <button key={opt.v} onClick={() => setAfterParty(afterParty === opt.v ? '' : opt.v)}
@@ -3831,6 +3833,7 @@ function InvitationClientExhibitContent({
           rsvpMealOption={content?.rsvpMealOption}
           rsvpShuttleOption={content?.rsvpShuttleOption}
           rsvpAfterPartyOption={content?.rsvpAfterPartyOption}
+          rsvpOptionTitles={content?.rsvpOptionTitles}
           rsvpNotice={content?.rsvpNotice}
           rsvpPhoneOption={content?.rsvpPhoneOption}
           rsvpSideDetail={content?.rsvpSideDetail}

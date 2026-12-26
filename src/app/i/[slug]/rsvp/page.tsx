@@ -232,6 +232,7 @@ export default async function SharedRsvpPage({ params }: PageProps) {
           showMealOption: rsvp.showMealOption,
           showShuttleOption: rsvp.showShuttleOption,
           showAfterPartyOption: rsvp.showAfterPartyOption,
+          optionTitles: rsvp.optionTitles,
           showPhoneOption: rsvp.showPhoneOption,
           showSideDetail: rsvp.showSideDetail,
           sideDetailOptions: rsvp.sideDetailOptions,

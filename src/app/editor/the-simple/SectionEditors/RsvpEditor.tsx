@@ -100,6 +100,16 @@ export default function RsvpEditor({ value, variant = 1, shareSlug, invitationId
               />
             </button>
           </label>
+          {value.showMealOption && (
+            <input
+              type="text"
+              value={value.optionTitles?.meal ?? ''}
+              onChange={(e) => onChange({ ...value, optionTitles: { ...value.optionTitles, meal: e.target.value } })}
+              placeholder="식사 여부"
+              aria-label="식사 여부 제목"
+              className="w-full border border-stone-200 rounded-md px-2.5 py-1.5 text-xs focus:outline-none focus:border-stone-600 bg-white"
+            />
+          )}
           <label className="flex items-center justify-between">
             <span className="text-xs text-stone-600">대절버스 이용 여부 입력 허용</span>
             <button
@@ -118,6 +128,16 @@ export default function RsvpEditor({ value, variant = 1, shareSlug, invitationId
               />
             </button>
           </label>
+          {value.showShuttleOption && (
+            <input
+              type="text"
+              value={value.optionTitles?.shuttle ?? ''}
+              onChange={(e) => onChange({ ...value, optionTitles: { ...value.optionTitles, shuttle: e.target.value } })}
+              placeholder="대절버스 이용"
+              aria-label="대절버스 이용 제목"
+              className="w-full border border-stone-200 rounded-md px-2.5 py-1.5 text-xs focus:outline-none focus:border-stone-600 bg-white"
+            />
+          )}
           <label className="flex items-center justify-between">
             <span className="text-xs text-stone-600">애프터파티 참석 여부 입력 허용</span>
             <button
@@ -136,6 +156,16 @@ export default function RsvpEditor({ value, variant = 1, shareSlug, invitationId
               />
             </button>
           </label>
+          {value.showAfterPartyOption && (
+            <input
+              type="text"
+              value={value.optionTitles?.afterParty ?? ''}
+              onChange={(e) => onChange({ ...value, optionTitles: { ...value.optionTitles, afterParty: e.target.value } })}
+              placeholder="애프터파티 참석"
+              aria-label="애프터파티 참석 제목"
+              className="w-full border border-stone-200 rounded-md px-2.5 py-1.5 text-xs focus:outline-none focus:border-stone-600 bg-white"
+            />
+          )}
           <label className="flex items-center justify-between">
             <span className="text-xs text-stone-600">연락처 뒷자리 4자리 입력</span>
             <button

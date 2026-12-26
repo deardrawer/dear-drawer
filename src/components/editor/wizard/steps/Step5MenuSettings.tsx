@@ -874,6 +874,15 @@ export default function Step5MenuSettings() {
               />
               <span className="text-sm text-gray-700">식사 여부 입력 허용</span>
             </div>
+            {invitation.rsvpMealOption && (
+              <Input
+                value={invitation.rsvpOptionTitles?.meal ?? ''}
+                onChange={(e) => updateField('rsvpOptionTitles', { ...invitation.rsvpOptionTitles, meal: e.target.value })}
+                placeholder="식사 여부"
+                aria-label="식사 여부 제목"
+                className="text-sm bg-white ml-12 w-[calc(100%-3rem)]"
+              />
+            )}
 
             <div className="flex items-center gap-3">
               <Switch
@@ -882,6 +891,15 @@ export default function Step5MenuSettings() {
               />
               <span className="text-sm text-gray-700">대절버스 이용 여부 입력 허용</span>
             </div>
+            {invitation.rsvpShuttleOption && (
+              <Input
+                value={invitation.rsvpOptionTitles?.shuttle ?? ''}
+                onChange={(e) => updateField('rsvpOptionTitles', { ...invitation.rsvpOptionTitles, shuttle: e.target.value })}
+                placeholder="대절버스 이용 여부"
+                aria-label="대절버스 이용 여부 제목"
+                className="text-sm bg-white ml-12 w-[calc(100%-3rem)]"
+              />
+            )}
 
             <div className="flex items-center gap-3">
               <Switch
@@ -890,6 +908,15 @@ export default function Step5MenuSettings() {
               />
               <span className="text-sm text-gray-700">애프터파티 참석 여부 입력 허용</span>
             </div>
+            {invitation.rsvpAfterPartyOption && (
+              <Input
+                value={invitation.rsvpOptionTitles?.afterParty ?? ''}
+                onChange={(e) => updateField('rsvpOptionTitles', { ...invitation.rsvpOptionTitles, afterParty: e.target.value })}
+                placeholder="애프터파티 참석 여부"
+                aria-label="애프터파티 참석 여부 제목"
+                className="text-sm bg-white ml-12 w-[calc(100%-3rem)]"
+              />
+            )}
 
             <div className="flex items-center gap-3">
               <Switch

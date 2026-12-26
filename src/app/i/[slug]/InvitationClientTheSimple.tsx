@@ -560,6 +560,7 @@ export default function InvitationClientTheSimple({
               rsvpEnabled,
               rsvpMealOption: data.sections.rsvp?.showMealOption,
               rsvpAfterPartyOption: data.sections.rsvp?.showAfterPartyOption,
+              rsvpOptionTitles: data.sections.rsvp?.optionTitles,
               rsvpShuttleOption: data.sections.rsvp?.showShuttleOption,
               rsvpPhoneOption: data.sections.rsvp?.showPhoneOption,
               rsvpSideDetail: data.sections.rsvp?.showSideDetail,

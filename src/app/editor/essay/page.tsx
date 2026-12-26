@@ -122,6 +122,7 @@ export interface EssayInvitationData {
   rsvpMealOption?: boolean
   rsvpShuttleOption?: boolean
   rsvpAfterPartyOption?: boolean
+  rsvpOptionTitles?: { meal?: string; shuttle?: string; afterParty?: string }
   sharedRsvpEnabled?: boolean
   sharedRsvpShareTitle?: string
   sharedRsvpShareDesc?: string

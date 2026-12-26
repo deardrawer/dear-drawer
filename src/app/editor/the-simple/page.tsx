@@ -216,6 +216,7 @@ export interface SectionContents {
     showMealOption?: boolean
     showShuttleOption?: boolean
     showAfterPartyOption?: boolean
+    optionTitles?: { meal?: string; shuttle?: string; afterParty?: string } // 추가 질문 제목 커스텀 (비면 기본 제목)
     sharedRsvpEnabled?: boolean
     sharedRsvpShareTitle?: string
     sharedRsvpShareDesc?: string

@@ -706,7 +706,7 @@ export default function ParentsInvitationView({
             {data.rsvpEnabled !== false && data.rsvpGuide === 'venue' && (
               <div id="preview-rsvp">
                 <SectionDivider />
-                <RsvpModal isPreview={isPreview} invitationId={invitationId} guide="venue" inline rsvpMealOption={data.rsvpMealOption} rsvpShuttleOption={data.rsvpShuttleOption} rsvpAfterPartyOption={data.rsvpAfterPartyOption} rsvpNotice={data.rsvpNotice} rsvpPhoneOption={data.rsvpPhoneOption} rsvpSideDetail={data.rsvpSideDetail} rsvpSideDetailOptions={data.rsvpSideDetailOptions} rsvpMessagePlaceholder={data.rsvpMessagePlaceholder} senderSide={data.sender?.side} rsvpCaption={data.rsvpCaption} rsvpTitle={data.rsvpTitle} />
+                <RsvpModal isPreview={isPreview} invitationId={invitationId} guide="venue" inline rsvpMealOption={data.rsvpMealOption} rsvpShuttleOption={data.rsvpShuttleOption} rsvpAfterPartyOption={data.rsvpAfterPartyOption} rsvpOptionTitles={data.rsvpOptionTitles} rsvpNotice={data.rsvpNotice} rsvpPhoneOption={data.rsvpPhoneOption} rsvpSideDetail={data.rsvpSideDetail} rsvpSideDetailOptions={data.rsvpSideDetailOptions} rsvpMessagePlaceholder={data.rsvpMessagePlaceholder} senderSide={data.sender?.side} rsvpCaption={data.rsvpCaption} rsvpTitle={data.rsvpTitle} />
               </div>
             )}
             {/* 갤러리 — C안: 오시는 길 다음에 사진을 모아 보여줌 */}
@@ -781,7 +781,7 @@ export default function ParentsInvitationView({
             </div>
             {/* 맨 끝 참석 여부 창 — 떠 있는 버튼 방식이어도, 아직 답하지 않은 하객에게는 맨 끝에서 올라옴 */}
             {data.rsvpEnabled !== false && (
-              <RsvpModal isPreview={isPreview} invitationId={invitationId} guide={data.rsvpGuide || 'bottom'} rsvpMealOption={data.rsvpMealOption} rsvpShuttleOption={data.rsvpShuttleOption} rsvpAfterPartyOption={data.rsvpAfterPartyOption} rsvpNotice={data.rsvpNotice} rsvpPhoneOption={data.rsvpPhoneOption} rsvpSideDetail={data.rsvpSideDetail} rsvpSideDetailOptions={data.rsvpSideDetailOptions} rsvpMessagePlaceholder={data.rsvpMessagePlaceholder} senderSide={data.sender?.side} rsvpCaption={data.rsvpCaption} rsvpTitle={data.rsvpTitle} />
+              <RsvpModal isPreview={isPreview} invitationId={invitationId} guide={data.rsvpGuide || 'bottom'} rsvpMealOption={data.rsvpMealOption} rsvpShuttleOption={data.rsvpShuttleOption} rsvpAfterPartyOption={data.rsvpAfterPartyOption} rsvpOptionTitles={data.rsvpOptionTitles} rsvpNotice={data.rsvpNotice} rsvpPhoneOption={data.rsvpPhoneOption} rsvpSideDetail={data.rsvpSideDetail} rsvpSideDetailOptions={data.rsvpSideDetailOptions} rsvpMessagePlaceholder={data.rsvpMessagePlaceholder} senderSide={data.sender?.side} rsvpCaption={data.rsvpCaption} rsvpTitle={data.rsvpTitle} />
             )}
           </main>
         </SectionHighlightProvider>

@@ -102,6 +102,7 @@ export default function InvitationClientPhone({ invitation, content, isPaid, isP
           showMealOption={rsvp.showMealOption}
           showShuttleOption={rsvp.showShuttleOption}
           showAfterPartyOption={rsvp.showAfterPartyOption}
+          optionTitles={rsvp.optionTitles}
           showPhoneOption={rsvp.showPhoneOption}
           showSideDetail={rsvp.showSideDetail}
           sideDetailOptions={rsvp.sideDetailOptions}

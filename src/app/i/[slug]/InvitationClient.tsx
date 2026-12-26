@@ -3694,6 +3694,7 @@ const mockInvitation = {
   rsvpMealOption: false,
   rsvpShuttleOption: false,
   rsvpAfterPartyOption: false,
+  rsvpOptionTitles: undefined as { meal?: string; shuttle?: string; afterParty?: string } | undefined,
   rsvpNotice: '',
   rsvpPhoneOption: false,
   rsvpSideDetail: false,
@@ -3821,6 +3822,8 @@ function transformToDisplayData(dbInvitation: Invitation, content: InvitationCon
     rsvpMealOption: content.rsvpMealOption ?? false,
     rsvpShuttleOption: content.rsvpShuttleOption ?? false,
     rsvpAfterPartyOption: content.rsvpAfterPartyOption ?? false,
+
+    rsvpOptionTitles: content.rsvpOptionTitles,
     rsvpNotice: content.rsvpNotice ?? '',
     rsvpPhoneOption: content.rsvpPhoneOption ?? false,
     rsvpSideDetail: content.rsvpSideDetail ?? false,
@@ -5934,6 +5937,8 @@ function InvitationClientContent({ invitation: dbInvitation, content, isPaid, is
                     rsvpMealOption: invitation.rsvpMealOption,
                     rsvpShuttleOption: invitation.rsvpShuttleOption,
                     rsvpAfterPartyOption: invitation.rsvpAfterPartyOption,
+
+                    rsvpOptionTitles: invitation.rsvpOptionTitles,
                     rsvpNotice: invitation.rsvpNotice,
                     rsvpPhoneOption: invitation.rsvpPhoneOption,
                     rsvpSideDetail: invitation.rsvpSideDetail,

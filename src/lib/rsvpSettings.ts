@@ -18,6 +18,8 @@ export interface NormalizedRsvpSettings {
   showMealOption: boolean
   showShuttleOption: boolean
   showAfterPartyOption: boolean
+  /** 추가 질문(식사/대절버스/애프터파티) 제목 커스텀 */
+  optionTitles?: { meal?: string; shuttle?: string; afterParty?: string }
   showPhoneOption: boolean
   showSideDetail: boolean
   sideDetailOptions?: {
@@ -66,6 +68,7 @@ export function normalizeRsvpSettings(
       showMealOption: !!r.showMealOption,
       showShuttleOption: !!r.showShuttleOption,
       showAfterPartyOption: !!r.showAfterPartyOption,
+      optionTitles: r.optionTitles,
       showPhoneOption: !!r.showPhoneOption,
       showSideDetail: !!r.showSideDetail,
       sideDetailOptions: r.sideDetailOptions,
@@ -91,7 +94,8 @@ export function normalizeRsvpSettings(
       allowGuestCount: true,
       showMealOption: !!cc.classicRsvpMeal,
       showShuttleOption: !!cc.classicRsvpShuttle,
-      showAfterPartyOption: false, // classic은 애프터파티 옵션 없음
+      showAfterPartyOption: !!cc.classicRsvpAfterParty,
+      optionTitles: cc.rsvpOptionTitles,
       showPhoneOption: !!cc.classicRsvpPhone,
       showSideDetail: !!cc.classicRsvpSideDetail,
       sideDetailOptions: undefined, // classic은 키 체계가 달라 세부옵션은 기본값(전체표시)으로 위임
@@ -114,6 +118,7 @@ export function normalizeRsvpSettings(
     showMealOption: !!c.rsvpMealOption,
     showShuttleOption: !!c.rsvpShuttleOption,
     showAfterPartyOption: !!c.rsvpAfterPartyOption,
+    optionTitles: c.rsvpOptionTitles,
     showPhoneOption: !!c.rsvpPhoneOption,
     showSideDetail: !!c.rsvpSideDetail,
     sideDetailOptions: c.rsvpSideDetailOptions,

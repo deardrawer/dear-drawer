@@ -205,6 +205,8 @@ const globalStyles = `
   /* 글자 간격 — 고딕 글꼴일 때만 본문을 살짝 좁게(명조 · 손글씨는 원래 촘촘해서 그대로). 따로 정한 곳(날짜 · 영문 등)은 그대로 */
   .ig-container.ig-tight { letter-spacing: -0.01em; }
   .ig-container.ig-thin { -webkit-text-stroke: 0.3px currentColor; }
+  /* 굵기가 하나뿐인 글꼴은 500 이 바로 Bold 판 — 사진 묶음 머리글은 보통 굵기로 */
+  .ig-container.ig-thin .ig-room-title { font-weight: 400; }
 
   /* Story progress bar animation */
   @keyframes storyProgress {
@@ -1408,7 +1410,7 @@ function PhotoGrid({
             {isAllMode && (
               <div className="flex items-center px-4 py-2" style={{ background: '#FAFAFA' }}>
                 <div className="flex-1 h-[0.5px]" style={{ background: '#DBDBDB' }} />
-                <span className="px-3 text-[11px] font-medium tracking-wider" style={{ color: IG_SUB }}>
+                <span className="ig-room-title px-3 text-[11px] font-medium tracking-wider" style={{ color: IG_SUB }}>
                   {room.title}
                 </span>
                 <div className="flex-1 h-[0.5px]" style={{ background: '#DBDBDB' }} />
@@ -2984,13 +2986,8 @@ function ThankYouPost({
         <div className="text-center px-8">
           <p
             className="text-[24px] font-light tracking-wider mb-4"
-            style={{
-              color: '#262626',
-              // 한글 제목이면 Dancing Script(영문 필기체, 한글 글리프 없음)를 적용하지 않고 사용자 폰트를 그대로 사용
-              ...(/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(thankYou.title || '')
-                ? {}
-                : { fontFamily: "'Dancing Script', cursive" }),
-            }}
+            // 청첩장 글꼴 그대로 — 영문 필기체는 대문자(THANK YOU)가 따로 놀아 어색해서 쓰지 않음 (2026-12-27)
+            style={{ color: '#262626' }}
           >
             {thankYou.title || 'Thank You'}
           </p>

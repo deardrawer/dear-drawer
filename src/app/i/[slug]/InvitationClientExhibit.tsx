@@ -4,6 +4,15 @@ import GuestbookOwnActions, { GuestbookPasswordField } from '@/components/invita
 import { saveKeyFromResponse } from '@/lib/guestbookKeys'
 import { isOwnShareUrl, isReturningFromShare, useRememberShareReturn } from '@/lib/returnFromShare'
 
+/** 본문 회색 — 글꼴 두께에 따라 (가는 글꼴은 진하게 · 두꺼운 글꼴은 그대로) · 값은 ig-container 의 --ig-sub (2026-12-27) */
+const IG_SUB = 'var(--ig-sub, #6E6E6E)'
+const SUB_BY_FONT: Record<string, string> = {
+  contemporary: '#454545', myungjo: '#454545', adulthand: '#3A3A3A', romantic: '#454545', dandi: '#454545',
+  gulim: '#5C5C5C', classic: '#5C5C5C', luxury: '#5C5C5C', roundgothic: '#5C5C5C',
+}
+/** 굵기가 한 가지뿐이거나 본문이 아주 얇은 글꼴 — 글자 가장자리에 아주 얇은 선을 더해 중간 굵기처럼 (.ig-thin) */
+const THIN_FONTS = new Set(['contemporary', 'gulim', 'myungjo', 'classic'])
+
 import { preloadOpeningImage } from '@/lib/imageLoading'
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import dynamic from 'next/dynamic'
@@ -195,6 +204,7 @@ const globalStyles = `
 
   /* 글자 간격 — 고딕 글꼴일 때만 본문을 살짝 좁게(명조 · 손글씨는 원래 촘촘해서 그대로). 따로 정한 곳(날짜 · 영문 등)은 그대로 */
   .ig-container.ig-tight { letter-spacing: -0.01em; }
+  .ig-container.ig-thin { -webkit-text-stroke: 0.3px currentColor; }
 
   /* Story progress bar animation */
   @keyframes storyProgress {
@@ -780,16 +790,16 @@ function ProfileSection({
         <div className="flex-1 flex justify-around">
           <div className="text-center">
             <p className="text-[16px] font-semibold" style={{ color: '#262626' }}>{allImagesCount}</p>
-            <p className="text-[13px]" style={{ color: '#6E6E6E' }}>게시물</p>
+            <p className="text-[13px]" style={{ color: IG_SUB }}>게시물</p>
           </div>
           <div className="text-center">
             <p className="text-[16px] font-semibold" style={{ color: '#262626' }}>&#8734;</p>
-            <p className="text-[13px]" style={{ color: '#6E6E6E' }}>팔로워</p>
+            <p className="text-[13px]" style={{ color: IG_SUB }}>팔로워</p>
           </div>
           {showDate && (
             <div className="text-center">
               <p className="text-[16px] font-semibold" style={{ color: '#262626' }}>{dDay}</p>
-              <p className="text-[13px]" style={{ color: '#6E6E6E' }}>D-Day</p>
+              <p className="text-[13px]" style={{ color: IG_SUB }}>D-Day</p>
             </div>
           )}
         </div>
@@ -810,7 +820,7 @@ function ProfileSection({
 
       {/* Greeting text (bio continuation) — 위계는 색/굵기로만(선은 버튼 위 하나로 절제) */}
       {greeting && (
-        <p className="text-[13px] leading-[1.7] mb-3 whitespace-pre-line" style={{ color: '#6E6E6E' }}>
+        <p className="text-[13px] leading-[1.7] mb-3 whitespace-pre-line" style={{ color: IG_SUB }}>
           {greeting}
         </p>
       )}
@@ -825,7 +835,7 @@ function ProfileSection({
               </p>
             )}
             {showVenue && (
-              <p className={`flex items-center gap-1.5 text-[13px] leading-[1.45]${showDate ? ' mt-1' : ''}`} style={{ color: '#6E6E6E' }}>
+              <p className={`flex items-center gap-1.5 text-[13px] leading-[1.45]${showDate ? ' mt-1' : ''}`} style={{ color: IG_SUB }}>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
                   <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
                   <circle cx="12" cy="9.5" r="2.5" />
@@ -904,7 +914,7 @@ function StoryHighlights({
               </svg>
             </div>
           </div>
-          <span className="text-[11px] max-w-full truncate" style={{ color: activeRoom === -1 ? '#262626' : '#6E6E6E', fontWeight: activeRoom === -1 ? 600 : 400 }}>
+          <span className="text-[11px] max-w-full truncate" style={{ color: activeRoom === -1 ? '#262626' : IG_SUB, fontWeight: activeRoom === -1 ? 600 : 400 }}>
             All
           </span>
         </button>
@@ -930,7 +940,7 @@ function StoryHighlights({
                   />
                 </div>
               </div>
-              <span className="text-[11px] max-w-full truncate" style={{ color: isActive ? '#262626' : '#6E6E6E', fontWeight: isActive ? 600 : 400 }}>
+              <span className="text-[11px] max-w-full truncate" style={{ color: isActive ? '#262626' : IG_SUB, fontWeight: isActive ? 600 : 400 }}>
                 {room.title}
               </span>
             </button>
@@ -1009,7 +1019,7 @@ function TabBar({ activeTab, onTabChange, visitedTabs, hiddenTabs = [], stickyTo
             </div>
             <span
               className={`text-[10px] ${tab.id !== 'all' && !visitedTabs.has(tab.id) && !isActive ? 'tab-neon-blue' : ''}`}
-              style={tab.id !== 'all' && !visitedTabs.has(tab.id) && !isActive ? undefined : { color: isActive ? '#262626' : '#6E6E6E' }}
+              style={tab.id !== 'all' && !visitedTabs.has(tab.id) && !isActive ? undefined : { color: isActive ? '#262626' : IG_SUB }}
             >
               {tab.label}
             </span>
@@ -1180,7 +1190,7 @@ function PeopleTab({ content, profileImage, username }: { content: any; profileI
               {person.subtitle || (person.role === '신랑' ? '신부가 소개하는 신랑 🤵' : '신랑이 소개하는 신부 👰')}
             </p>
             {/* 본문(보조) */}
-            <p className="text-[13px] leading-[1.7] whitespace-pre-line" style={{ color: '#6E6E6E' }}>
+            <p className="text-[13px] leading-[1.7] whitespace-pre-line" style={{ color: IG_SUB }}>
               {person.intro || (person.role === '신랑'
                 ? '처음 만났을 때부터 따뜻한 미소가 인상적이었던 사람. 항상 제 이야기에 귀 기울여주고, 힘들 때 묵묵히 곁에 있어주는 든든한 사람입니다.'
                 : '밝은 웃음소리가 참 예쁜 사람. 제가 지칠 때마다 힘이 되어주고, 작은 것에도 감사할 줄 아는 따뜻한 마음의 소유자입니다.')}
@@ -1291,7 +1301,7 @@ function LoveStoryTab({ content, profileImage, username }: { content: any; profi
               profileImageSettings={avatarSettings}
               caption={
                 <div className="pb-3">
-                  <p className="text-[13px] leading-[1.7] whitespace-pre-line" style={{ color: '#6E6E6E' }}>
+                  <p className="text-[13px] leading-[1.7] whitespace-pre-line" style={{ color: IG_SUB }}>
                     <span style={{ fontWeight: 800, color: '#1A1A1A' }}>{username}</span>{' '}
                     {story.caption || story.content || ''}
                   </p>
@@ -1318,7 +1328,7 @@ function LoveStoryTab({ content, profileImage, username }: { content: any; profi
                   className="w-full flex items-center justify-center"
                   style={{ aspectRatio: '4/5', background: '#FAFAFA' }}
                 >
-                  <p className="text-[14px]" style={{ color: '#6E6E6E' }}>No photo</p>
+                  <p className="text-[14px]" style={{ color: IG_SUB }}>No photo</p>
                 </div>
               )}
             </InstagramPost>
@@ -1330,7 +1340,7 @@ function LoveStoryTab({ content, profileImage, username }: { content: any; profi
             <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
           </svg>
           <p className="text-[14px] font-medium mb-1" style={{ color: '#262626' }}>Our Love Story</p>
-          <p className="text-[13px]" style={{ color: '#6E6E6E' }}>아직 러브스토리가 작성되지 않았습니다.</p>
+          <p className="text-[13px]" style={{ color: IG_SUB }}>아직 러브스토리가 작성되지 않았습니다.</p>
         </div>
       )}
     </div>
@@ -1398,7 +1408,7 @@ function PhotoGrid({
             {isAllMode && (
               <div className="flex items-center px-4 py-2" style={{ background: '#FAFAFA' }}>
                 <div className="flex-1 h-[0.5px]" style={{ background: '#DBDBDB' }} />
-                <span className="px-3 text-[11px] font-medium tracking-wider" style={{ color: '#6E6E6E' }}>
+                <span className="px-3 text-[11px] font-medium tracking-wider" style={{ color: IG_SUB }}>
                   {room.title}
                 </span>
                 <div className="flex-1 h-[0.5px]" style={{ background: '#DBDBDB' }} />
@@ -1653,7 +1663,7 @@ function WeddingInfoPost({
         likes={128}
         caption={
           <div className="pb-3">
-            <p className="text-[13px] mb-3" style={{ color: '#6E6E6E' }}>
+            <p className="text-[13px] mb-3" style={{ color: IG_SUB }}>
               <span style={{ fontWeight: 800, color: '#1A1A1A' }}>{username}</span>{' '}
               {content?.postCaptions?.weddingInfo || '우리의 특별한 날에 초대합니다 💌'}
             </p>
@@ -1671,7 +1681,7 @@ function WeddingInfoPost({
                 📍 {venueName}{venueHall ? ` ${venueHall}` : ''}
               </p>
             )}
-            {showVenue && venueAddress && <p className="text-[11px] mb-3" style={{ color: '#6E6E6E' }}>{venueAddress}</p>}
+            {showVenue && venueAddress && <p className="text-[11px] mb-3" style={{ color: IG_SUB }}>{venueAddress}</p>}
 
             {/* Directions — always expanded */}
             {showVenue && hasDirections && (
@@ -1685,7 +1695,7 @@ function WeddingInfoPost({
                       <span className="text-[13px] flex-shrink-0">🚗</span>
                       <div>
                         <p className="text-[11px] font-semibold mb-0.5" style={{ color: '#262626' }}>자가용 / 주차</p>
-                        <p className="text-[11px] leading-[1.6] whitespace-pre-line" style={{ color: '#6E6E6E' }}>{directions.car}</p>
+                        <p className="text-[11px] leading-[1.6] whitespace-pre-line" style={{ color: IG_SUB }}>{directions.car}</p>
                       </div>
                     </div>
                   )}
@@ -1694,7 +1704,7 @@ function WeddingInfoPost({
                       <span className="text-[13px] flex-shrink-0">🚌</span>
                       <div>
                         <p className="text-[11px] font-semibold mb-0.5" style={{ color: '#262626' }}>버스 / 지하철</p>
-                        <p className="text-[11px] leading-[1.6] whitespace-pre-line" style={{ color: '#6E6E6E' }}>{directions.publicTransport}</p>
+                        <p className="text-[11px] leading-[1.6] whitespace-pre-line" style={{ color: IG_SUB }}>{directions.publicTransport}</p>
                       </div>
                     </div>
                   )}
@@ -1703,7 +1713,7 @@ function WeddingInfoPost({
                       <span className="text-[13px] flex-shrink-0">🚆</span>
                       <div>
                         <p className="text-[11px] font-semibold mb-0.5" style={{ color: '#262626' }}>기차 (KTX/SRT)</p>
-                        <p className="text-[11px] leading-[1.6] whitespace-pre-line" style={{ color: '#6E6E6E' }}>{directions.train}</p>
+                        <p className="text-[11px] leading-[1.6] whitespace-pre-line" style={{ color: IG_SUB }}>{directions.train}</p>
                       </div>
                     </div>
                   )}
@@ -1712,7 +1722,7 @@ function WeddingInfoPost({
                       <span className="text-[13px] flex-shrink-0">🚍</span>
                       <div>
                         <p className="text-[11px] font-semibold mb-0.5" style={{ color: '#262626' }}>고속버스</p>
-                        <p className="text-[11px] leading-[1.6] whitespace-pre-line" style={{ color: '#6E6E6E' }}>{directions.expressBus}</p>
+                        <p className="text-[11px] leading-[1.6] whitespace-pre-line" style={{ color: IG_SUB }}>{directions.expressBus}</p>
                       </div>
                     </div>
                   )}
@@ -1725,7 +1735,7 @@ function WeddingInfoPost({
                           <span className="text-[13px] flex-shrink-0">{item.emoji || '📌'}</span>
                           <div>
                             <p className="text-[11px] font-semibold mb-0.5" style={{ color: '#262626' }}>{item.title}</p>
-                            <p className="text-[11px] leading-[1.6] whitespace-pre-line" style={{ color: '#6E6E6E' }}>{item.text}</p>
+                            <p className="text-[11px] leading-[1.6] whitespace-pre-line" style={{ color: IG_SUB }}>{item.text}</p>
                           </div>
                         </div>
                       ))
@@ -1736,7 +1746,7 @@ function WeddingInfoPost({
                         <span className="text-[13px] flex-shrink-0">📌</span>
                         <div>
                           <p className="text-[11px] font-semibold mb-0.5" style={{ color: '#262626' }}>{(directions as any)?.extraInfoTitle || '추가 안내사항'}</p>
-                          <p className="text-[11px] leading-[1.6] whitespace-pre-line" style={{ color: '#6E6E6E' }}>{(directions as any)?.extraInfoText}</p>
+                          <p className="text-[11px] leading-[1.6] whitespace-pre-line" style={{ color: IG_SUB }}>{(directions as any)?.extraInfoText}</p>
                         </div>
                       </div>
                     )
@@ -1760,13 +1770,13 @@ function WeddingInfoPost({
                 {calendarData && (
                   <div className="w-[280px] text-center">
                     {/* Month & Year */}
-                    <p className="text-[11px] tracking-[0.3em] uppercase mb-1" style={{ color: '#6E6E6E' }}>
+                    <p className="text-[11px] tracking-[0.3em] uppercase mb-1" style={{ color: IG_SUB }}>
                       {calendarData.monthName}
                     </p>
                     <p className="text-[64px] font-extralight leading-none mb-1" style={{ color: '#262626' }}>
                       {calendarData.targetDay}
                     </p>
-                    <p className="text-[13px] mb-6" style={{ color: '#6E6E6E' }}>
+                    <p className="text-[13px] mb-6" style={{ color: IG_SUB }}>
                       {['일', '월', '화', '수', '목', '금', '토'][dateObj!.getDay()]}요일 {time}
                     </p>
 
@@ -1784,7 +1794,7 @@ function WeddingInfoPost({
                         const day = i + 1
                         const isTarget = day === calendarData.targetDay
                         const dow = (calendarData.firstDay + i) % 7 // 0=일 … 6=토
-                        const dowColor = dow === 0 ? '#E5484D' : dow === 6 ? '#0095F6' : '#6E6E6E'
+                        const dowColor = dow === 0 ? '#E5484D' : dow === 6 ? '#0095F6' : IG_SUB
                         return (
                           <div
                             key={day}
@@ -1820,10 +1830,10 @@ function WeddingInfoPost({
                     </svg>
                   </div>
                   <p className="text-[18px] font-medium mb-0.5" style={{ color: '#262626' }}>{venueName}</p>
-                  {venueHall && <p className="text-[13px] mb-1.5" style={{ color: '#6E6E6E' }}>{venueHall}</p>}
+                  {venueHall && <p className="text-[13px] mb-1.5" style={{ color: IG_SUB }}>{venueHall}</p>}
                   <div className="w-8 h-[0.5px] mx-auto my-3" style={{ background: '#DBDBDB' }} />
-                  {venueAddress && <p className="text-[11px] leading-[1.6] mb-2" style={{ color: '#6E6E6E' }}>{venueAddress}</p>}
-                  {showDate && <p className="text-[11px]" style={{ color: '#6E6E6E' }}>{formattedDate} {time}</p>}
+                  {venueAddress && <p className="text-[11px] leading-[1.6] mb-2" style={{ color: IG_SUB }}>{venueAddress}</p>}
+                  {showDate && <p className="text-[11px]" style={{ color: IG_SUB }}>{formattedDate} {time}</p>}
 
                   {/* Map buttons on venue card */}
                   {venueAddress && (
@@ -1964,7 +1974,7 @@ function GuidancePost({
       profileImageSettings={avatarSettings}
       caption={
         <div className="pb-3">
-          <p className="text-[13px]" style={{ color: '#6E6E6E' }}>
+          <p className="text-[13px]" style={{ color: IG_SUB }}>
             <span style={{ fontWeight: 800, color: '#1A1A1A' }}>{username}</span>{' '}
             {content?.postCaptions?.guidance || '결혼식 안내사항을 알려드립니다 ✨'}
           </p>
@@ -2169,7 +2179,7 @@ function GuestbookSection({
         <button
           onClick={() => setShowAll(true)}
           className="text-[13px] mb-3 block"
-          style={{ color: '#6E6E6E' }}
+          style={{ color: IG_SUB }}
         >
           댓글 {messages.length}개 모두 보기
         </button>
@@ -2186,9 +2196,9 @@ function GuestbookSection({
             <div className="flex-1 min-w-0">
               <p className="text-[13px]" style={{ color: '#262626' }}>
                 <span style={{ fontWeight: 800, color: '#1A1A1A' }}>{msg.guest_name}</span>{' '}
-                <span style={{ fontWeight: 400, color: '#6E6E6E' }}>{msg.message}</span>
+                <span style={{ fontWeight: 400, color: IG_SUB }}>{msg.message}</span>
               </p>
-              <p className="text-[11px] mt-0.5" style={{ color: '#6E6E6E' }}>
+              <p className="text-[11px] mt-0.5" style={{ color: IG_SUB }}>
                 {timeAgo(msg.created_at)}
               </p>
               <GuestbookOwnActions
@@ -2196,14 +2206,14 @@ function GuestbookSection({
                 message={msg}
                 onUpdated={(id, text) => setMessages(prev => prev.map(m => m.id === id ? { ...m, message: text } : m))}
                 onDeleted={(id) => setMessages(prev => prev.filter(m => m.id !== id))}
-                style={{ fontSize: '11px', marginTop: '2px', color: '#6E6E6E' }}
+                style={{ fontSize: '11px', marginTop: '2px', color: IG_SUB }}
               />
             </div>
           </div>
         ))}
 
         {messages.length === 0 && (
-          <p className="text-[13px] py-4 text-center" style={{ color: '#6E6E6E' }}>
+          <p className="text-[13px] py-4 text-center" style={{ color: IG_SUB }}>
             아직 댓글이 없습니다. 첫 번째로 축하 메시지를 남겨보세요!
           </p>
         )}
@@ -2289,7 +2299,7 @@ function VideoPost({
       {/* Caption */}
       {youtube.title && (
         <div className="px-3 py-3">
-          <p className="text-[13px]" style={{ color: '#6E6E6E' }}>
+          <p className="text-[13px]" style={{ color: IG_SUB }}>
             <span style={{ fontWeight: 800, color: '#1A1A1A' }}>{username}</span>{' '}
             {youtube.title}
           </p>
@@ -2368,7 +2378,7 @@ function AccountPost({
                     style={{ background: side === 'groom' ? '#E8F4FD' : '#FFF0F5', color: side === 'groom' ? '#0095F6' : '#E91E63' }}>
                     {acc.role}
                   </span>
-                  {(acc.holder || acc.name) && <span className="text-[12px]" style={{ color: '#6E6E6E' }}>{acc.holder || acc.name}</span>}
+                  {(acc.holder || acc.name) && <span className="text-[12px]" style={{ color: IG_SUB }}>{acc.holder || acc.name}</span>}
                 </div>
                 <p className="text-[13px] font-medium tracking-wide" style={{ color: '#262626' }}>{acc.bank} {acc.account}</p>
               </div>
@@ -2395,7 +2405,7 @@ function AccountPost({
       profileImageSettings={avatarSettings}
       caption={
         <div className="pb-3">
-          <p className="text-[13px]" style={{ color: '#6E6E6E' }}>
+          <p className="text-[13px]" style={{ color: IG_SUB }}>
             <span style={{ fontWeight: 800, color: '#1A1A1A' }}>{username}</span>{' '}
             {content?.postCaptions?.account || '전해주시는 축하와 응원, 오래도록 기억하겠습니다. 💛'}
           </p>
@@ -2409,7 +2419,7 @@ function AccountPost({
             <span className="text-[28px]">💌</span>
           </div>
           <p className="text-[18px] font-medium mb-3" style={{ color: '#262626' }}>마음 전하실 곳</p>
-          <p className="text-[13px] leading-[1.8]" style={{ color: '#6E6E6E' }}>
+          <p className="text-[13px] leading-[1.8]" style={{ color: IG_SUB }}>
             멀리서도 함께해주시는 마음에 감사드립니다.
           </p>
         </div>
@@ -2642,7 +2652,7 @@ function RsvpDmModal({
             <div className="px-4 pb-6 space-y-4" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 24px)' }}>
               {/* Name */}
               <div>
-                <label className="text-[11px] font-medium mb-1.5 block" style={{ color: '#6E6E6E' }}>이름 *</label>
+                <label className="text-[11px] font-medium mb-1.5 block" style={{ color: IG_SUB }}>이름 *</label>
                 <input
                   type="text"
                   value={name}
@@ -2657,7 +2667,7 @@ function RsvpDmModal({
               {/* Phone */}
               {rsvpPhoneOption && (
               <div>
-                <label className="text-[11px] font-medium mb-1.5 block" style={{ color: '#6E6E6E' }}>연락처 뒷자리</label>
+                <label className="text-[11px] font-medium mb-1.5 block" style={{ color: IG_SUB }}>연락처 뒷자리</label>
                 <input
                   type="tel"
                   value={phone}
@@ -2674,7 +2684,7 @@ function RsvpDmModal({
 
               {/* Side */}
               <div>
-                <label className="text-[11px] font-medium mb-1.5 block" style={{ color: '#6E6E6E' }}>소속</label>
+                <label className="text-[11px] font-medium mb-1.5 block" style={{ color: IG_SUB }}>소속</label>
                 <div className="flex gap-2">
                   {[{ value: 'groom' as const, label: '신랑측' }, { value: 'bride' as const, label: '신부측' }].map((opt) => (
                     <button
@@ -2683,7 +2693,7 @@ function RsvpDmModal({
                       className="flex-1 py-2.5 rounded-2xl text-[13px] font-medium transition-colors"
                       style={{
                         background: side === opt.value ? '#262626' : '#FAFAFA',
-                        color: side === opt.value ? '#FFFFFF' : '#6E6E6E',
+                        color: side === opt.value ? '#FFFFFF' : IG_SUB,
                         border: `1px solid ${side === opt.value ? '#262626' : '#DBDBDB'}`,
                       }}
                     >
@@ -2696,16 +2706,16 @@ function RsvpDmModal({
               {/* Side Detail */}
               {rsvpSideDetail && side && (
               <div>
-                <label className="text-[11px] font-medium mb-1.5 block" style={{ color: '#6E6E6E' }}>초대 경로</label>
+                <label className="text-[11px] font-medium mb-1.5 block" style={{ color: IG_SUB }}>초대 경로</label>
                 <div className="flex gap-2 flex-wrap" style={{ wordBreak: 'keep-all' }}>
                   {((side === 'groom' && (rsvpSideDetailOptions?.groomSelf ?? true)) || (side === 'bride' && (rsvpSideDetailOptions?.brideSelf ?? true))) && (
-                    <button onClick={() => setSideDetail('self')} className="flex-1 py-2.5 rounded-2xl text-[13px] font-medium transition-colors" style={{ background: sideDetail === 'self' ? '#262626' : '#FAFAFA', color: sideDetail === 'self' ? '#FFFFFF' : '#6E6E6E', border: `1px solid ${sideDetail === 'self' ? '#262626' : '#DBDBDB'}` }}>{side === 'groom' ? '신랑' : '신부'}</button>
+                    <button onClick={() => setSideDetail('self')} className="flex-1 py-2.5 rounded-2xl text-[13px] font-medium transition-colors" style={{ background: sideDetail === 'self' ? '#262626' : '#FAFAFA', color: sideDetail === 'self' ? '#FFFFFF' : IG_SUB, border: `1px solid ${sideDetail === 'self' ? '#262626' : '#DBDBDB'}` }}>{side === 'groom' ? '신랑' : '신부'}</button>
                   )}
                   {((side === 'groom' && (rsvpSideDetailOptions?.groomFather ?? true)) || (side === 'bride' && (rsvpSideDetailOptions?.brideFather ?? true))) && (
-                    <button onClick={() => setSideDetail('father')} className="flex-1 py-2.5 rounded-2xl text-[13px] font-medium transition-colors" style={{ background: sideDetail === 'father' ? '#262626' : '#FAFAFA', color: sideDetail === 'father' ? '#FFFFFF' : '#6E6E6E', border: `1px solid ${sideDetail === 'father' ? '#262626' : '#DBDBDB'}` }}>{side === 'groom' ? '신랑' : '신부'} 아버지</button>
+                    <button onClick={() => setSideDetail('father')} className="flex-1 py-2.5 rounded-2xl text-[13px] font-medium transition-colors" style={{ background: sideDetail === 'father' ? '#262626' : '#FAFAFA', color: sideDetail === 'father' ? '#FFFFFF' : IG_SUB, border: `1px solid ${sideDetail === 'father' ? '#262626' : '#DBDBDB'}` }}>{side === 'groom' ? '신랑' : '신부'} 아버지</button>
                   )}
                   {((side === 'groom' && (rsvpSideDetailOptions?.groomMother ?? true)) || (side === 'bride' && (rsvpSideDetailOptions?.brideMother ?? true))) && (
-                    <button onClick={() => setSideDetail('mother')} className="flex-1 py-2.5 rounded-2xl text-[13px] font-medium transition-colors" style={{ background: sideDetail === 'mother' ? '#262626' : '#FAFAFA', color: sideDetail === 'mother' ? '#FFFFFF' : '#6E6E6E', border: `1px solid ${sideDetail === 'mother' ? '#262626' : '#DBDBDB'}` }}>{side === 'groom' ? '신랑' : '신부'} 어머니</button>
+                    <button onClick={() => setSideDetail('mother')} className="flex-1 py-2.5 rounded-2xl text-[13px] font-medium transition-colors" style={{ background: sideDetail === 'mother' ? '#262626' : '#FAFAFA', color: sideDetail === 'mother' ? '#FFFFFF' : IG_SUB, border: `1px solid ${sideDetail === 'mother' ? '#262626' : '#DBDBDB'}` }}>{side === 'groom' ? '신랑' : '신부'} 어머니</button>
                   )}
                 </div>
               </div>
@@ -2713,7 +2723,7 @@ function RsvpDmModal({
 
               {/* Attendance */}
               <div>
-                <label className="text-[11px] font-medium mb-1.5 block" style={{ color: '#6E6E6E' }}>참석 여부 *</label>
+                <label className="text-[11px] font-medium mb-1.5 block" style={{ color: IG_SUB }}>참석 여부 *</label>
                 <div className="flex gap-2">
                   {[
                     { value: 'attending' as const, label: '참석', emoji: '🥰' },
@@ -2726,7 +2736,7 @@ function RsvpDmModal({
                       className="flex-1 py-2.5 rounded-2xl text-[13px] font-medium transition-colors"
                       style={{
                         background: attendance === opt.value ? '#0095F6' : '#FAFAFA',
-                        color: attendance === opt.value ? '#FFFFFF' : '#6E6E6E',
+                        color: attendance === opt.value ? '#FFFFFF' : IG_SUB,
                         border: `1px solid ${attendance === opt.value ? '#0095F6' : '#DBDBDB'}`,
                       }}
                     >
@@ -2739,7 +2749,7 @@ function RsvpDmModal({
               {/* Guest Count */}
               {allowGuestCount && attendance === 'attending' && (
                 <div>
-                  <label className="text-[11px] font-medium mb-1.5 block" style={{ color: '#6E6E6E' }}>동반 인원 (본인 포함)</label>
+                  <label className="text-[11px] font-medium mb-1.5 block" style={{ color: IG_SUB }}>동반 인원 (본인 포함)</label>
                   <div className="flex items-center gap-3 justify-center">
                     <button
                       onClick={() => setGuestCount(Math.max(1, guestCount - 1))}
@@ -2763,12 +2773,12 @@ function RsvpDmModal({
               {/* Meal */}
               {rsvpMealOption && attendance === 'attending' && (
                 <div>
-                  <label className="text-[11px] font-medium mb-1.5 block" style={{ color: '#6E6E6E' }}>{rsvpOptionTitles?.meal?.trim() || '식사 여부'}</label>
+                  <label className="text-[11px] font-medium mb-1.5 block" style={{ color: IG_SUB }}>{rsvpOptionTitles?.meal?.trim() || '식사 여부'}</label>
                   <div className="flex gap-2">
                     {([{ v: 'yes' as const, l: '식사 예정' }, { v: 'no' as const, l: '식사 안 함' }]).map(opt => (
                       <button key={opt.v} onClick={() => setMealAttendance(mealAttendance === opt.v ? '' : opt.v)}
                         className="flex-1 py-2.5 rounded-2xl text-[13px] font-medium transition-colors"
-                        style={{ background: mealAttendance === opt.v ? '#0095F6' : '#FAFAFA', color: mealAttendance === opt.v ? '#FFFFFF' : '#6E6E6E', border: `1px solid ${mealAttendance === opt.v ? '#0095F6' : '#DBDBDB'}` }}>
+                        style={{ background: mealAttendance === opt.v ? '#0095F6' : '#FAFAFA', color: mealAttendance === opt.v ? '#FFFFFF' : IG_SUB, border: `1px solid ${mealAttendance === opt.v ? '#0095F6' : '#DBDBDB'}` }}>
                         {opt.l}
                       </button>
                     ))}
@@ -2779,12 +2789,12 @@ function RsvpDmModal({
               {/* Shuttle */}
               {rsvpShuttleOption && attendance === 'attending' && (
                 <div>
-                  <label className="text-[11px] font-medium mb-1.5 block" style={{ color: '#6E6E6E' }}>{rsvpOptionTitles?.shuttle?.trim() || '대절버스 이용 여부'}</label>
+                  <label className="text-[11px] font-medium mb-1.5 block" style={{ color: IG_SUB }}>{rsvpOptionTitles?.shuttle?.trim() || '대절버스 이용 여부'}</label>
                   <div className="flex gap-2">
                     {([{ v: 'yes' as const, l: '이용 예정' }, { v: 'no' as const, l: '이용 안 함' }]).map(opt => (
                       <button key={opt.v} onClick={() => setShuttleBus(shuttleBus === opt.v ? '' : opt.v)}
                         className="flex-1 py-2.5 rounded-2xl text-[13px] font-medium transition-colors"
-                        style={{ background: shuttleBus === opt.v ? '#0095F6' : '#FAFAFA', color: shuttleBus === opt.v ? '#FFFFFF' : '#6E6E6E', border: `1px solid ${shuttleBus === opt.v ? '#0095F6' : '#DBDBDB'}` }}>
+                        style={{ background: shuttleBus === opt.v ? '#0095F6' : '#FAFAFA', color: shuttleBus === opt.v ? '#FFFFFF' : IG_SUB, border: `1px solid ${shuttleBus === opt.v ? '#0095F6' : '#DBDBDB'}` }}>
                         {opt.l}
                       </button>
                     ))}
@@ -2795,12 +2805,12 @@ function RsvpDmModal({
               {/* After Party */}
               {rsvpAfterPartyOption && attendance === 'attending' && (
                 <div>
-                  <label className="text-[11px] font-medium mb-1.5 block" style={{ color: '#6E6E6E' }}>{rsvpOptionTitles?.afterParty?.trim() || '애프터파티 참석 여부'}</label>
+                  <label className="text-[11px] font-medium mb-1.5 block" style={{ color: IG_SUB }}>{rsvpOptionTitles?.afterParty?.trim() || '애프터파티 참석 여부'}</label>
                   <div className="flex gap-2">
                     {([{ v: 'yes' as const, l: '참석' }, { v: 'no' as const, l: '불참' }]).map(opt => (
                       <button key={opt.v} onClick={() => setAfterParty(afterParty === opt.v ? '' : opt.v)}
                         className="flex-1 py-2.5 rounded-2xl text-[13px] font-medium transition-colors"
-                        style={{ background: afterParty === opt.v ? '#0095F6' : '#FAFAFA', color: afterParty === opt.v ? '#FFFFFF' : '#6E6E6E', border: `1px solid ${afterParty === opt.v ? '#0095F6' : '#DBDBDB'}` }}>
+                        style={{ background: afterParty === opt.v ? '#0095F6' : '#FAFAFA', color: afterParty === opt.v ? '#FFFFFF' : IG_SUB, border: `1px solid ${afterParty === opt.v ? '#0095F6' : '#DBDBDB'}` }}>
                         {opt.l}
                       </button>
                     ))}
@@ -2810,7 +2820,7 @@ function RsvpDmModal({
 
               {/* Message */}
               <div>
-                <label className="text-[11px] font-medium mb-1.5 block" style={{ color: '#6E6E6E' }}>축하 메시지</label>
+                <label className="text-[11px] font-medium mb-1.5 block" style={{ color: IG_SUB }}>축하 메시지</label>
                 <textarea
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
@@ -2852,7 +2862,7 @@ function RsvpDmModal({
             <p className="text-[18px] font-semibold mb-2" style={{ color: '#262626' }}>
               전송 완료!
             </p>
-            <p className="text-[14px] mb-6" style={{ color: '#6E6E6E' }}>
+            <p className="text-[14px] mb-6" style={{ color: IG_SUB }}>
               참석 여부가 전달되었습니다.{'\n'}감사합니다 💕
             </p>
             <button
@@ -2911,7 +2921,7 @@ function RsvpSection({
       <p className="text-[16px] font-semibold mb-2" style={{ color: '#262626' }}>
         초대합니다
       </p>
-      <p className="text-[13px] mb-6" style={{ color: '#6E6E6E' }}>
+      <p className="text-[13px] mb-6" style={{ color: IG_SUB }}>
         소중한 자리에 함께해 주세요
       </p>
 
@@ -2928,7 +2938,7 @@ function RsvpSection({
       </button>
 
       {formattedDeadline && (
-        <p className="text-[11px] mt-3" style={{ color: '#6E6E6E' }}>
+        <p className="text-[11px] mt-3" style={{ color: IG_SUB }}>
           마감일: {formattedDeadline}
         </p>
       )}
@@ -2957,12 +2967,12 @@ function ThankYouPost({
       profileImageSettings={avatarSettings}
       caption={
         <div className="pb-3">
-          <p className="text-[13px]" style={{ color: '#6E6E6E' }}>
+          <p className="text-[13px]" style={{ color: IG_SUB }}>
             <span style={{ fontWeight: 800, color: '#1A1A1A' }}>{username}</span>{' '}
             {thankYou.caption || '축하해주셔서 감사합니다'}
           </p>
           {thankYou.sign && (
-            <p className="text-[12px] mt-1" style={{ color: '#6E6E6E' }}>{thankYou.sign}</p>
+            <p className="text-[12px] mt-1" style={{ color: IG_SUB }}>{thankYou.sign}</p>
           )}
         </div>
       }
@@ -2985,7 +2995,7 @@ function ThankYouPost({
             {thankYou.title || 'Thank You'}
           </p>
           <div className="w-12 h-[0.5px] mx-auto mb-4" style={{ background: '#DBDBDB' }} />
-          <p className="text-[13px] leading-[2] whitespace-pre-line" style={{ color: '#6E6E6E' }}>
+          <p className="text-[13px] leading-[2] whitespace-pre-line" style={{ color: IG_SUB }}>
             {thankYou.message || '함께해 주셔서 감사합니다'}
           </p>
         </div>
@@ -3000,7 +3010,7 @@ function InstagramFooter() {
     <div className="py-8 text-center border-t" style={{ borderColor: '#DBDBDB', background: '#FAFAFA' }}>
       <p
         className="text-[16px] mb-1"
-        style={{ fontFamily: "'Dancing Script', cursive", color: '#6E6E6E' }}
+        style={{ fontFamily: "'Dancing Script', cursive", color: IG_SUB }}
       >
         dear drawer
       </p>
@@ -3644,7 +3654,8 @@ function InvitationClientExhibitContent({
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: globalStyles }} />
-      <div className={`ig-container${bodyTracking(overrideFontStyle || content?.fontStyle, 'modern') ? ' ig-tight' : ''}`}>
+      <div className={`ig-container${bodyTracking(overrideFontStyle || content?.fontStyle, 'modern') ? ' ig-tight' : ''}${THIN_FONTS.has(overrideFontStyle || content?.fontStyle || 'modern') ? ' ig-thin' : ''}`}
+        style={{ '--ig-sub': SUB_BY_FONT[overrideFontStyle || content?.fontStyle || 'modern'] || '#6E6E6E' } as React.CSSProperties}>
         {!isPaid && !isPreview && (
           <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '10px 16px', backgroundColor: 'rgba(0,0,0,0.9)' }}>
             <span style={{ color: 'rgba(255,255,255,0.95)', fontSize: '13px', fontWeight: 500 }}>결제 후 워터마크가 제거됩니다</span>
@@ -3884,7 +3895,7 @@ function InvitationErrorFallback() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-white">
       <div className="text-center px-8">
-        <p className="text-[13px]" style={{ color: '#6E6E6E' }}>
+        <p className="text-[13px]" style={{ color: IG_SUB }}>
           청첩장을 불러오는 중 오류가 발생했습니다.
         </p>
       </div>

@@ -2114,6 +2114,15 @@ function GuestbookSection({
     fetchMessages()
   }, [invitationId, isSample, sampleMessages])
 
+  // 이름 없이 게시를 누르면 이름 칸으로 보내고 빨갛게 알려 줌
+  const nameRef = useRef<HTMLInputElement>(null)
+  const [nameMissing, setNameMissing] = useState(false)
+  const needName = !!guestMessage.trim() && !guestName.trim()
+  const trySubmit = () => {
+    if (!guestMessage.trim() || isSubmitting) return
+    if (!guestName.trim()) { setNameMissing(true); nameRef.current?.focus(); return }
+    handleSubmit()
+  }
   const handleSubmit = async () => {
     if (!guestName.trim() || !guestMessage.trim() || isSubmitting) return
     setIsSubmitting(true)
@@ -2221,23 +2230,8 @@ function GuestbookSection({
         )}
       </div>
 
-      {/* Input area */}
+      {/* Input area — 하객은 댓글부터 쓰니 댓글 칸이 먼저, 그 아래 이름 · 비밀번호 (이름이 비면 이름 칸을 알려 줌) */}
       <div className="border-t pt-3 space-y-2" style={{ borderColor: '#DBDBDB' }}>
-        <input
-          type="text"
-          value={guestName}
-          onChange={(e) => setGuestName(e.target.value)}
-          onFocus={e => setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)}
-          placeholder="이름"
-          className="w-full text-[13px] py-2 px-3 rounded-lg outline-none"
-          style={{ background: '#FAFAFA', border: '1px solid #DBDBDB', color: '#262626' }}
-        />
-        <GuestbookPasswordField
-          value={guestPassword}
-          onChange={setGuestPassword}
-          className="w-full text-[13px] py-2 px-3 rounded-lg outline-none"
-          style={{ background: '#FAFAFA', border: '1px solid #DBDBDB', color: '#262626' }}
-        />
         <div className="flex items-center gap-2">
           <input
             type="text"
@@ -2247,17 +2241,40 @@ function GuestbookSection({
             placeholder="댓글 달기..."
             className="flex-1 min-w-0 text-[13px] py-2 px-3 rounded-lg outline-none"
             style={{ background: '#FAFAFA', border: '1px solid #DBDBDB', color: '#262626' }}
-            onKeyDown={(e) => { if (e.key === 'Enter') handleSubmit() }}
+            onKeyDown={(e) => { if (e.key === 'Enter') trySubmit() }}
           />
           <button
-            onClick={handleSubmit}
-            disabled={isSubmitting || !guestName.trim() || !guestMessage.trim()}
-            className="shrink-0 whitespace-nowrap text-[13px] font-semibold px-3 py-2 disabled:opacity-30"
-            style={{ color: '#0095F6' }}
+            onClick={trySubmit}
+            disabled={isSubmitting || !guestMessage.trim()}
+            aria-label="게시"
+            className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center disabled:opacity-25 transition-opacity"
+            style={{ background: '#1A1A1A' }}
           >
-            게시
+            {/* 보내기 — 위쪽 화살표 */}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5" /><path d="m5 12 7-7 7 7" /></svg>
           </button>
         </div>
+        <input
+          ref={nameRef}
+          type="text"
+          value={guestName}
+          onChange={(e) => { setGuestName(e.target.value); if (e.target.value.trim()) setNameMissing(false) }}
+          onFocus={e => setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)}
+          placeholder="이름 (필수)"
+          className="w-full text-[13px] py-2 px-3 rounded-lg outline-none"
+          style={{ background: '#FAFAFA', border: `1px solid ${nameMissing ? '#ED4956' : needName ? '#0095F6' : '#DBDBDB'}`, color: '#262626' }}
+        />
+        {(nameMissing || needName) && (
+          <p className="text-[11px] -mt-1 px-0.5" style={{ color: nameMissing ? '#ED4956' : '#0095F6' }}>
+            이름을 입력해주세요.
+          </p>
+        )}
+        <GuestbookPasswordField
+          value={guestPassword}
+          onChange={setGuestPassword}
+          className="w-full text-[13px] py-2 px-3 rounded-lg outline-none"
+          style={{ background: '#FAFAFA', border: '1px solid #DBDBDB', color: '#262626' }}
+        />
       </div>
     </div>
   )

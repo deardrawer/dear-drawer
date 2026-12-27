@@ -240,8 +240,8 @@ export default async function InvitationPage({ params, searchParams }: PageProps
           isPaid={isPaid}
           isPreview={isPreview}
           isSample={isSampleInvitation}
+          photoShareHref={fabOn ? coupleShareHref : undefined}
         />
-        {fabOn && <GuestShareFab href={coupleShareHref} />}
       </>
     );
   }
@@ -474,7 +474,7 @@ export async function generateMetadata({ params }: PageProps) {
   const isThankYouTemplate = invitation.template_id === 'narrative-thankyou';
   // THE SIMPLE · THE PHONE 은 같은 wedding{date,timeDisplay,venue} 구조라 같은 자동 설명을 쓴다
   const isTheSimpleTemplate = invitation.template_id === 'narrative-the-simple' || invitation.template_id === 'narrative-phone';
-  const title = customTitle || (isThankYouTemplate ? `${groomName} & ${brideName}의 감사 인사` : `${groomName} ♥ ${brideName} 결혼합니다`);
+  const title = customTitle || (isThankYouTemplate ? `${groomName} ♥ ${brideName} 모바일 감사장` : `${groomName} ♥ ${brideName} 결혼합니다`);
 
   // THE SIMPLE: 날짜/장소 기반 자동 설명
   let autoDescription = '';
@@ -494,7 +494,7 @@ export async function generateMetadata({ params }: PageProps) {
       }
     } catch { /* ignore */ }
   }
-  const description = customDescription || autoDescription || invitation.greeting_message || (isThankYouTemplate ? "감사장이 도착했습니다" : "저희 결혼식에 초대합니다");
+  const description = customDescription || autoDescription || invitation.greeting_message || (isThankYouTemplate ? "보내 주신 따뜻한 마음에 감사드립니다." : "저희 결혼식에 초대합니다");
 
   return {
     title,

@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { preloadOpeningImage } from "@/lib/imageLoading";
 import { useRef, useState, useEffect, type RefObject } from "react";
 import Image from "next/image";
@@ -86,8 +87,32 @@ function accentGradient(hex: string): string {
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
   const b = parseInt(hex.slice(5, 7), 16);
-  // soft warm wash: light cream top → richer peach bottom (like watercolor paper)
-  return `linear-gradient(170deg, rgba(${r},${g},${b},0.12) 0%, rgba(${r},${g},${b},0.18) 40%, rgba(${r},${g},${b},0.28) 100%)`;
+  // 크림 종이에 포인트 컬러가 스민 바탕 — 위는 옅게, 아래로 갈수록 그 색이 분명하게 (컬러마다 구분되게)
+  return `linear-gradient(170deg, rgba(${r},${g},${b},0.20) 0%, rgba(${r},${g},${b},0.30) 45%, rgba(${r},${g},${b},0.44) 100%), #F6F1EA`;
+}
+
+/** 포인트 컬러를 깊게 — 캡션 · 제목 · 날짜 글자색 (공유 이미지와 같은 계산) */
+function accentDeep(hex: string, t = 0.4): string {
+  const a = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const d = [0x2e, 0x29, 0x26];
+  // 화이트처럼 아주 밝은 색은 글자로 읽히게 더 깊게
+  if ((a[0] * 0.299 + a[1] * 0.587 + a[2] * 0.114) > 200) t = 0.72;
+  return `rgb(${a.map((v, i) => Math.round(v + (d[i] - v) * t)).join(",")})`;
+}
+
+/** 인화 사진 종이 — 흰 바탕에 아주 옅은 결 · 가장자리 얇은 선 */
+const PRINT_PAPER: CSSProperties = {
+  backgroundColor: "#FDFCF9",
+  backgroundImage: "url(/thank-you/letter/grain.png)",
+  backgroundSize: "180px",
+  backgroundBlendMode: "multiply",
+};
+const PRINT_EDGE = "inset 0 0 0 0.5px rgba(0,0,0,0.06)";
+
+/** 캡션 옆 작은 날짜 — '2026. 12. 26' → '26.12.26' */
+function printDate(d: string): string {
+  const m = /(\d{4})\D+(\d{1,2})\D+(\d{1,2})/.exec(d || "");
+  return m ? `${m[1].slice(2)}.${m[2].padStart(2, "0")}.${m[3].padStart(2, "0")}` : "";
 }
 
 /* ───────── cropped image ───────── */
@@ -98,37 +123,48 @@ function CroppedImage({
   src: string; alt: string; crop?: CropData;
   fill?: boolean; priority?: boolean; sizes?: string; className?: string;
 }) {
-  const cx = crop?.cropX ?? 0;
-  const cy = crop?.cropY ?? 0;
   const cw = crop?.cropWidth ?? 1;
   const ch = crop?.cropHeight ?? 1;
-  const hasCrop = cw > 0 && cw < 1;
-
+  const hasCrop = cw > 0 && ch > 0 && (cw < 0.999 || ch < 0.999);
   if (!hasCrop) {
     return <Image src={src} alt={alt} fill={fill} priority={priority} sizes={sizes} className={className} />;
   }
+  return <CropFill src={src} alt={alt} crop={crop} />;
+}
 
-  const centerX = cx + cw / 2;
-  const centerY = cy + ch / 2;
-  const scaleX = 1 / cw;
-  const scaleY = 1 / ch;
-  const scale = Math.max(scaleX, scaleY);
-
+/**
+ * 크롭한 영역이 칸을 꽉 채우도록 — 사진의 실제 크기 · 칸 크기로 계산 (에디터 크롭 그대로)
+ * 칸 비율이 크롭 비율과 조금 달라도 크롭 영역 가운데를 기준으로 칸을 덮고, 사진 밖은 비지 않게 함
+ */
+function CropFill({ src, alt, crop }: { src: string; alt: string; crop?: CropData }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [st, setSt] = useState<React.CSSProperties | null>(null);
+  const cx = crop?.cropX ?? 0, cy = crop?.cropY ?? 0, cw = crop?.cropWidth ?? 1, ch = crop?.cropHeight ?? 1;
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    let nw = 0, nh = 0;
+    const calc = () => {
+      const W = el.clientWidth, H = el.clientHeight;
+      if (!nw || !W || !H) return;
+      const s = Math.max(W / (cw * nw), H / (ch * nh));
+      const w = nw * s, h = nh * s;
+      const left = Math.min(0, Math.max(W - w, W / 2 - (cx + cw / 2) * w));
+      const top = Math.min(0, Math.max(H - h, H / 2 - (cy + ch / 2) * h));
+      setSt({ position: "absolute", left, top, width: w, height: h, maxWidth: "none" });
+    };
+    const img = new window.Image();
+    img.onload = () => { nw = img.naturalWidth; nh = img.naturalHeight; calc(); };
+    img.src = src;
+    const ro = new ResizeObserver(calc);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [src, cx, cy, cw, ch]);
   return (
-    <img
-      src={src}
-      alt={alt}
-      style={{
-        position: "absolute",
-        inset: 0,
-        width: "100%",
-        height: "100%",
-        objectFit: "cover",
-        objectPosition: `${centerX * 100}% ${centerY * 100}%`,
-        transform: `scale(${scale})`,
-        transformOrigin: `${centerX * 100}% ${centerY * 100}%`,
-      }}
-    />
+    <div ref={box} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={alt} draggable={false} style={st || { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+    </div>
   );
 }
 
@@ -155,6 +191,8 @@ interface ThankYouPageProps {
   sealColor?: string;
   scrollContainerRef?: RefObject<HTMLElement | null>;
   introMode?: IntroMode;
+  /** 새 감사장 — 감사 카드 아래 '사진 보내기' 버튼 링크 ('' = 에디터 미리보기, 눌러도 이동 안 함) */
+  shareHref?: string;
 }
 
 export default function ThankYouPage({
@@ -164,11 +202,18 @@ export default function ThankYouPage({
   // sealColor — 인장을 없애 쓰지 않음 (예전 저장값 호환용으로 prop 은 유지)
   scrollContainerRef,
   introMode = "auto",
+  shareHref,
 }: ThankYouPageProps) {
   const prefersReducedMotion = useReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
   const fonts = FONT_MAP[fontStyle];
   const isEmbedded = !!scrollContainerRef;
+  const deep = accentDeep(accentColor);
+  // 작은 날짜 글자색 — 포인트 컬러 그대로, 화이트처럼 밝으면 깊은 색으로 (흰 인화지 위에서 보이게)
+  const accentInk = [1, 3, 5].map(i => parseInt(accentColor.slice(i, i + 2), 16)).reduce((n, v, i) => n + v * [0.299, 0.587, 0.114][i], 0) > 200 ? deep : accentColor;
+  // 유산지 색 — 흰 종이에 포인트 컬러를 30% 섞은 색 (투명도는 그대로)
+  const tracing = (a: number) => { const c = [1, 3, 5].map(i => parseInt(accentColor.slice(i, i + 2), 16)); return `rgba(${c.map(v => Math.round(255 + (v - 255) * 0.3)).join(",")},${a})`; };
+  const shortDate = printDate(data.date);
 
   // 미리보기(내장) 모드: 스크롤 컨테이너 높이 측정
   const [containerH, setContainerH] = useState(0);
@@ -418,8 +463,9 @@ export default function ThankYouPage({
           style={{ y: heroY }}
         >
           <motion.div
-            className="relative bg-white"
+            className="relative"
             style={{
+              ...PRINT_PAPER,
               scale: heroScale,
               padding: heroPadding,
               boxShadow: heroShadow,
@@ -453,12 +499,20 @@ export default function ThankYouPage({
                 className="text-[23px] tracking-[-0.01em] whitespace-nowrap"
                 style={{
                   opacity: captionOpacity,
-                  color: "#7A7570",
+                  color: deep,
                   fontFamily: fonts.korean,
                 }}
               >
                 {data.polaroids[0].caption}
               </motion.p>
+              {shortDate && (
+                <motion.span
+                  className="absolute right-[5%] bottom-[18px] text-[15px] tracking-[0.08em]"
+                  style={{ opacity: captionOpacity, color: accentInk, fontFamily: "var(--font-montserrat), sans-serif" }}
+                >
+                  {shortDate}
+                </motion.span>
+              )}
             </motion.div>
           </motion.div>
         </motion.div>
@@ -470,6 +524,9 @@ export default function ThankYouPage({
         <motion.div
           className="absolute inset-0 z-30 flex flex-col items-center justify-center px-8"
           style={{
+            top: "-6%",
+            bottom: "6%",   // 가운데(50%)에서 6% 올려 글 묶음 중심이 화면 높이 44% 지점에
+            gap: 12,        // 네 줄 모두 같은 간격 — 위계는 글자 크기 · 자간으로만 (각 줄에 margin 두지 않음)
             opacity: introOpacity,
             visibility: introVisibility,
             pointerEvents: "none",
@@ -477,8 +534,9 @@ export default function ThankYouPage({
         >
           {/* Line 1: "Thank You" */}
           <motion.p
-            className="mb-4 text-sm tracking-[0.3em] uppercase"
+            className="text-sm tracking-[0.3em] uppercase"
             style={{
+              fontWeight: 300,
               color: "rgba(255,255,255,0.8)",
               fontFamily: fonts.english,
             }}
@@ -489,7 +547,7 @@ export default function ThankYouPage({
 
           {/* Line 2: Couple names */}
           <motion.h1
-            className="mb-1 text-2xl font-medium tracking-[-0.01em] text-white"
+            className="text-2xl font-medium tracking-[-0.01em] text-white"
             style={{
               fontFamily: fonts.korean,
             }}
@@ -500,7 +558,7 @@ export default function ThankYouPage({
 
           {/* Line 3: Short message */}
           <motion.p
-            className="mt-4 mb-1 text-base font-light leading-relaxed text-white/90 whitespace-pre-line"
+            className="text-base font-light leading-relaxed text-white/90 whitespace-pre-line"
             style={{
               fontFamily: fonts.korean,
             }}
@@ -511,8 +569,10 @@ export default function ThankYouPage({
 
           {/* Line 4: Date */}
           <motion.p
-            className="mt-3 text-sm tracking-wider text-white/70"
+            className="tracking-wider text-white/70"
             style={{
+              fontSize: 12,
+              fontWeight: 300,
               fontFamily: fonts.english,
             }}
             {...autoFadeIn(2.3)}
@@ -545,8 +605,8 @@ export default function ThankYouPage({
         {/* ═══ LAYER C — Card 2 ═══ z-20 */}
         <motion.div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
           <motion.div
-            className="bg-white"
             style={{
+              ...PRINT_PAPER,
               y: card2Y,
               x: card2X,
               opacity: card2Opacity,
@@ -554,7 +614,7 @@ export default function ThankYouPage({
               width: "62%",
               maxWidth: 267,
               padding: 10,
-              boxShadow: "0 6px 24px rgba(0,0,0,0.10)",
+              boxShadow: `0 6px 24px rgba(0,0,0,0.10), ${PRINT_EDGE}`,
               borderRadius: 2,
             }}
           >
@@ -568,16 +628,17 @@ export default function ThankYouPage({
                 className="object-cover"
               />
             </div>
-            <div className="h-10 flex items-center justify-center">
+            <div className="relative h-10 flex items-center justify-center">
               <p
                 className="text-sm"
                 style={{
-                  color: "#7A7570",
+                  color: deep,
                   fontFamily: fonts.korean,
                 }}
               >
                 {data.polaroids[1].caption}
               </p>
+              {shortDate && <span className="absolute right-0.5 bottom-1.5 text-[9px] tracking-[0.08em]" style={{ color: accentInk, fontFamily: "var(--font-montserrat), sans-serif" }}>{shortDate}</span>}
             </div>
           </motion.div>
         </motion.div>
@@ -585,8 +646,8 @@ export default function ThankYouPage({
         {/* ═══ LAYER D — Card 3 ═══ z-25 */}
         <motion.div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ zIndex: 25 }}>
           <motion.div
-            className="bg-white"
             style={{
+              ...PRINT_PAPER,
               y: card3Y,
               x: card3X,
               opacity: card3Opacity,
@@ -594,7 +655,7 @@ export default function ThankYouPage({
               width: "62%",
               maxWidth: 267,
               padding: 10,
-              boxShadow: "0 6px 24px rgba(0,0,0,0.10)",
+              boxShadow: `0 6px 24px rgba(0,0,0,0.10), ${PRINT_EDGE}`,
               borderRadius: 2,
             }}
           >
@@ -608,16 +669,17 @@ export default function ThankYouPage({
                 className="object-cover"
               />
             </div>
-            <div className="h-10 flex items-center justify-center">
+            <div className="relative h-10 flex items-center justify-center">
               <p
                 className="text-sm"
                 style={{
-                  color: "#7A7570",
+                  color: deep,
                   fontFamily: fonts.korean,
                 }}
               >
                 {data.polaroids[2].caption}
               </p>
+              {shortDate && <span className="absolute right-0.5 bottom-1.5 text-[9px] tracking-[0.08em]" style={{ color: accentInk, fontFamily: "var(--font-montserrat), sans-serif" }}>{shortDate}</span>}
             </div>
           </motion.div>
         </motion.div>
@@ -632,9 +694,9 @@ export default function ThankYouPage({
             height: "55%",
             y: tracingTopY,
             opacity: tracingOpacity,
-            background: "linear-gradient(to bottom, rgba(255,255,255,0.92) 60%, rgba(255,255,255,0.85))",
-            backdropFilter: "blur(12px)",
-            WebkitBackdropFilter: "blur(12px)",
+            background: `linear-gradient(to bottom, ${tracing(0.80)} 60%, ${tracing(0.70)})`,   // 유산지 — 고른 포인트 컬러가 스민 반투명 종이, 너머로 사진이 비치게
+            backdropFilter: "blur(8px)",
+            WebkitBackdropFilter: "blur(8px)",
             transformOrigin: "center top",
           }}
         />
@@ -645,9 +707,9 @@ export default function ThankYouPage({
             height: "55%",
             y: tracingBottomY,
             opacity: tracingOpacity,
-            background: "linear-gradient(to top, rgba(255,255,255,0.92) 60%, rgba(255,255,255,0.85))",
-            backdropFilter: "blur(12px)",
-            WebkitBackdropFilter: "blur(12px)",
+            background: `linear-gradient(to top, ${tracing(0.80)} 60%, ${tracing(0.70)})`,
+            backdropFilter: "blur(8px)",
+            WebkitBackdropFilter: "blur(8px)",
             transformOrigin: "center bottom",
           }}
         />
@@ -669,8 +731,8 @@ export default function ThankYouPage({
             style={{
               scale: cardScale,
               opacity: cardOpacity,
-              width: "85%",
-              maxWidth: 360,
+              width: "92%",   // 감사 인사 한 줄 20자 안팎이 360px 폭에서도 한 줄로 들어가게
+              maxWidth: 372,
             }}
           >
             {/* 카드 본체 */}
@@ -679,7 +741,7 @@ export default function ThankYouPage({
                 background: "#FFFFFF",
                 borderRadius: 16,
                 boxShadow: "0 4px 30px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.03)",
-                padding: "40px 28px 36px",
+                padding: "40px 24px 36px",
               }}
             >
 
@@ -689,7 +751,7 @@ export default function ThankYouPage({
               style={{
                 opacity: endLine1Opacity,
                 y: endLine1Y,
-                color: "#3D3530",
+                color: deep,
                 fontFamily: fonts.korean,
               }}
             >
@@ -739,16 +801,42 @@ export default function ThankYouPage({
               style={{
                 opacity: endLine5Opacity,
                 y: endLine5Y,
-                color: accentColor,
+                color: deep,
                 fontFamily: fonts.korean,
               }}
             >
               {data.closingLines[4]}
             </motion.p>
+            {/* 부모님 성함 — 한 사람씩 한 줄로 */}
+            {data.parents && data.parents.length > 0 && (
+              <motion.div
+                className="mt-4 text-[11.5px] leading-[1.8] text-center"
+                style={{ opacity: endLine5Opacity, y: endLine5Y, color: "#8A7F78", fontFamily: fonts.korean }}
+              >
+                {data.parents.map((x, i) => <p key={i}>{x.parents} {x.child}</p>)}
+              </motion.div>
+            )}
             </div>{/* end card body */}
 
-            {/* 사진공유하러가기 버튼 — 팝업 닫은 후 표시 */}
-            {photoShareDismissed && data.photoShare?.enabled && data.photoShare?.url && (
+            {/* 사진 보내기 — 새 감사장: 감사 카드 아래 (마지막 줄과 함께 나타남) */}
+            {shareHref !== undefined && (
+              <motion.div className="mt-5 flex justify-center pointer-events-auto" style={{ opacity: endLine5Opacity }}>
+                <a
+                  href={shareHref || undefined}
+                  onClick={(e) => { if (!shareHref) e.preventDefault() }}
+                  className="flex items-center gap-2 px-6 py-3 rounded-full text-sm font-medium text-white transition-opacity hover:opacity-90"
+                  style={{ background: accentInk, boxShadow: '0 2px 12px rgba(0,0,0,0.12)' }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                    <circle cx="12" cy="13" r="3.5" />
+                  </svg>
+                  사진 보내기
+                </a>
+              </motion.div>
+            )}
+            {/* 사진공유하러가기 버튼 — 팝업 닫은 후 표시 (예전 감사장) */}
+            {shareHref === undefined && photoShareDismissed && data.photoShare?.enabled && data.photoShare?.url && (
               <motion.div
                 className="mt-5 flex justify-center pointer-events-auto"
                 initial={{ opacity: 0, y: 10 }}
@@ -982,35 +1070,9 @@ function ReducedMotionView({ data, fontStyle = "classic", accentColor = "#B89878
 /* ───────── background image helper ───────── */
 
 function BackgroundImage({ src, settings }: { src: string; settings?: BackgroundImageSettings }) {
-  const cx = settings?.cropX ?? 0;
-  const cy = settings?.cropY ?? 0;
-  const cw = settings?.cropWidth ?? 1;
-  const ch = settings?.cropHeight ?? 1;
-  const hasCrop = cw < 0.99 || ch < 0.99;
-
-  const centerX = cx + cw / 2;
-  const centerY = cy + ch / 2;
-  const scaleValX = hasCrop ? 1 / cw : 1;
-  const scaleValY = hasCrop ? 1 / ch : 1;
-  const posX = hasCrop ? centerX * 100 : 50;
-  const posY = hasCrop ? centerY * 100 : 50;
-
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 0, overflow: "hidden" }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={src}
-        alt=""
-        style={{
-          position: "absolute",
-          width: "100%",
-          height: "100%",
-          objectFit: "cover",
-          objectPosition: `${posX}% ${posY}%`,
-          transform: hasCrop ? `scale(${Math.max(scaleValX, scaleValY)})` : undefined,
-          transformOrigin: `${posX}% ${posY}%`,
-        }}
-      />
+      <CropFill src={src} alt="" crop={settings} />
       <div style={{ position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,0.08)" }} />
     </div>
   );

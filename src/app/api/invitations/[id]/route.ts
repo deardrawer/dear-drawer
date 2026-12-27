@@ -6,6 +6,7 @@ import {
   deleteInvitation,
 } from "@/lib/db";
 import type { InvitationInput } from "@/types/invitation";
+import { isThankYouEditClosed, THANKYOU_EDIT_CLOSED_MESSAGE } from "@/lib/weddingLifecycle";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -139,6 +140,15 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     }
     if (body.slug && body.slug.length > 100) {
       return NextResponse.json({ error: "슬러그가 너무 깁니다." }, { status: 400 });
+    }
+
+    // 감사장 — 결혼식 후 7일이 지나면 수정할 수 없음 (저장된 예식일 기준 · 관리자와 '내 청첩장' 목록 이름 바꾸기는 예외)
+    const titleOnly = Object.keys(body).every((k) => k === "title");
+    if (!isAdmin && !titleOnly) {
+      const current = await getInvitationById(id);
+      if (current?.template_id === "narrative-thankyou" && isThankYouEditClosed(current.wedding_date)) {
+        return NextResponse.json({ error: THANKYOU_EDIT_CLOSED_MESSAGE, code: "THANKYOU_EDIT_CLOSED" }, { status: 403 });
+      }
     }
 
     const invitation = await updateInvitation(id, userId, body);

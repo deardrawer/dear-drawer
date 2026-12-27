@@ -123,3 +123,12 @@ export function milestoneStatuses(weddingDate: string | null | undefined, years 
     return { key: m.key, label: m.label, dateIso, dday, unlocked: dn !== null && dday <= 0 }
   })
 }
+
+// ── 감사장 편집 기간 ─────────────────────────────────────────
+/** 감사장은 결혼식 후 7일(예식일 = Day 0 ~ Day 7)까지 수정할 수 있음. 예식일이 없으면 제한 없음 */
+export const THANKYOU_EDIT_DAYS = 7
+export function isThankYouEditClosed(weddingDate: string | null | undefined): boolean {
+  const d = daysSinceWeddingKST(weddingDate)
+  return d !== null && d > THANKYOU_EDIT_DAYS
+}
+export const THANKYOU_EDIT_CLOSED_MESSAGE = '결혼식 후 7일이 지나 감사장을 더 이상 수정할 수 없어요.'

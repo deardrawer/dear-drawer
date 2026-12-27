@@ -1,0 +1,93 @@
+/* SLEEVE — 확정 시안(dear drawer No.05) 그대로. 화면 = 종이.
+   하객 화면은 --vh = 100svh, 에디터 미리보기는 미리보기 칸 높이를 --vh 로 넣어 같은 비율을 유지 */
+.tys {
+  --vh: 100vh;
+  --vw: 100vw;
+  --u: min(var(--vw), 460px);
+  --M: 34px;
+  --f-serif: 'Fraunces', 'Times New Roman', serif;
+  --f-num: 'Inter', -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --f-ko: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  position: relative;
+  background-color: var(--bk);
+  color: var(--bi);
+  font-family: var(--f-ko);
+  -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
+  overflow-x: clip;   /* hidden 은 스크롤 상자가 되어 sticky · 스크롤 연동이 깨짐 */
+}
+@supports (height: 100svh) { .tys:not(.tys-boxed) { --vh: 100svh; } }
+.tys *, .tys *::before, .tys *::after { box-sizing: border-box; }
+.tys p, .tys h2 { margin: 0; }
+
+.tys .paper-s { background-image: url(/thank-you/sleeve/sleeve.png); background-size: 256px; background-blend-mode: soft-light; }    /* 밀도 높은 무광 색지 */
+.tys .paper-l { background-image: url(/thank-you/sleeve/letter.png); background-size: 256px; background-blend-mode: soft-light; }    /* 부드러운 비코팅 인쇄용지 */
+.tys[data-c="peach"] .paper-l { background-image: url(/thank-you/sleeve/letter-dark.png); }                                          /* 어두운 편지지는 결을 더 옅게 */
+
+.tys .zoomer { transform-origin: 0 0; touch-action: pan-x pan-y; }
+.tys .zoomer.zoomed { touch-action: none; }
+
+.tys .pair { position: relative; }
+.tys .pull { position: relative; z-index: 2; }
+.tys .stage { position: -webkit-sticky; position: sticky; top: 0; height: var(--vh); overflow: hidden; overflow: clip; }   /* 뽑는 동안 앞면 고정 */
+
+/* 슬리브(앞면) — 사진 창 · 이름 음각 */
+.tys .top { position: relative; height: calc(var(--vh) - 48px); z-index: 4; background-color: var(--fr); color: var(--fi); display: flex; flex-direction: column; align-items: center; }
+.tys .top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--edge); pointer-events: none; }   /* 슬리브 종이 두께 */
+.tys .top.cut {
+  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat, linear-gradient(#000 0 0) var(--hx) var(--hy) / var(--hw) var(--hh) no-repeat; -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat exclude, linear-gradient(#000 0 0) var(--hx) var(--hy) / var(--hw) var(--hh) no-repeat;   /* 창 안쪽을 실제로 뚫음 */
+}
+.tys .win { display: block; flex: none; margin-top: max(118px, calc(var(--vh) * .5 - var(--u) * .42)); width: calc(var(--u) * .4); height: calc(var(--u) * .5); }
+.tys .ph { position: relative; display: block; width: 100%; height: 100%; }
+.tys .nm { margin: calc(var(--u) * .096) 0 0; padding: 0 20px; text-align: center; font: 400 calc(var(--u) * .07)/1 var(--f-serif); font-style: italic; font-variation-settings: 'opsz' 72; letter-spacing: -.005em;
+  color: var(--deb); text-shadow: 0 -.55px .35px var(--deb-sh), 0 .6px .4px var(--deb-hi); }
+.tys .nm em { font-style: normal; font-size: .8em; padding: 0 .06em; }
+.tys .hint { margin-top: auto; margin-bottom: 22px; display: flex; flex-direction: column; align-items: center; gap: 6px; font: 400 14px/1.3 var(--f-ko); letter-spacing: 0; color: var(--fi2); }
+.tys .hint svg { width: 16px; height: 16px; animation: tys-nudge 2.4s ease-in-out infinite; }
+@keyframes tys-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+
+/* 뒷받침 사진 · 창 단면 · 접촉 그림자 */
+.tys .mount, .tys .hshade { position: absolute; left: var(--hx); top: var(--hy); width: var(--hw); height: var(--hh); z-index: 1; pointer-events: none; overflow: hidden; }
+.tys .hshade { z-index: 5; overflow: visible; box-shadow: inset 0 .8px 0 var(--cut-dk), inset .6px 0 0 color-mix(in srgb, var(--cut-dk) 55%, transparent), inset 0 -.8px 0 var(--cut-lit), inset -.6px 0 0 color-mix(in srgb, var(--cut-lit) 45%, transparent), inset 0 2.5px 4px -1.5px var(--cut-sh); }
+.tys .fedge { position: absolute; left: 0; right: 0; top: calc(var(--vh) - 48px); height: 18px; z-index: 3; pointer-events: none;
+  background: linear-gradient(180deg, var(--cast) 0, color-mix(in srgb, var(--cast) 40%, transparent) 2.5px, color-mix(in srgb, var(--cast) 12%, transparent) 7px, transparent 18px); }
+
+/* 편지지 윗부분 — 뽑는 동안 아래로 빠져나옴 */
+.tys .lh { position: absolute; left: 0; right: 0; top: var(--hy); height: var(--vh); z-index: 2; background-color: var(--bk); display: flex; flex-direction: column; align-items: center; will-change: transform; }
+.tys .lh.sd { animation: tys-lhpull linear both; animation-timeline: scroll(nearest block); animation-range: 0px var(--P); }
+@keyframes tys-lhpull { 0% { transform: translate3d(0, 0, 0) } 12.5% { transform: translate3d(0, calc(var(--P) * .084), 0) } 25% { transform: translate3d(0, calc(var(--P) * .2031), 0) }
+  37.5% { transform: translate3d(0, calc(var(--P) * .3457), 0) } 50% { transform: translate3d(0, calc(var(--P) * .5), 0) } 62.5% { transform: translate3d(0, calc(var(--P) * .6543), 0) }
+  75% { transform: translate3d(0, calc(var(--P) * .7969), 0) } 87.5% { transform: translate3d(0, calc(var(--P) * .916), 0) } 100% { transform: translate3d(0, var(--P), 0) } }
+.tys .lhin { display: flex; flex-direction: column; align-items: center; will-change: transform; }
+.tys .lhin.sd { animation: tys-lhgap linear both; animation-timeline: scroll(nearest block); animation-range: var(--Pa) var(--P); }
+@keyframes tys-lhgap { from { transform: translate3d(0, 0, 0) } to { transform: translate3d(0, var(--M), 0) } }
+
+.tys .lphoto { position: relative; display: block; flex: none; overflow: hidden; width: var(--hw); height: var(--hh); }
+.tys .lcap { margin: 16px 0 0; font: 500 10px/1 var(--f-num); letter-spacing: .34em; text-indent: .34em; text-transform: uppercase; color: var(--acc); }
+.tys .gap { flex: none; height: calc(var(--vh) * .11); }
+.tys .slot-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tys .slot-img.crop { position: absolute; max-width: none; object-fit: fill; }
+
+/* 편지지 — Thank you · 인사 · 보내는 사람 */
+.tys .under { position: relative; z-index: 1; margin-top: -48px; min-height: calc(var(--vh) * .72); background-color: var(--bk); color: var(--bi); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; padding: var(--M) 28px 40px; }
+.tys .under .in { width: 100%; max-width: 420px; }
+.tys .under h2 { font: 400 calc(var(--u) * .102)/1 var(--f-serif); font-variation-settings: 'opsz' 120; letter-spacing: -.022em; }
+.tys .under h2 em { font-style: italic; }
+.tys .under .g { margin: calc(var(--u) * .068) 0 0; font: 400 17.5px/1.82 var(--f-ko); letter-spacing: -.02em; }
+.tys .under .g p + p { margin-top: 1.05em; }
+.tys .sig { margin-top: calc(var(--u) * .085); }
+.tys .sig .who { font: 400 15px/1.5 var(--f-ko); letter-spacing: .05em; white-space: pre-line; }
+.tys .sig .par { margin-top: 1.1em; font: 400 13px/1.65 var(--f-ko); letter-spacing: .02em; color: var(--bi2); display: flex; justify-content: center; gap: 0; }
+.tys .sig .par > div { display: flex; flex-direction: column; align-items: center; padding: 0 14px; }
+.tys .sig .par.two > div { flex: 1 1 0; max-width: 50%; }   /* 신랑 측 왼쪽 · 신부 측 오른쪽 */
+.tys .sig .when { margin-top: 1.1em; font: 500 10px/1 var(--f-num); letter-spacing: .34em; text-indent: .34em; text-transform: uppercase; color: var(--acc); }
+/* 긴 편지 — 짧은 인사 대신 Thank you 아래가 곧바로 편지 (같은 편지지) */
+.tys .under .lb { margin: calc(var(--u) * .085) auto 0; max-width: 30em; font-size: 17px; text-align: center; }   /* 짧은 인사와 같이 가운데 정렬 */
+.tys .under .lb p { line-height: 1.88; letter-spacing: -.018em; text-wrap: pretty; }
+.tys .under .lb p + p { margin-top: 1.3em; }
+.tys .under .lb .sig { margin-top: 2.8em; }
+.tys.long .under { padding-left: calc(var(--u) * .085); padding-right: calc(var(--u) * .085); padding-bottom: 48px; }
+.tys .foot { position: relative; z-index: 1; background-color: var(--bk); color: var(--bi2); text-align: center; padding: 18px 20px calc(env(safe-area-inset-bottom, 0px) + 46px); }
+.tys .foot .pz { font-size: 12.5px; }
+.tys .foot .brand { margin: 22px 0 0; font: italic 400 15px/1 var(--f-serif); }

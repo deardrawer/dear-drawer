@@ -16,9 +16,9 @@ export const THANKYOU_ACCENT_PRESETS: ThankYouAccentPreset[] = [
   { color: '#8898A8', label: '블루 그레이' },
   { color: '#98907E', label: '세이지' },
   { color: '#A898A8', label: '라벤더' },
-  { color: '#3D3530', label: '차콜' },
-  { color: '#C9A962', label: '골드' },
-  { color: '#B5A590', label: '베이지' },
+  { color: '#FFFFFF', label: '화이트' },
+  { color: '#7D8C6A', label: '그린' },
+  { color: '#D2A6A8', label: '핑크' },
   { color: '#9E7B6B', label: '테라코타' },
 ]
 
@@ -47,6 +47,8 @@ export interface ThankYouData {
   polaroids: PolaroidData[];
   closingLines: string[];
   photoShare?: PhotoShareConfig;
+  /** 부모님 성함 — 서명 아래 한 사람씩 한 줄 (감사장 공통 '부모님 성함 표시') */
+  parents?: { parents: string; child: string }[];
 }
 
 export interface PolaroidData {

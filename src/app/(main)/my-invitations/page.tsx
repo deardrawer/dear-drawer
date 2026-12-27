@@ -73,6 +73,7 @@ function parseInvitationContent(content?: string) {
     // 카카오 공유용 이미지 우선순위: kakaoThumbnail > ogImage > coverImage > mainImage > gallery[0]
     const kakaoThumbnail =
       extractImageUrl(parsed.meta?.kakaoThumbnail) ||
+      extractImageUrl(parsed.meta?.kakaoImage) ||   // 새 감사장 — 카카오톡용으로 만든 이미지
       extractImageUrl(parsed.meta?.ogImage) ||
       extractImageUrl(parsed.media?.coverImage) ||
       extractImageUrl(parsed.mainImage) ||
@@ -85,6 +86,8 @@ function parseInvitationContent(content?: string) {
       extractImageUrl(parsed.media?.coverImage) ||
       extractImageUrl(parsed.mainImage) ||
       extractImageUrl(parsed.gallery?.images?.[0]) ||
+      // 새 감사장(thankyou/1) — 저장 때 만든 카카오톡 공유 이미지
+      extractImageUrl(parsed.meta?.kakaoImage) ||
       ''
 
     // PARENTS 템플릿의 colorTheme ID를 실제 hex 컬러로 변환
@@ -94,7 +97,7 @@ function parseInvitationContent(content?: string) {
     return {
       coverImage,
       kakaoThumbnail,
-      kakaoThumbnailRatio: (parsed.meta?.kakaoThumbnailRatio as '3:4' | '1:1' | '3:2') || '1:1',
+      kakaoThumbnailRatio: (parsed.meta?.kakaoImage ? (parsed.meta?.shareKakao?.mode === 'photo' ? parsed.meta?.shareKakao?.ratio || '3:4' : '3:4') : parsed.meta?.kakaoThumbnailRatio) as '3:4' | '1:1' | '3:2' || '1:1',
       introTitle: parsed.intro?.mainTitle || parsed.design?.coverTitle || '',
       introSubTitle: parsed.intro?.subTitle || '',
       senderSide: parsed.sender?.side || '', // groom or bride (혼주용 템플릿)

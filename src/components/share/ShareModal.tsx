@@ -280,7 +280,7 @@ export default function ShareModal({
           },
         },
         // 청첩장 보기 + 위치보기 (예식장 주소가 있을 때)
-        buttons: kakaoShareButtons(invitationUrl, invitationId, { viewTitle: '모바일 청첩장 보기', hasVenue: !!(venueAddress || venueName) }),
+        buttons: kakaoShareButtons(invitationUrl, invitationId, { viewTitle: templateType === 'thankyou' ? '감사장 보기' : '모바일 청첩장 보기', hasVenue: !!(venueAddress || venueName) }),
       })
     } catch (error) {
       console.error('Kakao share error:', error)

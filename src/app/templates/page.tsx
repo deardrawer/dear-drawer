@@ -1,6 +1,10 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react'
+import { THANKYOU_ACCENT_PRESETS } from '@/components/thank-you/types'
+import { LETTER_PALETTES } from '@/components/thank-you/designs/letter/spec'
+import { HEART_PALETTES } from '@/components/thank-you/designs/heart/spec'
+import { SLEEVE_PALETTES } from '@/components/thank-you/designs/sleeve/spec'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -363,7 +367,7 @@ const SHOWCASE_ITEMS: {
     tagline: '결혼식 후 감사의 마음을 전하는',
     category: 'thankyou',
     categoryLabel: '감사장',
-    thumbnail: '/sample/tannkyou_thumbnail.png',
+    thumbnail: '/sample/thankyou-letter-thumbnail.jpg',   // 02 LETTER (Cacao)
     sampleUrl: '/sample/thank-you',
     badgeColor: 'text-amber-600',
     badgeBg: 'bg-amber-50',
@@ -394,7 +398,16 @@ const PV_OUR_INTROS: PvOpt[] = [
   { id: 'postcard', label: '엽서' }, { id: 'pieces', label: '두 장의 사진' }, { id: 'stars', label: '별자리 문장' }, { id: 'typed', label: '타자 오프닝' },
   { id: 'frost', label: '불투명 유리' }, { id: 'labels', label: '라벨 문구' }, { id: 'tiles', label: '글자 타일' }, { id: 'grid', label: '그리드 포스터' },
 ]
-const PV_CONFIG: Record<string, { intros?: PvOpt[]; colors?: PvColor[]; fonts?: PvOpt[]; note?: string; def: { intro?: string; color?: string; font?: string } }> = {
+// 감사장 — 4종 디자인 · 디자인마다 정해 둔 컬러 (샘플 주소가 받는 값: ?design= · ?color=)
+type PvDesign = { id: string; label: string; colors: PvColor[]; def: string }
+const PV_THANKYOU_DESIGNS: PvDesign[] = [
+  { id: 'album', label: '01 ALBUM', def: '#8898A8', colors: THANKYOU_ACCENT_PRESETS.map(p => ({ id: p.color, label: p.label, c: p.color })) },
+  { id: 'letter', label: '02 LETTER', def: 'noir', colors: LETTER_PALETTES.map(p => ({ id: p.id, label: p.name, c: `linear-gradient(90deg, ${p.envelope} 50%, ${p.card} 50%)` })) },
+  { id: 'heart', label: '03 HEART', def: 'cocoa', colors: HEART_PALETTES.map(p => ({ id: p.id, label: p.name, c: `linear-gradient(90deg, ${p.out} 50%, ${p.inner} 50%)` })) },
+  { id: 'sleeve', label: '04 SLEEVE', def: 'olive', colors: SLEEVE_PALETTES.map(p => ({ id: p.id, label: p.name, c: `linear-gradient(90deg, ${p.front} 50%, ${p.letter} 50%)` })) },
+]
+const PV_CONFIG: Record<string, { intros?: PvOpt[]; colors?: PvColor[]; fonts?: PvOpt[]; designs?: PvDesign[]; note?: string; def: { intro?: string; color?: string; font?: string; design?: string } }> = {
+  thankyou: { designs: PV_THANKYOU_DESIGNS, def: { design: 'album' } },
   our: { intros: PV_OUR_INTROS, colors: PV_BASIC_COLORS, fonts: PV_FONTS, def: { intro: 'cinematic', color: 'classic-rose', font: 'modern' } },
   family: { intros: PV_OUR_INTROS, colors: PV_BASIC_COLORS, fonts: PV_FONTS, def: { intro: 'cinematic', color: 'classic-rose', font: 'contemporary' } },
   magazine: { intros: [{ id: 'cover', label: '커버' }, { id: 'clean', label: '미니멀' }, { id: 'editorial', label: '에디토리얼' }], colors: PV_BASIC_COLORS, fonts: PV_FONTS, def: { intro: 'cover', color: 'modern-black', font: 'modern' } },
@@ -480,19 +493,26 @@ function PvRow({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
-function TemplateSheet({ item, onClose, onStart }: { item: (typeof SHOWCASE_ITEMS)[number]; onClose: () => void; onStart: (templateId: string) => void }) {
+function TemplateSheet({ item, onClose, onStart }: { item: (typeof SHOWCASE_ITEMS)[number]; onClose: () => void; onStart: (templateId: string, opts?: { design?: string; color?: string }) => void }) {
   const cfg = PV_CONFIG[item.id]
-  const [pv, setPv] = useState<{ intro?: string; color?: string; font?: string }>({})
+  const [pv, setPv] = useState<{ intro?: string; color?: string; font?: string; design?: string }>({})
   const [replay, setReplay] = useState(0)
   // 컬러·폰트만 바꿨을 땐 인트로를 건너뛰고 보던 위치를 이어서 보여준다 (인트로를 고르거나 '처음부터 다시 보기'를 누르면 처음부터)
   const [keep, setKeep] = useState<{ on: boolean; y: number }>({ on: false, y: 0 })
   const frameRef = useRef<HTMLIFrameElement | null>(null)
   const restyle = (patch: { color?: string; font?: string }) => { setKeep({ on: true, y: frameScroll(frameRef.current) }); setPv((p) => ({ ...p, ...patch })) }
   const cur = { ...cfg?.def, ...pv }
+  const curDesign = cfg?.designs?.find(d => d.id === cur.design)
   const q = new URLSearchParams()
   if (pv.intro) q.set('intro', pv.intro)
-  if (pv.color) q.set('colorTheme', pv.color)
-  if (pv.font) q.set('fontStyle', pv.font)
+  if (cfg?.designs) {
+    // 감사장 — 디자인 · 그 디자인의 컬러
+    if (pv.design) q.set('design', pv.design)
+    if (pv.color) q.set('color', pv.color)
+  } else {
+    if (pv.color) q.set('colorTheme', pv.color)
+    if (pv.font) q.set('fontStyle', pv.font)
+  }
   if (keep.on) q.set('skipIntro', 'true')
   const src = item.sampleUrl + (q.toString() ? `?${q}` : '')
   const chip = (on: boolean): React.CSSProperties => ({ height: 30, padding: '0 11px', borderRadius: 2, border: `1px solid ${on ? TV.ink : TV.line}`, background: on ? TV.ink : 'transparent', color: on ? '#FFF9F8' : TV.ink, fontSize: 12.5, letterSpacing: '-.01em', cursor: 'pointer', fontFamily: TV_FONT })
@@ -522,6 +542,24 @@ function TemplateSheet({ item, onClose, onStart }: { item: (typeof SHOWCASE_ITEM
                 ) : (
                   <p style={{ margin: 0, fontSize: 12, color: TV.ink3, letterSpacing: '-.01em', wordBreak: 'keep-all' }}>바꿔 보면 샘플이 바로 달라져요. 만들 때 모두 다시 고를 수 있어요.</p>
                 )}
+                {cfg.designs && (
+                  <>
+                    <PvRow label="디자인">
+                      {cfg.designs.map((o) => <button key={o.id} type="button" aria-pressed={cur.design === o.id} onClick={() => { setKeep({ on: false, y: 0 }); setPv({ design: o.id }) }} style={chip(cur.design === o.id)}>{o.label}</button>)}
+                    </PvRow>
+                    {curDesign && (
+                      <PvRow label="컬러">
+                        {curDesign.colors.map((o) => {
+                          const on = (cur.color || curDesign.def) === o.id
+                          return (
+                            <button key={o.id} type="button" title={o.label} aria-label={o.label} aria-pressed={on} onClick={() => { setKeep({ on: true, y: frameScroll(frameRef.current) }); setPv((p) => ({ ...p, color: o.id })) }}
+                              style={{ width: 28, height: 28, borderRadius: '50%', background: o.c, cursor: 'pointer', border: '1px solid rgba(31,28,25,.18)', outline: on ? `1.5px solid ${TV.ink}` : 'none', outlineOffset: 3 }} />
+                          )
+                        })}
+                      </PvRow>
+                    )}
+                  </>
+                )}
                 {cfg.intros && (
                   <PvRow label="인트로">
                     {cfg.intros.map((o) => <button key={o.id} type="button" aria-pressed={cur.intro === o.id} onClick={() => { setKeep({ on: false, y: 0 }); setPv((p) => ({ ...p, intro: o.id })) }} style={chip(cur.intro === o.id)}>{o.label}</button>)}
@@ -544,7 +582,7 @@ function TemplateSheet({ item, onClose, onStart }: { item: (typeof SHOWCASE_ITEM
             )}
           </div>
           <div style={{ display: 'grid', gap: 8, marginTop: 28 }}>
-            <button type="button" onClick={() => onStart(item.templateId)}
+            <button type="button" onClick={() => onStart(item.templateId, cfg?.designs ? { design: cur.design, color: cur.color } : undefined)}
               style={{ height: 50, borderRadius: 2, background: TV.ink, color: '#FFF9F8', border: 0, fontSize: 14, fontWeight: 500, letterSpacing: '-.01em', cursor: 'pointer', fontFamily: TV_FONT }}>이 스타일로 시작하기</button>
             <button type="button" onClick={onClose} style={{ marginTop: 6, background: 'none', border: 0, fontSize: 12.5, color: TV.ink3, cursor: 'pointer', fontFamily: TV_FONT }}>닫기</button>
           </div>
@@ -671,7 +709,7 @@ function TemplatesContent() {
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
-  const handleTemplateSelect = (templateId: string) => {
+  const handleTemplateSelect = (templateId: string, opts?: { design?: string; color?: string }) => {
     // GTM 이벤트: 템플릿 제작 시작
     if (typeof window !== 'undefined' && window.dataLayer) {
       window.dataLayer.push({
@@ -688,7 +726,11 @@ function TemplatesContent() {
     } else if (templateId === 'narrative-essay') {
       router.push(`/editor/essay?slug=${autoSlug}`)
     } else if (templateId === 'narrative-thankyou') {
-      router.push(`/editor/thank-you?slug=${autoSlug}`)
+      // 미리보기에서 고른 디자인 · 컬러로 시작
+      const tq = new URLSearchParams({ slug: autoSlug })
+      if (opts?.design) tq.set('design', opts.design)
+      if (opts?.color) tq.set('color', opts.color)
+      router.push(`/editor/thank-you?${tq}`)
     } else if (templateId === 'narrative-the-simple') {
       router.push(`/editor/the-simple?slug=${autoSlug}`)
     } else if (templateId === 'narrative-classic') {

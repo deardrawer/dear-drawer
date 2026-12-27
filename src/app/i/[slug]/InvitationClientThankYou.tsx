@@ -4,6 +4,9 @@ import { useState, useRef, useEffect } from 'react'
 import ThankYouPage, { type ThankYouFontStyle } from '@/components/thank-you/ThankYouPage'
 import type { ThankYouData } from '@/components/thank-you/types'
 import type { Invitation } from '@/types/invitation'
+import { isThankYouDoc } from '@/lib/thank-you/schema'
+import ThankYouDocClient from '@/components/thank-you/ThankYouDocClient'
+import GuestShareFab from './GuestShareFab'
 
 interface InvitationClientThankYouProps {
   invitation: Invitation
@@ -11,9 +14,11 @@ interface InvitationClientThankYouProps {
   isPaid: boolean
   isPreview?: boolean
   isSample?: boolean
+  /** 하객 사진 공유 링크 — 공유가 켜져 있고 받는 기간일 때만 */
+  photoShareHref?: string
 }
 
-export default function InvitationClientThankYou({
+function LegacyThankYou({
   invitation,
   content,
   isPaid,
@@ -145,5 +150,19 @@ export default function InvitationClientThankYou({
         </div>
       )}
     </div>
+  )
+}
+
+// 새 감사장(schema 'thankyou/1' — 디자인 선택형)은 디자인 화면으로, 그 외는 기존 감사장 화면
+// 하객 사진 공유: 새 감사장은 기존 감사장 팝업, 기존 감사장은 예전처럼 떠 있는 버튼
+export default function InvitationClientThankYou(props: InvitationClientThankYouProps) {
+  if (isThankYouDoc(props.content)) {
+    return <ThankYouDocClient content={props.content} isPaid={props.isPaid} isPreview={props.isPreview} isSample={props.isSample} photoShareHref={props.photoShareHref} />
+  }
+  return (
+    <>
+      <LegacyThankYou {...props} />
+      {props.photoShareHref && <GuestShareFab href={props.photoShareHref} />}
+    </>
   )
 }

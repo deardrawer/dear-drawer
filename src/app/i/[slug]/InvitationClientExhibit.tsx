@@ -2116,6 +2116,9 @@ function GuestbookSection({
 
   // 이름 없이 게시를 누르면 이름 칸으로 보내고 빨갛게 알려 줌
   const nameRef = useRef<HTMLInputElement>(null)
+  // 댓글을 올리고 비우면 늘어났던 칸 높이도 처음대로
+  const msgRef = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => { if (!guestMessage && msgRef.current) msgRef.current.style.height = '' }, [guestMessage])
   const [nameMissing, setNameMissing] = useState(false)
   const needName = !!guestMessage.trim() && !guestName.trim()
   const trySubmit = () => {
@@ -2230,51 +2233,66 @@ function GuestbookSection({
         )}
       </div>
 
-      {/* Input area — 하객은 댓글부터 쓰니 댓글 칸이 먼저, 그 아래 이름 · 비밀번호 (이름이 비면 이름 칸을 알려 줌) */}
-      <div className="border-t pt-3 space-y-2" style={{ borderColor: '#DBDBDB' }}>
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
+      {/* Input area — SNS 댓글처럼: 여러 줄 댓글 칸(오른쪽 아래 보내기) · 그 아래 이름 · 비밀번호를 보조 정보처럼 한 줄에 */}
+      <div className="border-t pt-3 flex flex-col gap-2" style={{ borderColor: '#DBDBDB' }}>
+        <div className="relative">
+          <textarea
+            ref={msgRef}
             value={guestMessage}
-            onChange={(e) => setGuestMessage(e.target.value)}
+            onChange={(e) => {
+              setGuestMessage(e.target.value)
+              // 쓰는 만큼 늘어남 (최대 5줄쯤, 그 뒤로는 칸 안에서 스크롤)
+              const el = e.target; el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 120)}px`
+            }}
             onFocus={e => setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)}
-            placeholder="댓글 달기..."
-            className="flex-1 min-w-0 text-[13px] py-2 px-3 rounded-lg outline-none"
-            style={{ background: '#FAFAFA', border: '1px solid #DBDBDB', color: '#262626' }}
-            onKeyDown={(e) => { if (e.key === 'Enter') trySubmit() }}
+            placeholder="축하 메시지를 남겨 주세요"
+            rows={2}
+            className="block w-full resize-none text-[13px] leading-[1.5] outline-none"
+            style={{ minHeight: 60, padding: '9px 46px 9px 12px', background: '#FAFAFA', border: '1px solid #DBDBDB', borderRadius: 8, color: '#262626' }}
           />
           <button
             onClick={trySubmit}
-            disabled={isSubmitting || !guestMessage.trim()}
+            disabled={isSubmitting || !guestMessage.trim() || !guestName.trim() || (guestPassword.length > 0 && guestPassword.length < 4)}
             aria-label="게시"
-            className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center disabled:opacity-25 transition-opacity"
+            className="absolute right-2 bottom-2 w-8 h-8 rounded-full flex items-center justify-center disabled:opacity-25 transition-opacity"
             style={{ background: '#1A1A1A' }}
           >
             {/* 보내기 — 위쪽 화살표 */}
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5" /><path d="m5 12 7-7 7 7" /></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5" /><path d="m5 12 7-7 7 7" /></svg>
           </button>
         </div>
-        <input
-          ref={nameRef}
-          type="text"
-          value={guestName}
-          onChange={(e) => { setGuestName(e.target.value); if (e.target.value.trim()) setNameMissing(false) }}
-          onFocus={e => setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)}
-          placeholder="이름 (필수)"
-          className="w-full text-[13px] py-2 px-3 rounded-lg outline-none"
-          style={{ background: '#FAFAFA', border: `1px solid ${nameMissing ? '#ED4956' : needName ? '#0095F6' : '#DBDBDB'}`, color: '#262626' }}
-        />
-        {(nameMissing || needName) && (
-          <p className="text-[11px] -mt-1 px-0.5" style={{ color: nameMissing ? '#ED4956' : '#0095F6' }}>
-            이름을 입력해주세요.
-          </p>
-        )}
-        <GuestbookPasswordField
-          value={guestPassword}
-          onChange={setGuestPassword}
-          className="w-full text-[13px] py-2 px-3 rounded-lg outline-none"
-          style={{ background: '#FAFAFA', border: '1px solid #DBDBDB', color: '#262626' }}
-        />
+        <div className="flex items-start gap-2">
+          <div className="flex-1 min-w-0">
+            <input
+              ref={nameRef}
+              type="text"
+              value={guestName}
+              onChange={(e) => { setGuestName(e.target.value); if (e.target.value.trim()) setNameMissing(false) }}
+              onFocus={e => setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)}
+              placeholder="이름"
+              className="block w-full h-9 px-2.5 text-[12px] outline-none"
+              style={{ background: '#FFFFFF', border: `1px solid ${nameMissing ? '#ED4956' : needName ? '#0095F6' : '#EFEFEF'}`, borderRadius: 6, color: '#262626' }}
+            />
+            {(nameMissing || needName) && (
+              <p className="text-[11px] mt-1 px-0.5" style={{ color: nameMissing ? '#ED4956' : '#0095F6' }}>
+                이름을 입력해주세요.
+              </p>
+            )}
+          </div>
+          <div className="flex-1 min-w-0">
+            <GuestbookPasswordField
+              value={guestPassword}
+              onChange={setGuestPassword}
+              placeholder="비밀번호 4자리"
+              hideNote
+              className="block w-full h-9 px-2.5 text-[12px] outline-none"
+              style={{ background: '#FFFFFF', border: '1px solid #EFEFEF', borderRadius: 6, color: '#262626' }}
+            />
+          </div>
+        </div>
+        <p className="text-[11px] -mt-1 px-0.5" style={{ color: guestPassword.length > 0 && guestPassword.length < 4 ? '#ED4956' : '#8E8E8E' }}>
+          {guestPassword.length > 0 && guestPassword.length < 4 ? '숫자 4자리로 입력해 주세요' : '비밀번호를 설정하면 댓글을 수정하거나 삭제할 수 있어요.'}
+        </p>
       </div>
     </div>
   )

@@ -253,7 +253,7 @@ function EditSheet({ invitationId, message, editKey, theme, onClose, onUpdated, 
 }
 
 /** 글쓰기 칸 아래 '비밀번호 (선택)' — 숫자만 · 템플릿 입력칸 모양은 className/style 로 */
-export function GuestbookPasswordField({ value, onChange, className, style }: { value: string; onChange: (v: string) => void; className?: string; style?: React.CSSProperties }) {
+export function GuestbookPasswordField({ value, onChange, className, style, placeholder = '비밀번호 (선택 · 숫자 4자리)', noteStyle, hideNote = false }: { value: string; onChange: (v: string) => void; className?: string; style?: React.CSSProperties; placeholder?: string; noteStyle?: React.CSSProperties; hideNote?: boolean }) {
   // 1~3자리만 넣었으면 보내기 전에 알려 줌 (그대로 보내면 서버가 거절)
   const short = value.length > 0 && value.length < 4
   const inputRef = useRef<HTMLInputElement>(null)
@@ -286,14 +286,14 @@ export function GuestbookPasswordField({ value, onChange, className, style }: { 
         maxLength={4}
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
-        placeholder="비밀번호 (선택 · 숫자 4자리)"
+        placeholder={placeholder}
         className={className}
         style={style}
       />
       {/* 왜 쓰는지 — 같은 기기는 비밀번호 없이도 고칠 수 있음. 1~3자리만 넣었으면 그 자리에 안내 */}
-      <span ref={noteRef} style={{ display: 'block', width: '100%', fontSize: 11, lineHeight: 1.45, letterSpacing: '-0.01em', color: short ? '#C0392B' : 'inherit', opacity: short ? 1 : 0.55, margin: '4px 0 0', padding: '0 2px', textAlign: 'left', boxSizing: 'border-box' }}>
+      {!hideNote && <span ref={noteRef} style={{ display: 'block', width: '100%', fontSize: 11, lineHeight: 1.45, letterSpacing: '-0.01em', color: short ? '#C0392B' : 'inherit', opacity: short ? 1 : 0.55, margin: '4px 0 0', padding: '0 2px', textAlign: 'left', boxSizing: 'border-box', ...noteStyle }}>
         {short ? '숫자 4자리로 입력해 주세요' : '메시지 수정 및 삭제 시 사용됩니다.'}
-      </span>
+      </span>}
     </>
   )
 }

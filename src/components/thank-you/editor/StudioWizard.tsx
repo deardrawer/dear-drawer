@@ -9,11 +9,11 @@ import StepInfo from './steps/StepInfo'
 import StepContent from './steps/StepContent'
 import StepPublish from './steps/StepPublish'
 
-const STEPS: { step: StudioStep; tab: string; title: string }[] = [
-  { step: 1, tab: '디자인', title: '디자인' },
-  { step: 2, tab: '정보', title: '정보' },
-  { step: 3, tab: '사진 · 문구', title: '사진 · 문구 · 꾸미기' },
-  { step: 4, tab: '발행', title: '공유 · 발행' },
+const STEPS: { step: StudioStep; tab: string }[] = [
+  { step: 1, tab: '디자인' },
+  { step: 2, tab: '정보' },
+  { step: 3, tab: '사진 · 문구' },
+  { step: 4, tab: '발행' },
 ]
 
 export default function StudioWizard({ invitationId, slug, onSave, onSlugChange }: {
@@ -46,17 +46,14 @@ export default function StudioWizard({ invitationId, slug, onSave, onSlugChange 
       </div>
 
       <div className="flex-1 overflow-y-auto" id="thankyou-wizard-scroll-area">
-        <div className="px-8 pt-6 pb-0">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-[22px] font-semibold tracking-tight text-[#2C2824]">{STEPS[step - 1].title}</h2>
-            {step > 1 && (
-              <button type="button" onClick={() => go(1)} className="shrink-0 text-xs text-gray-500 px-3 py-1.5 rounded-full border border-gray-200 hover:border-[#A37E69]">
-                {spec.name} · 디자인 바꾸기
-              </button>
-            )}
+        {/* 큰 제목 · 구분선 없음 — 위 탭이 같은 말을 하고 있어서 '디자인 바꾸기'만 오른쪽에 작게 */}
+        {step > 1 && (
+          <div className="px-8 pt-3 sm:pt-5 pb-0 flex justify-end">
+            <button type="button" onClick={() => go(1)} className="shrink-0 text-xs text-gray-500 px-3 py-1.5 rounded-full border border-gray-200 hover:border-[#A37E69]">
+              {spec.name} · 디자인 바꾸기
+            </button>
           </div>
-          <div className="mt-5" style={{ height: 1, background: 'var(--ed-border)' }} />
-        </div>
+        )}
         {step === 1 && <StepDesign invitationId={invitationId} />}
         {step === 2 && <StepInfo />}
         {step === 3 && <StepContent invitationId={invitationId} />}

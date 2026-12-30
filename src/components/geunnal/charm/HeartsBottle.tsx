@@ -115,7 +115,7 @@ export default function HeartsBottle({ items, onClose }: { items: HeartItem[]; o
                 <div key={m.id} className="snap-center shrink-0 w-[78%] transition-transform duration-300"
                   style={{ background: '#FFFFFF', transform: i === cur ? 'scale(1)' : 'scale(0.92)', opacity: i === cur ? 1 : 0.7 }}>
                   <div className="h-full min-h-[380px] max-h-[62dvh] px-6 pt-7 pb-6 flex flex-col">
-                    <div className="w-16 h-16 shrink-0 flex items-center justify-center self-center bg-[#F4F4F5]">
+                    <div className="w-16 h-16 shrink-0 flex items-center justify-center self-center">
                       <CharmIcon type={m.type} size={40} />
                     </div>
                     <div className="mt-5 flex-1 min-h-0 overflow-y-auto flex flex-col items-center">

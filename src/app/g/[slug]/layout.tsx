@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: LayoutProps): Promise<Metadat
       'apple-mobile-web-app-title': '데이드로어',
     },
     icons: {
-      apple: '/favicon.png',
+      apple: '/daydrawer-apple-icon.png',
     },
     manifest: `/g/${slug}/manifest.webmanifest`,
   };

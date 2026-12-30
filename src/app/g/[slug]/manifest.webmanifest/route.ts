@@ -12,18 +12,18 @@ export async function GET(
     start_url: `/g/${slug}`,
     scope: `/g/${slug}`,
     display: 'standalone',
-    background_color: '#FAFAFA',
+    background_color: '#111111',
     theme_color: '#111111',
     orientation: 'portrait',
     icons: [
       {
-        src: '/icon-192x192.png',
+        src: '/daydrawer-icon-192.png',
         sizes: '192x192',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/icon-512x512.png',
+        src: '/daydrawer-icon-512.png',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'any',

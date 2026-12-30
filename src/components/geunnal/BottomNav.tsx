@@ -15,7 +15,7 @@ const tabs = [
 
 export default function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
   return (
-    <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white/95 backdrop-blur-md border-t border-[#E8E4F0] z-50" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+    <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white border-t border-[#E6E6E8] z-50" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
       <div className="flex items-center justify-around h-14">
         {tabs.map((tab) => {
           const Icon = tab.icon
@@ -29,7 +29,7 @@ export default function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
                 flex flex-col items-center justify-center gap-0.5
                 w-full h-full min-w-[44px] min-h-[44px]
                 transition-colors duration-150
-                ${isActive ? 'text-[#8B75D0]' : 'text-[#9B8CC4]'}
+                ${isActive ? 'text-[#111111]' : 'text-[#8A8A90]'}
               `}
             >
               <Icon size={20} strokeWidth={1.5} />

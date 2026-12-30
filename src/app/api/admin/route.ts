@@ -57,7 +57,7 @@ export async function PATCH(request: NextRequest) {
     };
     const { id } = body;
 
-    // POST DRAWER 장기보관 신청 처리 (content.meta.postDrawerLongTerm) — 우표 관리 페이지와 같은 값
+    // POST DRAWER 장기보관 신청 처리 (content.meta.postDrawerLongTerm) — 서랍 관리 페이지와 같은 값
     if (typeof body.post_drawer_long_term === "boolean") {
       if (!id) {
         return NextResponse.json({ error: "id required" }, { status: 400 });

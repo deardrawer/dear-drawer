@@ -1,0 +1,107 @@
+/* OUR DAYS — 공개 페이지. .odays 아래로만 적용 (시안 our-days 와 같은 값) */
+.odays {
+  --paper: #ffffff; --ink: #111111; --ink-2: #3d3d40; --mute: #8a8a90;
+  --spring: #d9a3ee; --summer: #c6e84e; --autumn: #a6a4f0; --winter: #8cc8ec; --cloud: #dadae1;
+  --own: #111111;
+  --f-ko: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --f-sans: var(--od-sans), 'Helvetica Neue', Arial, sans-serif;
+  --f-year: var(--od-sans), 'Helvetica Neue', sans-serif;
+  --f-serif: var(--od-serif), 'Times New Roman', serif;
+  --serif-w: 400; --year-w: 400; --our-ls: -.03em; --days-ls: -.022em; --days-scale: 1.02; --t-lh: .84; --indent: .2em; --t-size: 1;
+  background: var(--paper); color: var(--ink); font-family: var(--f-ko); min-height: 100dvh; container-type: inline-size; -webkit-font-smoothing: antialiased;
+}
+.odays *, .odays *::before, .odays *::after { box-sizing: border-box; }
+.odays button, .odays input { font: inherit; color: inherit; }
+.odays :focus-visible { outline: 1.5px solid var(--ink); outline-offset: 3px; }
+.odays .dv { max-width: 1280px; margin: 0 auto; position: relative; overflow: hidden;
+  padding: clamp(44px, 6cqi, 80px) clamp(22px, 5.4cqi, 80px) clamp(36px, 4.4cqi, 56px);
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: auto auto 1fr auto auto; grid-template-areas: "eye eye" "title art" "find art" "mine mine" "foot foot"; gap: 0 clamp(36px, 6cqi, 104px); }
+.odays .eye { grid-area: eye; padding-bottom: clamp(30px, 4cqi, 52px); }
+.odays .eyebrow { font: 500 11px/1 var(--f-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); margin: 0; display: flex; gap: 14px; }
+.odays .eyebrow a { color: inherit; text-decoration: none; }
+.odays .eyebrow span { color: var(--mute); }
+.odays .title { grid-area: title; align-content: start; display: grid; }
+.odays .t { margin: 0; font-family: var(--f-serif); font-weight: var(--serif-w); font-size: calc(clamp(56px, 9.8cqi, 136px) * var(--t-size)); line-height: var(--t-lh); }
+.odays .t .our { display: block; letter-spacing: var(--our-ls); }
+.odays .t .days { display: block; font-style: italic; letter-spacing: var(--days-ls); font-size: calc(1em * var(--days-scale)); margin-left: var(--indent); }
+.odays .ko { margin: clamp(24px, 3cqi, 36px) 0 0; font: 600 16px/1.5 var(--f-ko); letter-spacing: -.02em; }
+.odays .intro { margin: 12px 0 0; font: 400 15px/1.75 var(--f-ko); color: var(--ink-2); letter-spacing: -.015em; }
+.odays .find { grid-area: find; align-self: end; margin: 0; padding-top: 48px; padding-bottom: 6px; position: relative; }
+.odays .find-l { display: flex; gap: 10px; align-items: baseline; margin-bottom: 14px; }
+.odays .find-l b { font: 500 11px/1 var(--f-sans); letter-spacing: .14em; text-transform: uppercase; }
+.odays .find-l span { font: 500 13px/1 var(--f-ko); color: var(--mute); letter-spacing: -.01em; }
+.odays .find-row { display: flex; align-items: baseline; flex-wrap: wrap; font-family: var(--f-sans); font-weight: 300; font-size: clamp(28px, 3.5cqi, 44px); line-height: 1; letter-spacing: -.035em; }
+.odays .find-row input { border: 0; border-bottom: 1px solid #c9c9cf; background: transparent; padding: 0 0 .1em; font: inherit; letter-spacing: inherit; color: var(--ink); caret-color: var(--ink); font-variant-numeric: lining-nums tabular-nums; border-radius: 0; transition: border-color .2s; }
+.odays .find-row input::placeholder { color: #9c9ca3; }
+.odays .find-row input:focus { outline: none; border-bottom-color: var(--ink); } .odays .find-row input:focus::placeholder { color: #c9c9cf; }
+.odays .find-row input:hover { border-bottom-color: var(--mute); }
+.odays .find-row .y { width: 2.72em; } .odays .find-row .md { width: 1.68em; }
+.odays .find-row .sep { color: var(--ink-2); margin: 0 .14em; }
+.odays .find-row button { margin-left: .4em; border: 0; background: none; cursor: pointer; font: 300 .8em/1 var(--f-sans); color: var(--ink); padding: 0 .1em; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.odays .find-row button:hover { transform: translateX(5px); }
+.odays .find-msg { position: absolute; left: 0; top: 100%; margin: 10px 0 0; min-height: 20px; font: 400 13px/1.6 var(--f-ko); color: var(--ink-2); }
+.odays .mine { grid-area: mine; display: none; flex-wrap: wrap; gap: 8px 18px; padding-top: 22px; font: 500 14px/1.5 var(--f-ko); align-self: start; }
+.odays .dv.logged .mine { display: flex; }
+.odays .mine { align-items: center; }
+.odays .mine-acts { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.odays .mine .btn { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 20px; background: var(--ink); color: #fff; border: 1px solid var(--ink); text-decoration: none; font: 400 19px/1 var(--f-serif); letter-spacing: -.01em; transition: background .2s, color .2s; }
+.odays .mine .btn i { font-style: italic; margin-left: .22em; }
+.odays .mine .btn:hover { background: #fff; color: var(--ink); }
+.odays .mine .btn .arw { margin-left: 14px; font: 300 17px/1 var(--f-sans); transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.odays .mine .btn:hover .arw { transform: translateX(4px); }
+.odays .mine .btn.ghost { background: #fff; color: var(--ink); font: 500 13px/1 var(--f-ko); border-color: rgba(17,17,17,.2); }
+.odays .mine .btn.ghost:hover { border-color: var(--ink); }
+.odays .foot { grid-area: foot; padding-top: clamp(32px, 4cqi, 52px); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+.odays .foot p { margin: 0; font: 400 13px/1.5 var(--f-ko); color: var(--ink-2); letter-spacing: -.01em; }
+.odays .foot .mark { font: italic var(--serif-w) 20px/1 var(--f-serif); color: var(--ink); letter-spacing: -.01em; }
+/* 원 */
+.odays .art { grid-area: art; position: relative; align-self: start; padding: 0 clamp(18px, 2.4cqi, 32px); }
+.odays .art-in { position: relative; }
+.odays .art svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: manipulation; }
+.odays .center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 24%; text-align: center; pointer-events: none; }
+.odays .yr { display: flex; justify-content: center; align-items: center; gap: 10px; }
+.odays .yr-n { font-family: var(--f-year); font-weight: var(--year-w); font-size: clamp(26px, 4cqi, 52px); line-height: .9; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.odays .ro { --slot: clamp(26px, 3.3cqi, 40px); height: var(--slot); margin-top: 8px; display: grid; place-items: center; }
+.odays .ro > * { grid-area: 1 / 1; }
+.odays .ro-date { margin: 0; font-family: var(--f-serif); font-style: italic; font-weight: var(--serif-w); font-size: clamp(22px, 2.8cqi, 34px); line-height: 1; letter-spacing: -.02em; font-variant-numeric: lining-nums; }
+.odays .ro-od { display: block; margin: 0; font: 400 11px/1 var(--f-sans); letter-spacing: .26em; text-transform: uppercase; color: var(--mute); }
+.odays .cap { margin: clamp(18px, 2.4cqi, 28px) 0 0; text-align: center; font: 400 13px/1.5 var(--f-ko); color: var(--ink-2); letter-spacing: -.01em; min-height: 20px; }
+.odays .cap i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-2); vertical-align: 1px; margin-right: 7px; }
+.odays .cap i.o { background: transparent; box-shadow: inset 0 0 0 1.3px var(--ink-2); margin-left: 16px; }
+.odays .cap .m { color: var(--mute); }
+.odays .cap em { font-style: normal; color: var(--ink); font-weight: 500; }
+.odays .season { font-family: var(--f-serif); font-style: italic; font-weight: var(--serif-w); fill: var(--ink-2); cursor: pointer; transition: opacity .3s, fill .3s; letter-spacing: -.005em; }
+.odays .season:hover, .odays .season.on { fill: var(--ink); }
+.odays .today-mark { font-family: var(--f-sans); font-weight: 500; fill: var(--ink); letter-spacing: .04em; }
+.odays .yr-mark { font-family: var(--f-sans); font-weight: 500; fill: var(--ink); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.odays .art svg.sea .season:not(.on) { opacity: .28; }
+/* 점 */
+.odays .d { fill: var(--cloud); transform-box: fill-box; transform-origin: center; transition: transform .28s cubic-bezier(.2,.8,.2,1), opacity .45s ease; }
+.odays .d.fut { fill: var(--cloud); opacity: .5; }
+.odays .d.rec { transform: scale(var(--s0)); fill: var(--cloud); transition: transform .6s cubic-bezier(.2,.8,.2,1) var(--dl), fill .5s ease var(--dl), opacity .45s ease; }
+.odays .played .d.rec.s1 { fill: var(--spring); } .odays .played .d.rec.s2 { fill: var(--summer); } .odays .played .d.rec.s3 { fill: var(--autumn); } .odays .played .d.rec.s4 { fill: var(--winter); }
+.odays .d.up { stroke-width: 1.4; } .odays .played .d.rec.up { fill: var(--paper); }
+.odays .played .d.rec.up.s1 { stroke: var(--spring); } .odays .played .d.rec.up.s2 { stroke: var(--summer); } .odays .played .d.rec.up.s3 { stroke: var(--autumn); } .odays .played .d.rec.up.s4 { stroke: var(--winter); }
+.odays .d.rec.up.own { stroke: var(--own); }
+.odays .played .d.rec { transform: scale(1); }
+.odays .settled .d.rec { transition-delay: 0ms; }
+.odays .settled .d, .odays .settled .d.rec { transform: scale(var(--ls, 1)); transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .45s ease, fill .3s; }
+.odays .art svg.live .d:not(.cur) { opacity: .38; }
+.odays .art svg.live .d.cur { opacity: 1; }
+.odays .art svg.live .season { opacity: .55; }
+.odays .d.own { fill: var(--own) !important; }
+.odays .d.hov { transform: scale(1.7) !important; }
+.odays .d.sel { transform: scale(2) !important; }
+.odays .d.sel:not(.rec) { fill: var(--ink); }
+.odays .focusing .d:not(.sel) { opacity: .14; }
+.odays .sea-1 .d:not(.s1), .odays .sea-2 .d:not(.s2), .odays .sea-3 .d:not(.s3), .odays .sea-4 .d:not(.s4) { opacity: .16; }
+.odays .ring { fill: none; stroke: var(--own); stroke-width: 1; transform-box: fill-box; transform-origin: center; animation: odays-ripple 1.9s cubic-bezier(.2,.6,.3,1) forwards; pointer-events: none; }
+.odays .ring.r2 { animation-delay: .38s; opacity: 0; }
+@keyframes odays-ripple { from { transform: scale(1); opacity: .8 } to { transform: scale(7); opacity: 0 } }
+@container (max-width: 640px) {
+  .odays .dv { grid-template-columns: 1fr; grid-template-rows: none; grid-template-areas: "eye" "title" "art" "find" "mine" "foot"; }
+  .odays .eye { padding-bottom: 26px; }
+  .odays .art { margin-top: 28px; padding: 26px 22px; } .odays .center { width: 40%; }
+  .odays .t { font-size: calc(clamp(56px, 18.5cqi, 84px) * var(--t-size)); }
+  .odays .find { padding-top: 32px; }
+}

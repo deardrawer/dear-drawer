@@ -4,6 +4,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { THANKYOU_FONT_FACES } from '@/lib/thank-you/fontFaces'
 
+const NO_TAP_CSS = '\n* { -webkit-tap-highlight-color: transparent; }\n:focus:not(:focus-visible) { outline: none; }\n'
+
 type FrameWindow = Window & { __tyApply?: (d: unknown) => void; __tyPending?: unknown }
 
 export default function FrameView({ html, data, boxed, background, title, shareHref }: {
@@ -15,7 +17,8 @@ export default function FrameView({ html, data, boxed, background, title, shareH
   shareHref?: string        // 프레임 안 '사진 보내기'를 누르면 여는 링크 ('' = 미리보기, 이동 안 함)
 }) {
   const ref = useRef<HTMLIFrameElement>(null)
-  const srcDoc = useMemo(() => html.replace('/*__FONTS__*/', THANKYOU_FONT_FACES), [html])
+  // 폰에서 편지 · 하트를 누를 때 생기는 하늘색 터치 표시 · 클릭 테두리 없앰
+  const srcDoc = useMemo(() => html.replace('/*__FONTS__*/', THANKYOU_FONT_FACES + NO_TAP_CSS), [html])
   const json = JSON.stringify(data)
 
   const push = () => {

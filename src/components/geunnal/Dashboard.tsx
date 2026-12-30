@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { Image, MessageCircle, Users, CalendarDays, MapPin, ChevronRight, X, Download, UserCheck, UserX, Clock } from 'lucide-react'
+import { Image, MessageCircle, Users, CalendarDays, MapPin, ChevronRight, X, Download } from 'lucide-react'
 import { GeunnalEvent, GeunnalSubmission } from '@/types/geunnal'
 import GeunnalBadge from './Badge'
 import GeunnalCard from './Card'
@@ -168,10 +168,10 @@ export default function Dashboard({ pageId, token, invitationId, onEventClick, o
   }), [completedEvents])
 
   const stats = [
-    { label: '모임', value: filteredEvents.length, bg: 'bg-[#EDE9FA]' },
-    { label: '참석자', value: totalGuests, bg: 'bg-[#FAE9F0]' },
-    { label: '사진', value: totalPhotos, bg: 'bg-[#EDE9FA]' },
-    { label: '메시지', value: totalMessages, bg: 'bg-[#FAE9F0]' },
+    { label: '모임', value: filteredEvents.length },
+    { label: '참석자', value: totalGuests },
+    { label: '사진', value: totalPhotos },
+    { label: '메시지', value: totalMessages },
   ]
 
   const tabs: { key: Tab; label: string }[] = [
@@ -184,38 +184,38 @@ export default function Dashboard({ pageId, token, invitationId, onEventClick, o
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F9F7FD] flex items-center justify-center">
-        <div className="text-[#9B8CC4]">로딩 중...</div>
+      <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center">
+        <div className="text-[#8A8A90]">로딩 중...</div>
       </div>
     )
   }
 
   return (
-    <div className="px-5 pb-20 flex flex-col gap-5">
+    <div className="px-5 pb-20 flex flex-col gap-7">
       {/* Header */}
-      <header className="flex items-start justify-between pt-5 pb-5 -mx-5 px-5 border-b border-[#E8E4F0]">
+      <header className="flex items-start justify-between pt-5 pb-5 -mx-5 px-5 border-b border-[#E6E6E8]">
         <div>
-          <h1 className="text-xl font-medium text-[#2A2240]" style={{ fontFamily: 'Isamanru, sans-serif' }}>
-            데이드로어
+          <h1 className="dd-serif text-[34px] leading-none text-[#111111]" aria-label="데이드로어">
+            Day <i>Drawer.</i>
           </h1>
-          <p className="text-[13px] text-[#5A5270] mt-0.5">청첩장 모임 관리</p>
+          <p className="text-[13px] text-[#3D3D40] mt-1.5">청첩장 모임 관리</p>
         </div>
       </header>
 
       {/* Side Tabs - only show for non-guests tabs */}
       {activeTab !== 'guests' && (
-        <div className="flex gap-1 bg-[#F9F7FD] rounded-xl p-1">
+        <div className="flex">
           {SIDE_TABS.map(({ value, label }) => {
             const count = sideCounts[value]
             return (
               <button
                 key={value}
                 onClick={() => setSideFilter(value)}
-                className={`flex-1 py-2 text-[12px] font-medium rounded-lg transition-all ${
+                className={`flex-1 py-2 text-[12px] font-medium transition-all ${
                   sideFilter === value
-                    ? 'bg-white text-[#8B75D0] shadow-sm'
-                    : 'text-[#9B8CC4] hover:text-[#5A5270]'
-                }`}
+                  ? 'text-[#111111] font-bold'
+                  : 'text-[#8A8A90] hover:text-[#3D3D40]'
+                  }`}
               >
                 {label}{count > 0 ? ` ${count}` : ''}
               </button>
@@ -228,27 +228,27 @@ export default function Dashboard({ pageId, token, invitationId, onEventClick, o
       {activeTab !== 'guests' && (
         <div className="grid grid-cols-4 gap-2">
           {stats.map(stat => (
-            <div key={stat.label} className={`${stat.bg} rounded-2xl p-3 text-center`}>
-              <p className="text-xl font-medium text-[#2A2240]">{stat.value}</p>
-              <p className="text-[11px] text-[#9B8CC4] mt-0.5">{stat.label}</p>
+            <div key={stat.label} className="pt-1.5 px-0.5 text-center">
+              <p className="dd-num text-[34px] font-light leading-none tracking-[-0.04em] text-[#111111]">{stat.value}</p>
+              <p className="text-[11px] text-[#3D3D40] mt-2">{stat.label}</p>
             </div>
           ))}
         </div>
       )}
 
       {/* Tabs */}
-      <div className="flex border-b border-[#E8E4F0]">
+      <div className="flex border-b border-[#E6E6E8]">
         {tabs.map(tab => (
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
             className={`flex-1 py-3 text-[13px] font-medium relative transition-colors ${
-              activeTab === tab.key ? 'text-[#8B75D0]' : 'text-[#9B8CC4]'
+              activeTab === tab.key ? 'text-[#111111]' : 'text-[#8A8A90]'
             }`}
           >
             {tab.label}
             {activeTab === tab.key && (
-              <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-10 h-[2px] rounded-full bg-[#8B75D0]" />
+              <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[64%] h-[1.5px] bg-[#111111]" />
             )}
           </button>
         ))}
@@ -408,7 +408,7 @@ function GuestsTab({ pageId, token, onSessionExpired }: {
   if (rsvpLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-[#9B8CC4]">참석현황 로딩 중...</div>
+        <div className="text-[#8A8A90]">참석현황 로딩 중...</div>
       </div>
     )
   }
@@ -416,54 +416,54 @@ function GuestsTab({ pageId, token, onSessionExpired }: {
   const s = rsvpSummary
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-[22px]">
       {/* Stats Cards */}
       {s && (
         <>
           <div className="grid grid-cols-3 gap-2">
-            <div className="bg-[#EDE9FA] rounded-2xl p-3 text-center">
-              <p className="text-xl font-medium text-[#2A2240]">{s.total}<span className="text-sm font-normal text-[#C5BAE8]">건</span></p>
-              <p className="text-[11px] text-[#9B8CC4] mt-0.5">총 응답</p>
+            <div className="pt-1.5 px-0.5 text-center">
+              <p className="dd-num text-[34px] font-light leading-none tracking-[-0.04em] text-[#111111]">{s.total}<span className="text-sm font-normal text-[#BEBEC4]">건</span></p>
+              <p className="text-[11px] text-[#3D3D40] mt-2">총 응답</p>
             </div>
-            <div className="bg-[#FAE9F0] rounded-2xl p-3 text-center">
-              <p className="text-xl font-medium text-[#2A2240]">{s.attending}<span className="text-sm font-normal text-[#C5BAE8]">건</span></p>
-              <p className="text-[11px] text-[#9B8CC4] mt-0.5">참석</p>
+            <div className="pt-1.5 px-0.5 text-center">
+              <p className="dd-num text-[34px] font-light leading-none tracking-[-0.04em] text-[#111111]">{s.attending}<span className="text-sm font-normal text-[#BEBEC4]">건</span></p>
+              <p className="text-[11px] text-[#3D3D40] mt-2">참석</p>
             </div>
-            <div className="bg-[#EDE9FA] rounded-2xl p-3 text-center">
-              <p className="text-xl font-medium text-[#2A2240]">{s.notAttending}<span className="text-sm font-normal text-[#C5BAE8]">건</span></p>
-              <p className="text-[11px] text-[#9B8CC4] mt-0.5">불참</p>
+            <div className="pt-1.5 px-0.5 text-center">
+              <p className="dd-num text-[34px] font-light leading-none tracking-[-0.04em] text-[#111111]">{s.notAttending}<span className="text-sm font-normal text-[#BEBEC4]">건</span></p>
+              <p className="text-[11px] text-[#3D3D40] mt-2">불참</p>
             </div>
           </div>
 
           <div className="grid grid-cols-4 gap-2">
-            <div className="bg-[#FAE9F0] rounded-2xl p-3 text-center">
-              <p className="text-xl font-medium text-[#2A2240]">{s.totalGuests}<span className="text-sm font-normal text-[#C5BAE8]">명</span></p>
-              <p className="text-[11px] text-[#9B8CC4] mt-0.5">참석 인원</p>
+            <div className="pt-1.5 px-0.5 text-center">
+              <p className="dd-num text-[34px] font-light leading-none tracking-[-0.04em] text-[#111111]">{s.totalGuests}<span className="text-sm font-normal text-[#BEBEC4]">명</span></p>
+              <p className="text-[11px] text-[#3D3D40] mt-2">참석 인원</p>
             </div>
-            <div className="bg-[#EDE9FA] rounded-2xl p-3 text-center">
-              <p className="text-xl font-medium text-[#2A2240]">{s.mealYes}<span className="text-sm font-normal text-[#C5BAE8]">명</span></p>
-              <p className="text-[11px] text-[#9B8CC4] mt-0.5">식사</p>
+            <div className="pt-1.5 px-0.5 text-center">
+              <p className="dd-num text-[34px] font-light leading-none tracking-[-0.04em] text-[#111111]">{s.mealYes}<span className="text-sm font-normal text-[#BEBEC4]">명</span></p>
+              <p className="text-[11px] text-[#3D3D40] mt-2">식사</p>
             </div>
-            <div className="bg-[#FAE9F0] rounded-2xl p-3 text-center">
-              <p className="text-xl font-medium text-[#2A2240]">{s.shuttleYes}<span className="text-sm font-normal text-[#C5BAE8]">명</span></p>
-              <p className="text-[11px] text-[#9B8CC4] mt-0.5">버스</p>
+            <div className="pt-1.5 px-0.5 text-center">
+              <p className="dd-num text-[34px] font-light leading-none tracking-[-0.04em] text-[#111111]">{s.shuttleYes}<span className="text-sm font-normal text-[#BEBEC4]">명</span></p>
+              <p className="text-[11px] text-[#3D3D40] mt-2">버스</p>
             </div>
-            <div className="bg-[#EDE9FA] rounded-2xl p-3 text-center">
-              <p className="text-xl font-medium text-[#2A2240]">{s.pending}<span className="text-sm font-normal text-[#C5BAE8]">건</span></p>
-              <p className="text-[11px] text-[#9B8CC4] mt-0.5">미정</p>
+            <div className="pt-1.5 px-0.5 text-center">
+              <p className="dd-num text-[34px] font-light leading-none tracking-[-0.04em] text-[#111111]">{s.pending}<span className="text-sm font-normal text-[#BEBEC4]">건</span></p>
+              <p className="text-[11px] text-[#3D3D40] mt-2">미정</p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <div className="bg-[#EDE9FA] rounded-2xl p-3 text-center">
-              <p className="text-xl font-medium text-[#2A2240]">{s.groomSideGuests}</p>
-              <p className="text-[11px] text-[#9B8CC4] mt-0.5">신랑측 참석</p>
-              <p className="text-[10px] text-[#C5BAE8] mt-0.5">응답 {s.groomSide}건</p>
+            <div className="pt-1.5 px-0.5 text-center">
+              <p className="dd-num text-[34px] font-light leading-none tracking-[-0.04em] text-[#111111]">{s.groomSideGuests}</p>
+              <p className="text-[11px] text-[#3D3D40] mt-2">신랑측 참석</p>
+              <p className="text-[10px] text-[#BEBEC4] mt-0.5">응답 {s.groomSide}건</p>
             </div>
-            <div className="bg-[#FAE9F0] rounded-2xl p-3 text-center">
-              <p className="text-xl font-medium text-[#2A2240]">{s.brideSideGuests}</p>
-              <p className="text-[11px] text-[#9B8CC4] mt-0.5">신부측 참석</p>
-              <p className="text-[10px] text-[#E8B4C0] mt-0.5">응답 {s.brideSide}건</p>
+            <div className="pt-1.5 px-0.5 text-center">
+              <p className="dd-num text-[34px] font-light leading-none tracking-[-0.04em] text-[#111111]">{s.brideSideGuests}</p>
+              <p className="text-[11px] text-[#3D3D40] mt-2">신부측 참석</p>
+              <p className="text-[10px] text-[#C8C8CD] mt-0.5">응답 {s.brideSide}건</p>
             </div>
           </div>
         </>
@@ -472,7 +472,7 @@ function GuestsTab({ pageId, token, onSessionExpired }: {
       {/* Search + Reset */}
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
-          <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9B8CC4]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8A8A90]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
           <input
@@ -480,16 +480,16 @@ function GuestsTab({ pageId, token, onSessionExpired }: {
             placeholder="이름 검색..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-2 rounded-xl bg-white border border-[#E8E4F0] text-[13px] text-[#2A2240] placeholder:text-[#C5BAE8] focus:outline-none focus:border-[#8B75D0]"
+            className="w-full pl-8 pr-3 py-2 bg-white border border-[#E6E6E8] text-[13px] text-[#111111] placeholder:text-[#BEBEC4] focus:outline-none focus:border-[#111111]"
           />
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {hasActiveFilters && (
-            <button onClick={resetFilters} className="text-[11px] text-[#9B8CC4] underline underline-offset-2">
+            <button onClick={resetFilters} className="text-[11px] text-[#8A8A90] underline underline-offset-2">
               초기화
             </button>
           )}
-          <span className="text-[11px] text-[#C5BAE8] tabular-nums">{filteredData.length}건</span>
+          <span className="text-[11px] text-[#BEBEC4] tabular-nums">{filteredData.length}건</span>
         </div>
       </div>
 
@@ -497,14 +497,14 @@ function GuestsTab({ pageId, token, onSessionExpired }: {
       <div className="flex flex-col gap-1.5">
         {/* Attendance */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="w-8 text-[10px] font-medium text-[#9B8CC4] shrink-0">참석</span>
-          <RsvpFilterChip label="참석" count={s?.attending ?? 0} isActive={filterStatus === 'attending'} activeStyle="bg-[#EDE9FA] text-[#8B75D0] border-[#C5BAE8]" onClick={() => setFilterStatus(prev => prev === 'attending' ? null : 'attending')} />
-          <RsvpFilterChip label="불참" count={s?.notAttending ?? 0} isActive={filterStatus === 'not_attending'} activeStyle="bg-[#FAE9F0] text-[#D4899A] border-[#E8B4C0]" onClick={() => setFilterStatus(prev => prev === 'not_attending' ? null : 'not_attending')} />
-          <RsvpFilterChip label="미정" count={s?.pending ?? 0} isActive={filterStatus === 'pending'} activeStyle="bg-[#EDE9FA] text-[#B87AAB] border-[#D4B0CC]" onClick={() => setFilterStatus(prev => prev === 'pending' ? null : 'pending')} />
+          <span className="w-8 text-[10px] font-medium text-[#8A8A90] shrink-0">참석</span>
+          <RsvpFilterChip label="참석" count={s?.attending ?? 0} isActive={filterStatus === 'attending'} activeStyle="bg-[#F3F3F4] text-[#111111] border-[#BEBEC4]" onClick={() => setFilterStatus(prev => prev === 'attending' ? null : 'attending')} />
+          <RsvpFilterChip label="불참" count={s?.notAttending ?? 0} isActive={filterStatus === 'not_attending'} activeStyle="bg-[#F3F3F4] text-[#6A6A70] border-[#C8C8CD]" onClick={() => setFilterStatus(prev => prev === 'not_attending' ? null : 'not_attending')} />
+          <RsvpFilterChip label="미정" count={s?.pending ?? 0} isActive={filterStatus === 'pending'} activeStyle="bg-[#F3F3F4] text-[#6A6A70] border-[#D4B0CC]" onClick={() => setFilterStatus(prev => prev === 'pending' ? null : 'pending')} />
         </div>
         {/* Side (with side_detail) */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="w-8 text-[10px] font-medium text-[#9B8CC4] shrink-0">소속</span>
+          <span className="w-8 text-[10px] font-medium text-[#8A8A90] shrink-0">소속</span>
           {sideFilterOrder
             .filter(key => (sideFilterCounts[key] || 0) > 0)
             .map(key => (
@@ -513,7 +513,7 @@ function GuestsTab({ pageId, token, onSessionExpired }: {
                 label={getSideFilterLabel(key)}
                 count={sideFilterCounts[key]}
                 isActive={filterSides.has(key)}
-                activeStyle={key.startsWith('groom') ? 'bg-[#EDE9FA] text-[#8B75D0] border-[#C5BAE8]' : key.startsWith('bride') ? 'bg-[#FAE9F0] text-[#D4899A] border-[#E8B4C0]' : 'bg-[#F9F7FD] text-[#9B8CC4] border-[#E8E4F0]'}
+                activeStyle={key.startsWith('groom') ? 'bg-[#F3F3F4] text-[#111111] border-[#BEBEC4]' : key.startsWith('bride') ? 'bg-[#F3F3F4] text-[#6A6A70] border-[#C8C8CD]' : 'bg-[#FAFAFA] text-[#8A8A90] border-[#E6E6E8]'}
                 onClick={() => toggleSideFilter(key)}
               />
             ))
@@ -521,15 +521,15 @@ function GuestsTab({ pageId, token, onSessionExpired }: {
         </div>
         {/* Meal */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="w-8 text-[10px] font-medium text-[#9B8CC4] shrink-0">식사</span>
-          <RsvpFilterChip label="식사" count={s?.mealYes ?? 0} isActive={filterMeal === 'yes'} activeStyle="bg-[#EDE9FA] text-[#8B75D0] border-[#C5BAE8]" onClick={() => setFilterMeal(prev => prev === 'yes' ? null : 'yes')} />
-          <RsvpFilterChip label="안함" count={s?.mealNo ?? 0} isActive={filterMeal === 'no'} activeStyle="bg-[#F9F7FD] text-[#9B8CC4] border-[#E8E4F0]" onClick={() => setFilterMeal(prev => prev === 'no' ? null : 'no')} />
+          <span className="w-8 text-[10px] font-medium text-[#8A8A90] shrink-0">식사</span>
+          <RsvpFilterChip label="식사" count={s?.mealYes ?? 0} isActive={filterMeal === 'yes'} activeStyle="bg-[#F3F3F4] text-[#111111] border-[#BEBEC4]" onClick={() => setFilterMeal(prev => prev === 'yes' ? null : 'yes')} />
+          <RsvpFilterChip label="안함" count={s?.mealNo ?? 0} isActive={filterMeal === 'no'} activeStyle="bg-[#FAFAFA] text-[#8A8A90] border-[#E6E6E8]" onClick={() => setFilterMeal(prev => prev === 'no' ? null : 'no')} />
         </div>
         {/* Shuttle Bus */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="w-8 text-[10px] font-medium text-[#9B8CC4] shrink-0">버스</span>
-          <RsvpFilterChip label="이용" count={s?.shuttleYes ?? 0} isActive={filterShuttle === 'yes'} activeStyle="bg-[#FAE9F0] text-[#D4899A] border-[#E8B4C0]" onClick={() => setFilterShuttle(prev => prev === 'yes' ? null : 'yes')} />
-          <RsvpFilterChip label="미이용" count={s?.shuttleNo ?? 0} isActive={filterShuttle === 'no'} activeStyle="bg-[#F9F7FD] text-[#9B8CC4] border-[#E8E4F0]" onClick={() => setFilterShuttle(prev => prev === 'no' ? null : 'no')} />
+          <span className="w-8 text-[10px] font-medium text-[#8A8A90] shrink-0">버스</span>
+          <RsvpFilterChip label="이용" count={s?.shuttleYes ?? 0} isActive={filterShuttle === 'yes'} activeStyle="bg-[#F3F3F4] text-[#6A6A70] border-[#C8C8CD]" onClick={() => setFilterShuttle(prev => prev === 'yes' ? null : 'yes')} />
+          <RsvpFilterChip label="미이용" count={s?.shuttleNo ?? 0} isActive={filterShuttle === 'no'} activeStyle="bg-[#FAFAFA] text-[#8A8A90] border-[#E6E6E8]" onClick={() => setFilterShuttle(prev => prev === 'no' ? null : 'no')} />
         </div>
       </div>
 
@@ -539,11 +539,11 @@ function GuestsTab({ pageId, token, onSessionExpired }: {
           <GeunnalCard key={rsvp.id} className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 min-w-0">
-                <p className="text-[14px] font-medium text-[#2A2240] truncate">{rsvp.guest_name}</p>
+                <p className="text-[14px] font-medium text-[#111111] truncate">{rsvp.guest_name}</p>
                 {rsvp.side && (
                   <span className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                    rsvp.side === 'groom' ? 'bg-[#EDE9FA] text-[#8B75D0]' : 'bg-[#FAE9F0] text-[#D4899A]'
-                  }`}>
+                    rsvp.side === 'groom' ? 'bg-[#F3F3F4] text-[#111111]' : 'bg-[#F3F3F4] text-[#6A6A70]'
+                    }`}>
                     {rsvp.side_detail
                       ? getSideWithDetail(rsvp.side, rsvp.side_detail).replace('신랑측 ', '').replace('신부측 ', '')
                       : rsvp.side === 'groom' ? '신랑' : '신부'
@@ -554,7 +554,7 @@ function GuestsTab({ pageId, token, onSessionExpired }: {
               <div className="flex items-center gap-1.5 shrink-0">
                 <AttendanceBadge attendance={rsvp.attendance} />
                 {rsvp.attendance === 'attending' && rsvp.guest_count > 1 && (
-                  <span className="text-[12px] text-[#9B8CC4] flex items-center gap-0.5">
+                  <span className="text-[12px] text-[#8A8A90] flex items-center gap-0.5">
                     <Users size={12} strokeWidth={1.5} />
                     {rsvp.guest_count}
                   </span>
@@ -566,31 +566,32 @@ function GuestsTab({ pageId, token, onSessionExpired }: {
               <div className="flex items-center gap-1.5">
                 {rsvp.meal_attendance && (
                   <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                    rsvp.meal_attendance === 'yes' ? 'bg-[#EDE9FA] text-[#8B75D0]' : 'bg-[#F9F7FD] text-[#C5BAE8]'
-                  }`}>
+                    rsvp.meal_attendance === 'yes' ? 'bg-[#F3F3F4] text-[#111111]' : 'bg-[#FAFAFA] text-[#BEBEC4]'
+                    }`}>
                     {rsvp.meal_attendance === 'yes' ? '식사' : '식사안함'}
                   </span>
                 )}
                 {rsvp.shuttle_bus && (
                   <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                    rsvp.shuttle_bus === 'yes' ? 'bg-[#FAE9F0] text-[#D4899A]' : 'bg-[#F9F7FD] text-[#C5BAE8]'
-                  }`}>
+                    rsvp.shuttle_bus === 'yes' ? 'bg-[#F3F3F4] text-[#6A6A70]' : 'bg-[#FAFAFA] text-[#BEBEC4]'
+                    }`}>
                     {rsvp.shuttle_bus === 'yes' ? '버스이용' : '버스미이용'}
                   </span>
                 )}
               </div>
             )}
             {rsvp.message && (
-              <p className="text-[13px] text-[#5A5270] leading-[1.5]">{rsvp.message}</p>
+              <p className="text-[13px] text-[#3D3D40] leading-[1.5]">{rsvp.message}</p>
             )}
-            <span className="text-[11px] text-[#C5BAE8]">{formatRelativeTime(rsvp.created_at)}</span>
+            <span className="text-[11px] text-[#BEBEC4]">{formatRelativeTime(rsvp.created_at)}</span>
           </GeunnalCard>
         ))}
       </div>
 
       {filteredData.length === 0 && (
         <div className="text-center py-12">
-          <p className="text-[14px] text-[#9B8CC4]">
+          <p className="dd-serif italic text-[28px] leading-[1.1] text-[#111111] mb-2">Nothing here yet.</p>
+          <p className="text-[13px] text-[#8A8A90]">
             {rsvpData.length === 0 ? '아직 응답이 없습니다' : '해당 조건에 맞는 응답이 없습니다'}
           </p>
         </div>
@@ -598,7 +599,7 @@ function GuestsTab({ pageId, token, onSessionExpired }: {
 
       {/* New Response Toast */}
       {newResponseToast && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[#8B75D0] text-white text-[13px] font-medium shadow-lg animate-fade-in whitespace-nowrap">
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 bg-[#111111] text-white text-[13px] font-medium animate-fade-in whitespace-nowrap">
           {newResponseToast}
         </div>
       )}
@@ -613,14 +614,14 @@ function RsvpFilterChip({ label, count, isActive, activeStyle, onClick }: {
   return (
     <button
       onClick={onClick}
-      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors active:scale-95 ${
-        isActive ? activeStyle : 'bg-white text-[#9B8CC4] border-[#E8E4F0]'
-      }`}
+      className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium border transition-colors active:scale-95 ${
+        isActive ? activeStyle : 'bg-white text-[#8A8A90] border-[#E6E6E8]'
+        }`}
     >
       {label}
-      <span className={`inline-flex items-center justify-center min-w-[1rem] h-4 px-1 rounded-full text-[9px] font-semibold ${
-        isActive ? 'bg-white/30 text-inherit' : 'bg-[#F9F7FD] text-[#C5BAE8]'
-      }`}>
+      <span className={`inline-flex items-center justify-center min-w-[1rem] h-4 px-1 text-[9px] font-semibold ${
+        isActive ? 'bg-white/30 text-inherit' : 'bg-[#FAFAFA] text-[#BEBEC4]'
+        }`}>
         {count}
       </span>
     </button>
@@ -631,21 +632,21 @@ function RsvpFilterChip({ label, count, isActive, activeStyle, onClick }: {
 function AttendanceBadge({ attendance }: { attendance: 'attending' | 'not_attending' | 'pending' }) {
   if (attendance === 'attending') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#EDE9FA] text-[#8B75D0] text-[11px] font-medium">
-        <UserCheck size={11} strokeWidth={2} /> 참석
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#F3F3F4] text-[#111111] text-[11px] font-medium">
+        참석
       </span>
     )
   }
   if (attendance === 'not_attending') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FAE9F0] text-[#D4899A] text-[11px] font-medium">
-        <UserX size={11} strokeWidth={2} /> 불참
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#F3F3F4] text-[#6A6A70] text-[11px] font-medium">
+        불참
       </span>
     )
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#F9F7FD] text-[#B87AAB] text-[11px] font-medium">
-      <Clock size={11} strokeWidth={2} /> 미정
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#FAFAFA] text-[#6A6A70] text-[11px] font-medium">
+      미정
     </span>
   )
 }
@@ -655,8 +656,9 @@ function EventsTab({ events, submissions, onEventClick }: { events: GeunnalEvent
   if (events.length === 0) {
     return (
       <div className="text-center py-12">
-        <p className="text-[14px] text-[#9B8CC4]">완료된 모임이 없습니다</p>
-        <p className="text-[12px] text-[#C5BAE8] mt-1">모임 비용을 입력하면 기록에 표시됩니다</p>
+        <p className="dd-serif italic text-[28px] leading-[1.1] text-[#111111] mb-2">No gatherings yet.</p>
+        <p className="text-[13px] text-[#8A8A90]">완료된 모임이 없습니다</p>
+        <p className="text-[12px] text-[#BEBEC4] mt-1">모임 비용을 입력하면 기록에 표시됩니다</p>
       </div>
     )
   }
@@ -678,19 +680,19 @@ function EventsTab({ events, submissions, onEventClick }: { events: GeunnalEvent
             {/* Event Header */}
             <div className="flex items-start justify-between">
               <div className="flex-1">
-                <p className="text-[15px] font-medium text-[#2A2240]">{event.name}</p>
+                <p className="text-[15px] font-semibold text-[#111111]">{event.name}</p>
                 <div className="flex items-center gap-1.5 mt-1">
-                  <CalendarDays size={14} strokeWidth={1.5} className="text-[#9B8CC4]" />
-                  <span className="text-[13px] text-[#9B8CC4]">
+                  <CalendarDays size={14} strokeWidth={1.5} className="text-[#8A8A90]" />
+                  <span className="text-[13px] text-[#8A8A90]">
                     {formatDate(event.date)} {formatTime(event.time)}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <MapPin size={14} strokeWidth={1.5} className="text-[#9B8CC4]" />
-                  <span className="text-[13px] text-[#9B8CC4]">{event.area || ''}</span>
+                  <MapPin size={14} strokeWidth={1.5} className="text-[#8A8A90]" />
+                  <span className="text-[13px] text-[#8A8A90]">{event.area || ''}</span>
                 </div>
               </div>
-              <div className="flex items-center gap-1 text-[#9B8CC4]">
+              <div className="flex items-center gap-1 text-[#8A8A90]">
                 <Users size={16} strokeWidth={1.5} />
                 <span className="text-[13px]">{event.expected_guests || 0}</span>
               </div>
@@ -700,7 +702,7 @@ function EventsTab({ events, submissions, onEventClick }: { events: GeunnalEvent
             {photos.length > 0 && (
               <div className="flex gap-1.5">
                 {photos.slice(0, 4).map((p, i) => (
-                  <div key={p.id} className="relative w-1/4 aspect-square rounded-lg overflow-hidden">
+                  <div key={p.id} className="relative w-1/4 aspect-square overflow-hidden">
                     <img src={p.photo_url!} alt="" className="w-full h-full object-cover" />
                     {i === 3 && photoCount > 4 && (
                       <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
@@ -726,7 +728,7 @@ function EventsTab({ events, submissions, onEventClick }: { events: GeunnalEvent
                   </span>
                 </GeunnalBadge>
               </div>
-              {onEventClick && <ChevronRight size={18} strokeWidth={1.5} className="text-[#9B8CC4]" />}
+              {onEventClick && <ChevronRight size={18} strokeWidth={1.5} className="text-[#8A8A90]" />}
             </div>
           </GeunnalCard>
         )
@@ -753,19 +755,19 @@ function PhotosTab({ events, submissions }: { events: GeunnalEvent[]; submission
   const getEventById = (id: string) => events.find(e => e.id === id)
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-[22px]">
       {/* Filter pills */}
       <div className="flex gap-2 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
         {filters.map(f => (
           <button
             key={f.key}
             onClick={() => setFilter(f.key)}
-            className={`shrink-0 px-3 py-1.5 rounded-[22px] text-[12px] font-medium transition-colors ${
+            className={`shrink-0 px-3 py-1.5 text-[12px] font-medium transition-colors ${
               filter === f.key
-                ? 'text-white'
-                : 'bg-[#EDE9FA] text-[#9B8CC4]'
-            }`}
-            style={filter === f.key ? { background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)' } : undefined}
+              ? 'text-white'
+              : 'bg-[#F3F3F4] text-[#8A8A90]'
+              }`}
+            style={filter === f.key ? { background: '#111111' } : undefined}
           >
             {f.label}
           </button>
@@ -779,7 +781,7 @@ function PhotosTab({ events, submissions }: { events: GeunnalEvent[]; submission
           return (
             <div
               key={s.id}
-              className="relative aspect-square rounded-lg overflow-hidden group cursor-pointer"
+              className="relative aspect-square overflow-hidden group cursor-pointer"
               onClick={() => setViewingPhoto(s)}
             >
               <img src={s.photo_url!} alt="" className="w-full h-full object-cover" />
@@ -795,7 +797,10 @@ function PhotosTab({ events, submissions }: { events: GeunnalEvent[]; submission
       </div>
 
       {filtered.length === 0 && (
-        <p className="text-center text-[14px] text-[#9B8CC4] py-12">사진이 없습니다</p>
+        <div className="text-center py-12">
+          <p className="dd-serif italic text-[28px] leading-[1.1] text-[#111111] mb-2">No photos yet.</p>
+          <p className="text-[13px] text-[#8A8A90]">사진이 없습니다</p>
+        </div>
       )}
 
       {/* Image Fullscreen Viewer */}
@@ -845,7 +850,7 @@ function DashboardImageViewer({ submission, eventName, onClose }: {
       {/* Image */}
       <div className="flex-1 flex items-center justify-center px-4 overflow-hidden" onClick={e => e.stopPropagation()}>
         {submission.photo_url && (
-          <img src={submission.photo_url} alt="" className="max-w-full max-h-full object-contain rounded-lg" />
+          <img src={submission.photo_url} alt="" className="max-w-full max-h-full object-contain" />
         )}
       </div>
 
@@ -886,19 +891,19 @@ function MessagesTab({ events, submissions }: { events: GeunnalEvent[]; submissi
   }, {})
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-[22px]">
       {/* Filter pills */}
       <div className="flex gap-2 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
         {filters.map(f => (
           <button
             key={f.key}
             onClick={() => setFilter(f.key)}
-            className={`shrink-0 px-3 py-1.5 rounded-[22px] text-[12px] font-medium transition-colors ${
+            className={`shrink-0 px-3 py-1.5 text-[12px] font-medium transition-colors ${
               filter === f.key
-                ? 'text-white'
-                : 'bg-[#EDE9FA] text-[#9B8CC4]'
-            }`}
-            style={filter === f.key ? { background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)' } : undefined}
+              ? 'text-white'
+              : 'bg-[#F3F3F4] text-[#8A8A90]'
+              }`}
+            style={filter === f.key ? { background: '#111111' } : undefined}
           >
             {f.label}
           </button>
@@ -911,26 +916,26 @@ function MessagesTab({ events, submissions }: { events: GeunnalEvent[]; submissi
         return (
           <div key={eventId} className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)' }} />
-              <p className="text-[13px] font-medium text-[#2A2240]">{event?.name}</p>
-              <span className="text-[11px] text-[#9B8CC4]">{event ? formatDate(event.date) : ''}</span>
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: '#111111' }} />
+              <p className="text-[13px] font-medium text-[#111111]">{event?.name}</p>
+              <span className="text-[11px] text-[#8A8A90]">{event ? formatDate(event.date) : ''}</span>
             </div>
-            <div className="flex flex-col gap-2 ml-1 pl-3 border-l border-[#E8E4F0]">
+            <div className="flex flex-col gap-2 ml-1 pl-3 border-l border-[#E6E6E8]">
               {messages.map(msg => (
                 <GeunnalCard key={msg.id} className="flex gap-3">
                   <SubmissionAvatar id={msg.avatar_id} size={36} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-baseline justify-between gap-2">
-                      <p className="text-[13px] font-medium text-[#2A2240] truncate">
+                      <p className="text-[13px] font-medium text-[#111111] truncate">
                         {msg.is_anonymous ? '익명' : msg.guest_name}
                       </p>
-                      <span className="text-[11px] text-[#9B8CC4] shrink-0">
+                      <span className="text-[11px] text-[#8A8A90] shrink-0">
                         {formatRelativeTime(msg.created_at)}
                       </span>
                     </div>
-                    <p className="text-[15px] text-[#5A5270] mt-1">{msg.message}</p>
+                    <p className="text-[15px] text-[#3D3D40] mt-1">{msg.message}</p>
                     {msg.photo_url && (
-                      <img src={msg.photo_url} alt="" className="mt-2 w-20 h-20 rounded-lg object-cover" />
+                      <img src={msg.photo_url} alt="" className="mt-2 w-20 h-20 object-cover" />
                     )}
                   </div>
                 </GeunnalCard>
@@ -941,7 +946,10 @@ function MessagesTab({ events, submissions }: { events: GeunnalEvent[]; submissi
       })}
 
       {filtered.length === 0 && (
-        <p className="text-center text-[14px] text-[#9B8CC4] py-12">메시지가 없습니다</p>
+        <div className="text-center py-12">
+          <p className="dd-serif italic text-[28px] leading-[1.1] text-[#111111] mb-2">No messages yet.</p>
+          <p className="text-[13px] text-[#8A8A90]">메시지가 없습니다</p>
+        </div>
       )}
     </div>
   )
@@ -965,26 +973,26 @@ function BottleTab({ submissions }: { submissions: GeunnalSubmission[] }) {
   if (!submissions.length) {
     return (
       <div className="py-16 text-center">
-        <p className="text-[15px] text-[#5A5270] mb-1">아직 담긴 마음이 없어요</p>
-        <p className="text-[13px] text-[#9B8CC4]">모임 링크로 하객들이 축하를 남기면 마음이 하나씩 담겨요</p>
+        <p className="dd-serif italic text-[28px] leading-[1.1] text-[#111111] mb-2">No messages yet.</p>
+        <p className="text-[13px] text-[#8A8A90] mb-1">아직 담긴 마음이 없어요</p>
+        <p className="text-[13px] text-[#8A8A90]">모임 링크로 하객들이 축하를 남기면 마음이 하나씩 담겨요</p>
       </div>
     )
   }
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <p className="text-[14px] text-[#2A2240]"><span className="font-semibold text-[#8B75D0]">{charms.length}</span>개의 마음이 담겼어요</p>
+        <p className="text-[14px] text-[#111111]"><span className="font-semibold text-[#111111]">{charms.length}</span>개의 마음이 담겼어요</p>
         <div className="flex items-center gap-2">
           {counts.filter(c => c.n).map(c => (
-            <span key={c.t} className="flex items-center gap-0.5 text-[12px] text-[#5A5270]" title={CHARM_INFO[c.t].label}><CharmIcon type={c.t} size={16} />{c.n}</span>
+            <span key={c.t} className="flex items-center gap-0.5 text-[12px] text-[#3D3D40]" title={CHARM_INFO[c.t].label}><CharmIcon type={c.t} size={16} />{c.n}</span>
           ))}
         </div>
       </div>
       {/* 박스 없이 병만 — 병 그림자로 바닥이 생기고, 하객 '마음이 담겼어요' 화면과 같은 느낌 */}
       <CharmBottle key={charms.map(c => c.id).join(',')} charms={charms} bg="transparent" padTop={8} padBottom={12} showTilt={false} style={{ height: 380 }} />
       <button type="button" onClick={() => setOpen(true)}
-        className="w-full py-3.5 rounded-xl text-[15px] font-medium text-white"
-        style={{ background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)' }}>
+        className="w-full py-3.5 text-[15px] font-semibold text-white bg-[#111111]">
         메시지 확인하기
       </button>
       {open && <HeartsBottle items={items} onClose={() => setOpen(false)} />}

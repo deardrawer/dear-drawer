@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Plus, X, Settings2, MapPin, Phone, ThumbsUp, Minus, ThumbsDown, Search, Navigation, Pencil, Trash2 } from 'lucide-react'
+import { Plus, X, MapPin, Phone, ThumbsUp, Minus, ThumbsDown, Search, Pencil } from 'lucide-react'
 import { GeunnalVenue, VenueRating, ReservationStatus } from '@/types/geunnal'
 import GeunnalBadge from './Badge'
 import GeunnalCard from './Card'
@@ -15,9 +15,9 @@ interface VenuePageProps {
 }
 
 const RATING_CONFIG: Record<VenueRating, { icon: typeof ThumbsUp; label: string; colorClass: string }> = {
-  good: { icon: ThumbsUp, label: '좋아요', colorClass: 'text-[#8B75D0]' },
-  hold: { icon: Minus, label: '보류', colorClass: 'text-[#9B8CC4]' },
-  bad: { icon: ThumbsDown, label: '별로', colorClass: 'text-[#D4899A]' },
+  good: { icon: ThumbsUp, label: '좋아요', colorClass: 'text-[#111111]' },
+  hold: { icon: Minus, label: '보류', colorClass: 'text-[#8A8A90]' },
+  bad: { icon: ThumbsDown, label: '별로', colorClass: 'text-[#6A6A70]' },
 }
 
 const RESERVATION_CONFIG: Record<ReservationStatus, { label: string; variant: 'lavender' | 'blush' | 'soft' }> = {
@@ -161,8 +161,8 @@ export default function VenuePage({ pageId, token, onSessionExpired }: VenuePage
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F9F7FD] flex items-center justify-center">
-        <div className="text-[#9B8CC4]">로딩 중...</div>
+      <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center">
+        <div className="text-[#8A8A90]">로딩 중...</div>
       </div>
     )
   }
@@ -170,38 +170,37 @@ export default function VenuePage({ pageId, token, onSessionExpired }: VenuePage
   return (
     <div className="max-w-[430px] mx-auto">
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E8E4F0] px-5 py-5 flex items-center justify-between">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E6E6E8] px-5 py-5 flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-medium text-[#2A2240]" style={{ fontFamily: 'Isamanru, sans-serif' }}>모임 장소</h1>
-          <p className="text-[13px] text-[#5A5270] mt-0.5">함께할 장소를 공유하세요</p>
+          <h1 className="dd-serif text-[34px] leading-none text-[#111111]" aria-label="모임 장소"><i>Venues.</i></h1>
+          <p className="text-[13px] text-[#3D3D40] mt-1.5">함께할 장소를 공유하세요</p>
         </div>
         <button
           onClick={() => setEditingTabs(!editingTabs)}
-          className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-[13px] font-medium transition-colors border ${
+          className={`flex items-center gap-1 px-3 py-1.5 text-[13px] font-medium transition-colors border ${
             editingTabs
-              ? 'border-[#8B75D0] bg-[#EDE9FA] text-[#8B75D0]'
-              : 'border-[#E8E4F0] text-[#9B8CC4] hover:text-[#8B75D0] hover:border-[#8B75D0]'
-          }`}
+            ? 'border-[#111111] bg-[#F3F3F4] text-[#111111]'
+            : 'border-[#E6E6E8] text-[#8A8A90] hover:text-[#111111] hover:border-[#111111]'
+            }`}
         >
-          <Plus size={14} strokeWidth={2} />
           위치추가
         </button>
       </header>
 
       {/* Location tabs editor */}
       {editingTabs && (
-        <div className="px-5 pt-3 pb-1 bg-[#F9F7FD] border-b border-[#E8E4F0]">
+        <div className="px-5 pt-3 pb-1 bg-[#FAFAFA] border-b border-[#E6E6E8]">
           <div className="flex items-center gap-2 mb-2">
             <input
               value={newTabName}
               onChange={e => setNewTabName(e.target.value)}
               onKeyDown={handleTabKeyDown}
               placeholder="위치 추가 (예: 강남역)"
-              className="flex-1 h-9 px-3 rounded-[10px] bg-white border border-[#E8E4F0] text-[13px] text-[#2A2240] placeholder:text-[#C5BAE8] focus:outline-none focus:border-[#8B75D0] focus:ring-1 focus:ring-[#8B75D0]/30 transition-colors"
+              className="flex-1 h-9 px-3 bg-white border border-[#E6E6E8] text-[13px] text-[#111111] placeholder:text-[#BEBEC4] focus:outline-none focus:border-[#111111] focus:ring-1 focus:ring-[#111111]/30 transition-colors"
             />
             <button
               onClick={handleAddTab}
-              className="h-9 px-3 rounded-[10px] border border-[#8B75D0] text-[#8B75D0] text-[13px] font-medium hover:bg-[#EDE9FA] transition-colors"
+              className="h-9 px-3 border border-[#111111] text-[#111111] text-[13px] font-medium hover:bg-[#F3F3F4] transition-colors"
             >
               추가
             </button>
@@ -210,12 +209,12 @@ export default function VenuePage({ pageId, token, onSessionExpired }: VenuePage
             {locationTabs.map(tab => (
               <span
                 key={tab}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#EDE9FA] text-[#8B75D0] text-[12px] font-medium rounded-xl"
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#F3F3F4] text-[#111111] text-[12px] font-medium"
               >
                 {tab}
                 <button
                   onClick={() => handleRemoveTab(tab)}
-                  className="w-4 h-4 flex items-center justify-center rounded-full hover:bg-[#8B75D0]/20"
+                  className="w-4 h-4 flex items-center justify-center rounded-full hover:bg-[#111111]/20"
                 >
                   <X size={10} strokeWidth={2} />
                 </button>
@@ -230,12 +229,12 @@ export default function VenuePage({ pageId, token, onSessionExpired }: VenuePage
         <div className="flex flex-wrap gap-1.5">
           <button
             onClick={() => setAreaFilter('all')}
-            className={`px-3 py-1.5 rounded-[22px] text-[13px] font-medium transition-colors ${
+            className={`px-3 py-1.5 text-[13px] font-medium transition-colors ${
               areaFilter === 'all'
-                ? 'text-white'
-                : 'bg-[#F9F7FD] text-[#9B8CC4]'
-            }`}
-            style={areaFilter === 'all' ? { background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)' } : undefined}
+              ? 'text-white'
+              : 'bg-[#FAFAFA] text-[#8A8A90]'
+              }`}
+            style={areaFilter === 'all' ? { background: '#111111' } : undefined}
           >
             전체
           </button>
@@ -243,12 +242,12 @@ export default function VenuePage({ pageId, token, onSessionExpired }: VenuePage
             <button
               key={tab}
               onClick={() => setAreaFilter(tab)}
-              className={`px-3 py-1.5 rounded-[22px] text-[13px] font-medium transition-colors ${
+              className={`px-3 py-1.5 text-[13px] font-medium transition-colors ${
                 areaFilter === tab
-                  ? 'text-white'
-                  : 'bg-[#F9F7FD] text-[#9B8CC4]'
-              }`}
-              style={areaFilter === tab ? { background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)' } : undefined}
+                ? 'text-white'
+                : 'bg-[#FAFAFA] text-[#8A8A90]'
+                }`}
+              style={areaFilter === tab ? { background: '#111111' } : undefined}
             >
               {tab}
             </button>
@@ -261,14 +260,13 @@ export default function VenuePage({ pageId, token, onSessionExpired }: VenuePage
         <div className="relative">
           <div
             ref={mapRef}
-            className="w-full h-[200px] rounded-2xl border border-[#E8E4F0] bg-[#F9F7FD] overflow-hidden"
+            className="w-full h-[200px] border border-[#E6E6E8] bg-[#FAFAFA] overflow-hidden"
           />
           {mapError && (
-            <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-[#F9F7FD]/90">
+            <div className="absolute inset-0 flex items-center justify-center bg-[#FAFAFA]/90">
               <div className="text-center px-4">
-                <MapPin size={24} className="mx-auto text-[#C5BAE8] mb-2" />
-                <p className="text-[13px] text-[#9B8CC4]">지도를 불러올 수 없습니다</p>
-                <p className="text-[11px] text-[#C5BAE8] mt-1">{mapError}</p>
+                <p className="text-[13px] text-[#8A8A90]">지도를 불러올 수 없습니다</p>
+                <p className="text-[11px] text-[#BEBEC4] mt-1">{mapError}</p>
               </div>
             </div>
           )}
@@ -278,12 +276,13 @@ export default function VenuePage({ pageId, token, onSessionExpired }: VenuePage
       {/* Venue list */}
       <div className="px-5 py-4 flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <span className="text-[13px] text-[#9B8CC4]">{filtered.length}개 장소</span>
+          <span className="text-[13px] text-[#8A8A90]">{filtered.length}개 장소</span>
         </div>
 
         {filtered.length === 0 ? (
-          <div className="flex items-center justify-center py-12">
-            <p className="text-[14px] text-[#9B8CC4]">등록된 장소가 없습니다</p>
+          <div className="text-center py-12">
+            <p className="dd-serif italic text-[28px] leading-[1.1] text-[#111111] mb-2">No venues yet.</p>
+            <p className="text-[13px] text-[#8A8A90]">등록된 장소가 없습니다</p>
           </div>
         ) : (
           filtered.map(venue => (
@@ -300,8 +299,7 @@ export default function VenuePage({ pageId, token, onSessionExpired }: VenuePage
       {/* FAB */}
       <button
         onClick={() => { setEditVenue(null); setAddOpen(true) }}
-        className="fixed bottom-20 right-4 z-50 w-14 h-14 rounded-full text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform"
-        style={{ background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)' }}
+        className="fixed bottom-20 right-4 z-50 w-14 h-14 rounded-full text-white flex items-center justify-center active:scale-95 transition-transform bg-[#111111]"
       >
         <Plus size={24} strokeWidth={2} />
       </button>
@@ -342,16 +340,16 @@ function VenueCard({ venue, isHighlighted, onClick }: { venue: GeunnalVenue; isH
   return (
     <button
       onClick={onClick}
-      className={`w-full text-left p-4 rounded-2xl border bg-white transition-all duration-150 ${
-        isHighlighted ? 'border-[#8B75D0] ring-1 ring-[#8B75D0]/30' : 'border-[#E8E4F0]'
-      }`}
+      className={`w-full text-left p-4 border bg-white transition-all duration-150 ${
+        isHighlighted ? 'border-[#111111] ring-1 ring-[#111111]/30' : 'border-[#E6E6E8]'
+        }`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-xl bg-[#EDE9FA] text-[#8B75D0]">
+          <span className="shrink-0 text-[11px] font-medium px-2 py-0.5 bg-[#F3F3F4] text-[#111111]">
             {venue.area}
           </span>
-          <h3 className="text-[15px] font-medium text-[#2A2240] truncate">{venue.name}</h3>
+          <h3 className="text-[15px] font-semibold text-[#111111] truncate">{venue.name}</h3>
         </div>
         <div className={`flex items-center gap-1 shrink-0 ${ratingCfg.colorClass}`}>
           <RatingIcon size={14} strokeWidth={1.8} />
@@ -359,7 +357,7 @@ function VenueCard({ venue, isHighlighted, onClick }: { venue: GeunnalVenue; isH
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 mt-2 text-[#9B8CC4]">
+      <div className="flex items-center gap-1.5 mt-2 text-[#8A8A90]">
         <MapPin size={13} strokeWidth={1.5} />
         <span className="text-[13px] truncate">{venue.address}</span>
       </div>
@@ -367,10 +365,10 @@ function VenueCard({ venue, isHighlighted, onClick }: { venue: GeunnalVenue; isH
       <div className="flex items-center gap-2 mt-2">
         <GeunnalBadge variant={reservCfg.variant}>{reservCfg.label}</GeunnalBadge>
         {venue.price_range && (
-          <span className="text-[12px] text-[#9B8CC4]">{venue.price_range}</span>
+          <span className="text-[12px] text-[#8A8A90]">{venue.price_range}</span>
         )}
         {venue.phone && (
-          <span className="flex items-center gap-0.5 text-[12px] text-[#9B8CC4] ml-auto">
+          <span className="flex items-center gap-0.5 text-[12px] text-[#8A8A90] ml-auto">
             <Phone size={11} strokeWidth={1.5} />
             {venue.phone}
           </span>
@@ -378,7 +376,7 @@ function VenueCard({ venue, isHighlighted, onClick }: { venue: GeunnalVenue; isH
       </div>
 
       {venue.menu_notes && (
-        <p className="mt-2 text-[13px] text-[#5A5270] line-clamp-2 leading-relaxed">
+        <p className="mt-2 text-[13px] text-[#3D3D40] line-clamp-2 leading-relaxed">
           {venue.menu_notes}
         </p>
       )}
@@ -534,23 +532,23 @@ function AddVenueSheet({ open, onClose, onSave, pageId, token, locationTabs, edi
     }
   }
 
-  const inputClass = "w-full h-11 px-3.5 rounded-[10px] bg-white border border-[#E8E4F0] text-[15px] text-[#2A2240] placeholder:text-[#C5BAE8] focus:outline-none focus:border-[#8B75D0] focus:ring-1 focus:ring-[#8B75D0]/30 transition-colors"
+  const inputClass = "w-full h-11 px-3.5 bg-white border border-[#E6E6E8] text-[15px] text-[#111111] placeholder:text-[#BEBEC4] focus:outline-none focus:border-[#111111] focus:ring-1 focus:ring-[#111111]/30 transition-colors"
 
   if (!open) return null
 
   return (
     <div className="fixed inset-0 z-50 bg-white overflow-y-auto">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-[#E8E4F0]">
-        <h2 className="text-lg font-medium text-[#2A2240]">{isEdit ? '장소 수정' : '장소 추가'}</h2>
-        <button onClick={handleClose} className="p-1 text-[#5A5270] hover:text-[#2A2240] transition-colors">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-[#E6E6E8]">
+        <h2 className="text-lg font-medium text-[#111111]">{isEdit ? '장소 수정' : '장소 추가'}</h2>
+        <button onClick={handleClose} className="p-1 text-[#3D3D40] hover:text-[#111111] transition-colors">
           <X size={22} strokeWidth={1.8} />
         </button>
       </div>
       <div className="px-5 py-5 pb-24">
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-[22px]">
         {/* Kakao Place Search */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4]">장소 검색</label>
+          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90]">장소 검색</label>
           <div className="flex gap-2">
             <div className="relative flex-1">
               <input
@@ -561,24 +559,24 @@ function AddVenueSheet({ open, onClose, onSave, pageId, token, locationTabs, edi
                 className={inputClass}
               />
               <button type="button" onClick={handleSearch}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[#9B8CC4] hover:text-[#8B75D0] transition-colors"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[#8A8A90] hover:text-[#111111] transition-colors"
               >
                 <Search size={18} strokeWidth={1.5} />
               </button>
             </div>
           </div>
           {showResults && (
-            <div className="border border-[#E8E4F0] rounded-[10px] bg-white overflow-hidden">
+            <div className="border border-[#E6E6E8] bg-white overflow-hidden">
               {searchResults.length === 0 ? (
-                <div className="px-3.5 py-3 text-[13px] text-[#9B8CC4]">검색 결과가 없습니다</div>
+                <div className="px-3.5 py-3 text-[13px] text-[#8A8A90]">검색 결과가 없습니다</div>
               ) : (
                 searchResults.map(place => (
                   <button key={place.id} type="button" onClick={() => selectPlace(place)}
-                    className="w-full text-left px-3.5 py-2.5 hover:bg-[#EDE9FA]/40 transition-colors border-b border-[#E8E4F0] last:border-b-0"
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-[#F3F3F4]/40 transition-colors border-b border-[#E6E6E8] last:border-b-0"
                   >
-                    <div className="text-[14px] font-medium text-[#2A2240]">{place.place_name}</div>
-                    <div className="text-[12px] text-[#9B8CC4] mt-0.5">{place.road_address_name || place.address_name}</div>
-                    {place.phone && <div className="text-[11px] text-[#C5BAE8] mt-0.5">{place.phone}</div>}
+                    <div className="text-[14px] font-medium text-[#111111]">{place.place_name}</div>
+                    <div className="text-[12px] text-[#8A8A90] mt-0.5">{place.road_address_name || place.address_name}</div>
+                    {place.phone && <div className="text-[11px] text-[#BEBEC4] mt-0.5">{place.phone}</div>}
                   </button>
                 ))
               )}
@@ -587,82 +585,81 @@ function AddVenueSheet({ open, onClose, onSave, pageId, token, locationTabs, edi
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4]">식당 이름</label>
+          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90]">식당 이름</label>
           <input value={name} onChange={e => { setName(e.target.value); setErrors(p => ({ ...p, name: '' })) }} placeholder="예: 모던한정식" className={inputClass} />
-          {errors.name && <span className="text-[12px] text-[#D4899A]">{errors.name}</span>}
+          {errors.name && <span className="text-[12px] text-[#6A6A70]">{errors.name}</span>}
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4]">주소</label>
+          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90]">주소</label>
           <input value={address} onChange={e => { setAddress(e.target.value); setErrors(p => ({ ...p, address: '' })) }} placeholder="예: 서울 강남구 강남대로 328" className={inputClass} />
-          {errors.address && <span className="text-[12px] text-[#D4899A]">{errors.address}</span>}
+          {errors.address && <span className="text-[12px] text-[#6A6A70]">{errors.address}</span>}
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4]">위치</label>
+          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90]">위치</label>
           <div className="flex flex-wrap gap-1.5">
             {locationTabs.map(tab => (
               <button key={tab} type="button" onClick={() => { setArea(tab); setErrors(p => ({ ...p, area: '' })) }}
-                className={`px-3 py-1.5 rounded-[22px] text-[13px] font-medium transition-colors border ${
-                  area === tab ? 'border-[#8B75D0] bg-[#EDE9FA] text-[#8B75D0]' : 'border-[#E8E4F0] bg-white text-[#9B8CC4]'
-                }`}
+                className={`px-3 py-1.5 text-[13px] font-medium transition-colors border ${
+                  area === tab ? 'border-[#111111] bg-[#F3F3F4] text-[#111111]' : 'border-[#E6E6E8] bg-white text-[#8A8A90]'
+                  }`}
               >{tab}</button>
             ))}
           </div>
           <input value={!locationTabs.includes(area) ? area : ''} onChange={e => { setArea(e.target.value); setErrors(p => ({ ...p, area: '' })) }} placeholder="또는 직접 입력" className={inputClass} />
-          {errors.area && <span className="text-[12px] text-[#D4899A]">{errors.area}</span>}
+          {errors.area && <span className="text-[12px] text-[#6A6A70]">{errors.area}</span>}
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4]">평가</label>
+          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90]">평가</label>
           <div className="flex gap-2">
             {RATING_OPTIONS.map(opt => (
               <button key={opt.value} type="button" onClick={() => setRating(opt.value)}
-                className={`flex-1 h-10 rounded-[10px] text-[13px] font-medium transition-colors border ${
-                  rating === opt.value ? 'border-[#8B75D0] bg-[#EDE9FA] text-[#8B75D0]' : 'border-[#E8E4F0] bg-white text-[#9B8CC4]'
-                }`}
+                className={`flex-1 h-10 text-[13px] font-medium transition-colors border ${
+                  rating === opt.value ? 'border-[#111111] bg-[#F3F3F4] text-[#111111]' : 'border-[#E6E6E8] bg-white text-[#8A8A90]'
+                  }`}
               >{opt.label}</button>
             ))}
           </div>
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4]">예약 상태</label>
+          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90]">예약 상태</label>
           <div className="grid grid-cols-3 gap-2">
             {RESERVATION_OPTIONS.map(opt => (
               <button key={opt.value} type="button" onClick={() => setReservationStatus(opt.value)}
-                className={`h-10 rounded-[10px] text-[12px] font-medium transition-colors border ${
-                  reservationStatus === opt.value ? 'border-[#8B75D0] bg-[#EDE9FA] text-[#8B75D0]' : 'border-[#E8E4F0] bg-white text-[#9B8CC4]'
-                }`}
+                className={`h-10 text-[12px] font-medium transition-colors border ${
+                  reservationStatus === opt.value ? 'border-[#111111] bg-[#F3F3F4] text-[#111111]' : 'border-[#E6E6E8] bg-white text-[#8A8A90]'
+                  }`}
               >{opt.label}</button>
             ))}
           </div>
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4]">가격대 (선택)</label>
+          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90]">가격대 (선택)</label>
           <input value={priceRange} onChange={e => setPriceRange(e.target.value)} placeholder="예: 1인 5만원대" className={inputClass} />
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4]">전화번호 (선택)</label>
+          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90]">전화번호 (선택)</label>
           <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="예: 02-555-1234" className={inputClass} />
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4]">메뉴 특징 / 메모 (선택)</label>
+          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90]">메뉴 특징 / 메모 (선택)</label>
           <textarea value={menuNotes} onChange={e => setMenuNotes(e.target.value)} placeholder="메뉴 특징이나 참고사항을 적어주세요"
-            className="w-full min-h-[80px] px-3.5 py-3 rounded-[10px] bg-white border border-[#E8E4F0] text-[15px] text-[#2A2240] placeholder:text-[#C5BAE8] focus:outline-none focus:border-[#8B75D0] focus:ring-1 focus:ring-[#8B75D0]/30 transition-colors resize-none"
+            className="w-full min-h-[80px] px-3.5 py-3 bg-white border border-[#E6E6E8] text-[15px] text-[#111111] placeholder:text-[#BEBEC4] focus:outline-none focus:border-[#111111] focus:ring-1 focus:ring-[#111111]/30 transition-colors resize-none"
           />
         </div>
 
         <div className="flex gap-3 mt-2">
-          <button onClick={handleClose} className="flex-1 h-11 rounded-[10px] border border-[#E8E4F0] text-[14px] font-medium text-[#5A5270] hover:bg-[#F9F7FD] transition-colors">
+          <button onClick={handleClose} className="flex-1 h-11 border border-[#E6E6E8] text-[14px] font-medium text-[#3D3D40] hover:bg-[#FAFAFA] transition-colors">
             취소
           </button>
           <button onClick={handleSubmit} disabled={saving}
-            className="flex-1 h-11 rounded-[10px] text-white text-[14px] font-medium disabled:opacity-50 transition-colors"
-            style={{ background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)' }}
+            className="flex-1 h-11 text-white text-[14px] font-medium disabled:opacity-50 transition-colors bg-[#111111]"
           >
             {saving ? '저장 중...' : isEdit ? '수정' : '저장'}
           </button>
@@ -687,44 +684,44 @@ function VenueDetailSheet({ open, onClose, venue, onEdit, onDelete, onRatingChan
   if (!venue) return null
 
   const DETAIL_RATING_OPTIONS: { value: VenueRating; icon: typeof ThumbsUp; label: string; activeClass: string }[] = [
-    { value: 'good', icon: ThumbsUp, label: '좋아요', activeClass: 'text-[#8B75D0] border-[#8B75D0] bg-[#EDE9FA]' },
-    { value: 'hold', icon: Minus, label: '보류', activeClass: 'text-[#9B8CC4] border-[#E8E4F0] bg-[#F9F7FD]' },
-    { value: 'bad', icon: ThumbsDown, label: '별로', activeClass: 'text-[#D4899A] border-[#D4899A] bg-[#FAE9F0]' },
+    { value: 'good', icon: ThumbsUp, label: '좋아요', activeClass: 'text-[#111111] border-[#111111] bg-[#F3F3F4]' },
+    { value: 'hold', icon: Minus, label: '보류', activeClass: 'text-[#8A8A90] border-[#E6E6E8] bg-[#FAFAFA]' },
+    { value: 'bad', icon: ThumbsDown, label: '별로', activeClass: 'text-[#6A6A70] border-[#6A6A70] bg-[#F3F3F4]' },
   ]
 
   return (
     <BottomSheet open={open} onClose={onClose} title={venue.name}>
-      <div className="flex flex-col gap-4 mt-1">
+      <div className="flex flex-col gap-[22px] mt-1">
         <div>
           <div className="flex items-center gap-2 mb-2">
             <GeunnalBadge variant="lavender">{venue.area}</GeunnalBadge>
             {venue.price_range && (
-              <span className="text-[13px] text-[#5A5270]">{venue.price_range}</span>
+              <span className="text-[13px] text-[#3D3D40]">{venue.price_range}</span>
             )}
           </div>
-          <div className="flex items-center gap-1.5 text-[#9B8CC4]">
+          <div className="flex items-center gap-1.5 text-[#8A8A90]">
             <MapPin size={14} strokeWidth={1.5} />
             <span className="text-[14px]">{venue.address}</span>
           </div>
           {venue.phone && (
-            <div className="flex items-center gap-1.5 text-[#9B8CC4] mt-1">
+            <div className="flex items-center gap-1.5 text-[#8A8A90] mt-1">
               <Phone size={14} strokeWidth={1.5} />
-              <a href={`tel:${venue.phone}`} className="text-[14px] text-[#8B75D0] underline">{venue.phone}</a>
+              <a href={`tel:${venue.phone}`} className="text-[14px] text-[#111111] underline">{venue.phone}</a>
             </div>
           )}
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4]">평가</label>
+          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90]">평가</label>
           <div className="flex gap-2">
             {DETAIL_RATING_OPTIONS.map(opt => {
               const Icon = opt.icon
               const isActive = venue.rating === opt.value
               return (
                 <button key={opt.value} type="button" onClick={() => onRatingChange(venue.id, opt.value)}
-                  className={`flex-1 h-10 rounded-[10px] text-[13px] font-medium transition-colors border flex items-center justify-center gap-1.5 ${
-                    isActive ? opt.activeClass : 'border-[#E8E4F0] bg-white text-[#9B8CC4]'
-                  }`}
+                  className={`flex-1 h-10 text-[13px] font-medium transition-colors border flex items-center justify-center gap-1.5 ${
+                    isActive ? opt.activeClass : 'border-[#E6E6E8] bg-white text-[#8A8A90]'
+                    }`}
                 >
                   <Icon size={14} strokeWidth={1.8} />
                   {opt.label}
@@ -735,15 +732,15 @@ function VenueDetailSheet({ open, onClose, venue, onEdit, onDelete, onRatingChan
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4]">예약 상태</label>
+          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90]">예약 상태</label>
           <div className="grid grid-cols-3 gap-2">
             {RESERVATION_OPTIONS.map(opt => {
               const isActive = venue.reservation_status === opt.value
               return (
                 <button key={opt.value} type="button" onClick={() => onReservationChange(venue.id, opt.value)}
-                  className={`h-10 rounded-[10px] text-[12px] font-medium transition-colors border ${
-                    isActive ? 'border-[#8B75D0] bg-[#EDE9FA] text-[#8B75D0]' : 'border-[#E8E4F0] bg-white text-[#9B8CC4]'
-                  }`}
+                  className={`h-10 text-[12px] font-medium transition-colors border ${
+                    isActive ? 'border-[#111111] bg-[#F3F3F4] text-[#111111]' : 'border-[#E6E6E8] bg-white text-[#8A8A90]'
+                    }`}
                 >{opt.label}</button>
               )
             })}
@@ -752,8 +749,8 @@ function VenueDetailSheet({ open, onClose, venue, onEdit, onDelete, onRatingChan
 
         {venue.menu_notes && (
           <div className="flex flex-col gap-1.5">
-            <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4]">메뉴 / 메모</label>
-            <p className="text-[14px] text-[#5A5270] leading-relaxed bg-[#F9F7FD] rounded-[10px] p-3">
+            <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90]">메뉴 / 메모</label>
+            <p className="text-[14px] text-[#3D3D40] leading-relaxed bg-[#FAFAFA] p-3">
               {venue.menu_notes}
             </p>
           </div>
@@ -762,23 +759,21 @@ function VenueDetailSheet({ open, onClose, venue, onEdit, onDelete, onRatingChan
         <div className="flex flex-col gap-2 mt-2">
           {onFocusMap && (
             <button onClick={() => { onClose(); setTimeout(() => onFocusMap(venue.id), 150) }}
-              className="w-full h-11 rounded-[10px] border border-[#E8E4F0] text-[14px] font-medium text-[#5A5270] hover:bg-[#F9F7FD] transition-colors flex items-center justify-center gap-1.5"
+              className="w-full h-11 border text-[14px] font-medium hover:bg-[#FAFAFA] transition-colors flex items-center justify-center gap-1.5 bg-white border-[#111111] text-[#111111]"
             >
-              <Navigation size={16} strokeWidth={1.5} />
               지도에서 보기
             </button>
           )}
           <div className="flex gap-3">
             <button onClick={() => { onClose(); setTimeout(() => onEdit(venue), 150) }}
-              className="flex-1 h-11 rounded-[10px] border border-[#E8E4F0] text-[14px] font-medium text-[#5A5270] hover:bg-[#F9F7FD] transition-colors flex items-center justify-center gap-1.5"
+              className="flex-1 h-11 border border-[#E6E6E8] text-[14px] font-medium text-[#3D3D40] hover:bg-[#FAFAFA] transition-colors flex items-center justify-center gap-1.5"
             >
               <Pencil size={15} strokeWidth={1.5} />
               수정
             </button>
             <button onClick={() => { onClose(); setTimeout(() => onDelete(venue.id), 150) }}
-              className="flex-1 h-11 rounded-[10px] border border-[#D4899A] text-[14px] font-medium text-[#D4899A] hover:bg-[#FAE9F0]/40 transition-colors flex items-center justify-center gap-1.5"
+              className="flex-1 h-11 border border-[#6A6A70] text-[14px] font-medium text-[#6A6A70] hover:bg-[#F3F3F4]/40 transition-colors flex items-center justify-center gap-1.5"
             >
-              <Trash2 size={15} strokeWidth={1.5} />
               삭제
             </button>
           </div>

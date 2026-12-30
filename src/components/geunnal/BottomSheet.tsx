@@ -72,20 +72,20 @@ export default function BottomSheet({ open, onClose, title, children }: BottomSh
 
       {/* Sheet */}
       <div
-        className={`relative w-full max-w-[430px] bg-white rounded-t-3xl shadow-lg transition-all duration-300 ${
+        className={`relative w-full max-w-[430px] bg-white transition-all duration-300 ${
           open ? 'translate-y-0' : 'translate-y-full'
-        }`}
+          }`}
         style={{ maxHeight: sheetHeight }}
       >
         {/* Drag handle */}
         <div className="flex justify-center pt-3 pb-2">
-          <div className="w-10 h-1 bg-[#E8E4F0] rounded-full" />
+          <div className="w-10 h-1 bg-[#E6E6E8] rounded-full" />
         </div>
 
         {/* Title */}
         {title && (
-          <div className="px-6 py-3 border-b border-[#E8E4F0]">
-            <h3 className="text-lg font-semibold text-[#2A2240]">{title}</h3>
+          <div className="px-6 py-3 border-b border-[#E6E6E8]">
+            <h3 className="text-lg font-semibold text-[#111111]">{title}</h3>
           </div>
         )}
 

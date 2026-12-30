@@ -1,33 +1,15 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
-import {
-  ArrowLeft,
-  CalendarDays,
-  MapPin,
-  Users,
-  Clock,
-  Wallet,
-  Image as ImageIcon,
-  MessageCircle,
-  Pencil,
-  Trash2,
-  Check,
-  X,
-  Plus,
-  Eye,
-  Download,
-  Link,
-  Send,
-  ExternalLink,
-  Navigation,
-  Phone,
-} from 'lucide-react'
+import { ArrowLeft, Pencil, Trash2, Check, X, Download, Phone } from 'lucide-react'
 import { GeunnalEvent, EventGuest, EventReservation, GeunnalSubmission, GeunnalVenue } from '@/types/geunnal'
 import GeunnalCard from './Card'
 import GeunnalBadge from './Badge'
 import SubmissionAvatar from './charm/SubmissionAvatar'
 import AddEventModal from './AddEventModal'
 import { geunnalFetch, SessionExpiredError } from '@/lib/geunnalFetch'
+import { cardTheme } from '@/lib/geunnalShareTheme'
+import { SHARE_THUMB_W, SHARE_THUMB_H, SHARE_TITLE, SHARE_DESCRIPTION } from '@/lib/geunnalShareThumb'
+import { drawShareThumb } from '@/lib/geunnalShareThumbDraw'
 
 interface EventDetailProps {
   eventId: string
@@ -152,6 +134,30 @@ export default function EventDetail({
   }
 
   useEffect(() => { fetchEventData() }, [eventId, token])
+
+  // --- 카카오톡 공유 썸네일 — 지금 이름 · 테마 · 날짜의 이미지가 없으면 여기서 그려 올림 (바뀌면 새로 그림)
+  const [shareThumb, setShareThumb] = useState('')
+  const thumbColor = event?.card_color ?? null
+  const thumbSide = event?.side
+  const thumbDate = event?.date ?? ''
+  useEffect(() => {
+    if (!thumbSide || !groomName || !brideName) return
+    let off = false
+    const opts = { token, pageId }
+    ;(async () => {
+      const res = await geunnalFetch(`/api/geunnal/share-thumb?eventId=${eventId}`, opts, onSessionExpired)
+      if (!res.ok) return
+      const { url } = (await res.json()) as { url: string | null }
+      if (url) { if (!off) setShareThumb(url); return }
+      const blob = await drawShareThumb({ groom: groomName, bride: brideName, theme: cardTheme(thumbColor, thumbSide), date: thumbDate })
+      const form = new FormData()
+      form.append('eventId', eventId)
+      form.append('file', blob, 'share-thumb.png')
+      const up = await geunnalFetch('/api/geunnal/share-thumb', { method: 'POST', body: form, ...opts }, onSessionExpired)
+      if (up.ok && !off) setShareThumb(((await up.json()) as { url: string }).url)
+    })().catch(() => { /* 썸네일이 없으면 청첩장 사진으로 공유 */ })
+    return () => { off = true }
+  }, [eventId, token, pageId, onSessionExpired, groomName, brideName, thumbColor, thumbSide, thumbDate])
 
   // --- Guest management ---
   const handleAddGuest = async () => {
@@ -313,17 +319,23 @@ export default function EventDetail({
         showToast('카카오톡 공유를 사용할 수 없습니다')
         return
       }
-      const locationText = event?.restaurant || event?.area || '장소 미정'
+      const origin = window.location.origin
+      const link = { mobileWebUrl: shareUrl, webUrl: shareUrl }
+      // 지도 보기 — 카카오 카드 버튼은 등록된 우리 도메인만 걸 수 있어 우리 주소를 거쳐 카카오맵으로. 장소가 없으면 버튼 없음
+      const hasPlace = !!(venue || event?.location || event?.area || event?.restaurant)
+      const mapUrl = `${origin}/api/geunnal/map/${eventId}`
       win.Kakao.Share.sendDefault({
         objectType: 'feed',
         content: {
-          title: `${event!.name}에 초대합니다`,
-          description: `${formatDate(event!.date)} ${formatTime(event!.time)} | ${locationText}`,
-          imageUrl: ogImage || 'https://invite.deardrawer.com/og-image.png',
-          link: { mobileWebUrl: shareUrl, webUrl: shareUrl },
+          title: SHARE_TITLE(groomName || '신랑', brideName || '신부'),
+          description: SHARE_DESCRIPTION,
+          imageUrl: shareThumb ? `${origin}${shareThumb}` : ogImage || 'https://invite.deardrawer.com/og-image.png',
+          ...(shareThumb ? { imageWidth: SHARE_THUMB_W, imageHeight: SHARE_THUMB_H } : {}),
+          link,
         },
         buttons: [
-          { title: '참여하기', link: { mobileWebUrl: shareUrl, webUrl: shareUrl } },
+          { title: '초대장 보기', link },
+          ...(hasPlace ? [{ title: '지도 보기', link: { mobileWebUrl: mapUrl, webUrl: mapUrl } }] : []),
         ],
       })
     } catch { showToast('카카오톡 공유에 실패했습니다') }
@@ -342,10 +354,10 @@ export default function EventDetail({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F9F7FD] flex items-center justify-center">
+      <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-[#8B75D0] border-t-transparent rounded-full animate-spin" />
-          <p className="text-[14px] text-[#9B8CC4]">로딩 중...</p>
+          <div className="w-8 h-8 border-2 border-[#111111] border-t-transparent rounded-full animate-spin" />
+          <p className="text-[14px] text-[#8A8A90]">로딩 중...</p>
         </div>
       </div>
     )
@@ -359,42 +371,42 @@ export default function EventDetail({
   const messages = submissions.filter(s => s.message)
 
   return (
-    <div className="min-h-screen bg-[#F9F7FD] pb-20">
+    <div className="min-h-screen bg-[#FAFAFA] pb-20">
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E8E4F0] px-5 py-4">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E6E6E8] px-5 py-4">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
-            className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-[#F9F7FD] transition-colors shrink-0"
+            className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-[#FAFAFA] transition-colors shrink-0"
           >
-            <ArrowLeft size={20} strokeWidth={1.5} className="text-[#5A5270]" />
+            <ArrowLeft size={20} strokeWidth={1.5} className="text-[#3D3D40]" />
           </button>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <GeunnalBadge
-                variant={event.side === 'groom' ? 'lavender' : event.side === 'bride' ? 'blush' : 'soft'}
+                variant={event.side === 'groom' ? 'groom' : event.side === 'bride' ? 'bride' : 'both'}
               >
                 {event.side === 'groom' ? '신랑측' : event.side === 'bride' ? '신부측' : '공동'}
               </GeunnalBadge>
               {event.meal_type && (
-                <GeunnalBadge variant="soft">
+                <GeunnalBadge variant="plain">
                   {event.meal_type === 'lunch' ? '점심' : event.meal_type === 'dinner' ? '저녁' : '기타'}
                 </GeunnalBadge>
               )}
               {event.area && (
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#EDEDF0] text-[#7A7A8A]">
+                <span className="text-[11px] font-medium px-2 py-0.5 bg-[#EDEDF0] text-[#7A7A8A]">
                   {event.area}
                 </span>
               )}
             </div>
-            <h1 className="text-xl font-bold text-[#2A2240] mt-1 truncate">{event.name}</h1>
+            <h1 className="text-xl font-bold text-[#111111] mt-1 truncate">{event.name}</h1>
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <button
               onClick={() => setEditModalOpen(true)}
-              className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-[#F9F7FD] transition-colors"
+              className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-[#FAFAFA] transition-colors"
             >
-              <Pencil size={18} strokeWidth={1.5} className="text-[#9B8CC4]" />
+              <Pencil size={18} strokeWidth={1.5} className="text-[#8A8A90]" />
             </button>
             <button
               onClick={handleDelete}
@@ -406,39 +418,36 @@ export default function EventDetail({
         </div>
       </header>
 
-      <div className="px-5 py-5 flex flex-col gap-5">
+      <div className="px-5 py-5 flex flex-col gap-7">
         {/* Event Info Card */}
         <GeunnalCard>
           <div className="flex flex-col gap-2.5">
-            <div className="flex items-center gap-2">
-              <CalendarDays size={16} strokeWidth={1.5} className="text-[#8B75D0] shrink-0" />
-              <span className="text-[14px] text-[#5A5270]">
-                {event.date ? `${formatDate(event.date)} ${formatTime(event.time)}` : '날짜 미정'}
-              </span>
-            </div>
-            <div className="flex items-start gap-2">
-              <MapPin size={16} strokeWidth={1.5} className="text-[#8B75D0] shrink-0 mt-0.5" />
+            <p className="text-[19px] font-medium tracking-[-0.01em] text-[#111111] pb-2.5">
+              {event.date ? `${formatDate(event.date)} ${formatTime(event.time)}` : '날짜 미정'}
+            </p>
+            <div className="flex items-baseline gap-1.5 py-[3px]">
+              <span className="w-[50px] shrink-0 text-[12px] text-[#8A8A90]">장소</span>
               <div className="flex-1 min-w-0">
-                <span className="text-[14px] text-[#5A5270]">{locationText || '장소 미정'}</span>
+                <span className="text-[14px] text-[#111111]">{locationText || '장소 미정'}</span>
                 {event.location && event.location !== locationText && (
-                  <p className="text-[12px] text-[#9B8CC4] mt-0.5 truncate">{event.location}</p>
+                  <p className="text-[12px] text-[#8A8A90] mt-0.5 truncate">{event.location}</p>
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Clock size={16} strokeWidth={1.5} className="text-[#8B75D0] shrink-0" />
-              <span className="text-[14px] text-[#5A5270]">
+            <div className="flex items-baseline gap-1.5 py-[3px]">
+              <span className="w-[50px] shrink-0 text-[12px] text-[#8A8A90]">식사</span>
+              <span className="text-[14px] text-[#111111]">
                 {event.meal_type === 'lunch' ? '점심' : event.meal_type === 'dinner' ? '저녁' : '기타'}
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              <Users size={16} strokeWidth={1.5} className="text-[#8B75D0] shrink-0" />
-              <span className="text-[14px] text-[#5A5270]">
+            <div className="flex items-baseline gap-1.5 py-[3px]">
+              <span className="w-[50px] shrink-0 text-[12px] text-[#8A8A90]">인원</span>
+              <span className="text-[14px] text-[#111111]">
                 참석 예정 {event.expected_guests || guests.length}명 · 연락완료 {contactedCount}/{guests.length}
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              <Wallet size={16} strokeWidth={1.5} className="text-[#8B75D0] shrink-0" />
+            <div className="flex items-baseline gap-1.5 py-[3px]">
+              <span className="w-[50px] shrink-0 text-[12px] text-[#8A8A90]">비용</span>
               {editingCost ? (
                 <div className="flex items-center gap-2 flex-1">
                   <input
@@ -448,25 +457,27 @@ export default function EventDetail({
                     onChange={e => setCostInput(e.target.value.replace(/[^0-9]/g, ''))}
                     onKeyDown={e => { if (e.key === 'Enter') saveCost() }}
                     placeholder="비용 입력"
-                    className="flex-1 h-8 px-2.5 rounded-lg border border-[#E8E4F0] text-[14px] text-[#2A2240] focus:outline-none focus:border-[#8B75D0]"
+                    className="flex-1 h-8 px-2.5 border border-[#E6E6E8] text-[14px] text-[#111111] focus:outline-none focus:border-[#111111]"
                     autoFocus
                   />
-                  <span className="text-[13px] text-[#9B8CC4] shrink-0">원</span>
-                  <button onClick={saveCost} className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-[#EDE9FA]">
-                    <Check size={14} className="text-[#8B75D0]" />
+                  <span className="text-[13px] text-[#8A8A90] shrink-0">원</span>
+                  <button onClick={saveCost} className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-[#F3F3F4]">
+                    <Check size={14} className="text-[#111111]" />
                   </button>
-                  <button onClick={() => setEditingCost(false)} className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-[#F9F7FD]">
-                    <X size={14} className="text-[#9B8CC4]" />
+                  <button onClick={() => setEditingCost(false)} className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-[#FAFAFA]">
+                    <X size={14} className="text-[#8A8A90]" />
                   </button>
                 </div>
               ) : (
                 <>
                   <button
                     onClick={startCostEdit}
-                    className="text-[14px] text-[#5A5270] hover:text-[#8B75D0] transition-colors flex items-center gap-1"
+                    className="text-[14px] text-[#111111] transition-colors flex items-baseline gap-1"
                   >
-                    {event.total_cost ? `${event.total_cost.toLocaleString()}원` : '비용 입력'}
-                    <Pencil size={12} className="text-[#9B8CC4]" />
+                    {event.total_cost
+                      ? <span><span className="dd-num font-medium">{event.total_cost.toLocaleString()}</span><span className="text-[11px] text-[#8A8A90] ml-0.5">원</span></span>
+                      : '비용 입력'}
+                    <Pencil size={12} className="text-[#8A8A90]" />
                   </button>
                   {event.total_cost && event.total_cost > 0 && (
                     <button
@@ -483,12 +494,12 @@ export default function EventDetail({
             <div className="flex gap-2 mt-1">
               <GeunnalBadge variant="lavender">
                 <span className="flex items-center gap-1">
-                  <ImageIcon size={12} strokeWidth={1.5} /> 사진 {photos.length}
+                  사진 {photos.length}
                 </span>
               </GeunnalBadge>
               <GeunnalBadge variant="blush">
                 <span className="flex items-center gap-1">
-                  <MessageCircle size={12} strokeWidth={1.5} /> 메시지 {messages.length}
+                  메시지 {messages.length}
                 </span>
               </GeunnalBadge>
             </div>
@@ -499,52 +510,51 @@ export default function EventDetail({
         {(venue || locationText) && (
           <GeunnalCard noPadding>
             <div className="flex items-center gap-2 px-4 pt-4 pb-2">
-              <Navigation size={16} strokeWidth={1.5} className="text-[#8B75D0]" />
-              <p className="text-[15px] font-medium text-[#2A2240]">장소</p>
+              <p className="text-[15px] font-semibold text-[#111111]">장소</p>
             </div>
             {venue ? (
               <>
                 <div className="px-4 py-3">
                   <div className="flex items-center justify-between">
-                    <p className="text-[14px] font-medium text-[#2A2240]">{venue.name}</p>
+                    <p className="text-[14px] font-medium text-[#111111]">{venue.name}</p>
                     {venue.reservation_status === 'unavailable' ? (
-                      <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#FFEBEE] text-[#EF5350]">
+                      <span className="px-2.5 py-1 text-[11px] font-medium bg-[#FFEBEE] text-[#EF5350]">
                         예약불가
                       </span>
                     ) : (
                       <div className="flex items-center gap-1.5">
                         <button
                           onClick={() => handleReservationToggle('reserved')}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+                          className={`px-2.5 py-1 text-[11px] font-medium transition-colors ${
                             event.reservation_status === 'reserved'
-                              ? 'bg-[#E8F5E9] text-[#4CAF50]'
-                              : 'bg-[#F9F7FD] text-[#9B8CC4] hover:bg-[#EDE9FA]'
-                          }`}
+                            ? 'bg-[#E8F5E9] text-[#4CAF50]'
+                            : 'bg-[#FAFAFA] text-[#8A8A90] hover:bg-[#F3F3F4]'
+                            }`}
                         >
                           {event.reservation_status === 'reserved' ? '예약완료' : '미예약'}
                         </button>
                       </div>
                     )}
                   </div>
-                  <p className="text-[12px] text-[#9B8CC4] mt-0.5">{venue.address}</p>
+                  <p className="text-[12px] text-[#8A8A90] mt-0.5">{venue.address}</p>
                   {venue.phone && (
                     <a
                       href={`tel:${venue.phone}`}
-                      className="flex items-center gap-1 text-[13px] text-[#8B75D0] mt-1.5"
+                      className="flex items-center gap-1 text-[13px] text-[#111111] mt-1.5"
                     >
                       <Phone size={12} /> {venue.phone}
                     </a>
                   )}
                   {venue.menu_notes && (
-                    <p className="text-[12px] text-[#9B8CC4] mt-1.5 bg-[#F9F7FD] rounded-lg px-3 py-2">
+                    <p className="text-[12px] text-[#8A8A90] mt-1.5 bg-[#FAFAFA] px-3 py-2">
                       {venue.menu_notes}
                     </p>
                   )}
                   <button
                     onClick={openKakaoMap}
-                    className="w-full mt-3 h-9 rounded-full border border-[#E8E4F0] text-[13px] text-[#5A5270] font-medium flex items-center justify-center gap-1.5 hover:bg-[#EDE9FA]/20 transition-colors"
+                    className="w-full mt-3 h-9 border text-[13px] font-medium flex items-center justify-center gap-1.5 hover:bg-[#F3F3F4]/20 transition-colors bg-white border-[#111111] text-[#111111]"
                   >
-                    <ExternalLink size={14} /> 카카오맵에서 보기
+                    카카오맵에서 보기
                   </button>
                 </div>
               </>
@@ -552,20 +562,20 @@ export default function EventDetail({
               <div className="px-4 pb-4">
                 <div className="flex items-center justify-between">
                   <div className="flex-1 min-w-0">
-                    <p className="text-[14px] text-[#5A5270]">{locationText}</p>
+                    <p className="text-[14px] text-[#3D3D40]">{locationText}</p>
                     {event.location && event.location !== locationText && (
-                      <p className="text-[12px] text-[#9B8CC4] mt-0.5 truncate">{event.location}</p>
+                      <p className="text-[12px] text-[#8A8A90] mt-0.5 truncate">{event.location}</p>
                     )}
                   </div>
                   {event.restaurant && (
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => handleReservationToggle('reserved')}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+                        className={`px-2.5 py-1 text-[11px] font-medium transition-colors ${
                           event.reservation_status === 'reserved'
-                            ? 'bg-[#E8F5E9] text-[#4CAF50]'
-                            : 'bg-[#F9F7FD] text-[#9B8CC4] hover:bg-[#EDE9FA]'
-                        }`}
+                          ? 'bg-[#E8F5E9] text-[#4CAF50]'
+                          : 'bg-[#FAFAFA] text-[#8A8A90] hover:bg-[#F3F3F4]'
+                          }`}
                       >
                         {event.reservation_status === 'reserved' ? '예약완료' : '미예약'}
                       </button>
@@ -574,9 +584,9 @@ export default function EventDetail({
                 </div>
                 <button
                   onClick={openKakaoMap}
-                  className="w-full mt-2 h-9 rounded-full border border-[#E8E4F0] text-[13px] text-[#5A5270] font-medium flex items-center justify-center gap-1.5 hover:bg-[#EDE9FA]/20 transition-colors"
+                  className="w-full mt-2 h-9 border text-[13px] font-medium flex items-center justify-center gap-1.5 hover:bg-[#F3F3F4]/20 transition-colors bg-white border-[#111111] text-[#111111]"
                 >
-                  <ExternalLink size={14} /> 카카오맵에서 검색
+                  카카오맵에서 검색
                 </button>
               </div>
             )}
@@ -586,8 +596,8 @@ export default function EventDetail({
         {/* Guest List */}
         <GeunnalCard>
           <div className="flex items-center justify-between mb-3">
-            <p className="text-[15px] font-medium text-[#2A2240]">
-              참석자 ({guests.length}명)
+            <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#111111]">
+              참석자<span className="dd-num ml-1.5 font-normal text-[#8A8A90]">{guests.length}</span>
             </p>
             {guests.length > 0 && (
               <GeunnalBadge variant="soft">
@@ -603,13 +613,12 @@ export default function EventDetail({
               onChange={e => setNewGuestName(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddGuest() } }}
               placeholder="참석자 이름 입력"
-              className="flex-1 h-10 px-3 rounded-xl border border-[#E8E4F0] text-[13px] text-[#2A2240] placeholder:text-[#C5BAE8] focus:outline-none focus:border-[#8B75D0] transition-colors"
+              className="flex-1 h-10 px-3 border border-[#E6E6E8] text-[13px] text-[#111111] placeholder:text-[#BEBEC4] focus:outline-none focus:border-[#111111] transition-colors"
             />
             <button
               onClick={handleAddGuest}
-              className="h-10 px-3 rounded-xl border border-[#E8E4F0] text-[13px] font-medium text-[#5A5270] hover:bg-[#EDE9FA]/40 transition-colors flex items-center gap-1"
+              className="h-10 px-3 border border-[#E6E6E8] text-[13px] font-medium text-[#3D3D40] hover:bg-[#F3F3F4]/40 transition-colors flex items-center gap-1"
             >
-              <Plus size={14} strokeWidth={1.5} />
               추가
             </button>
           </div>
@@ -619,21 +628,21 @@ export default function EventDetail({
               {guests.map(guest => (
                 <div
                   key={guest.id}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
-                    guest.contacted ? 'bg-[#E8F5E9]/30' : 'hover:bg-[#F9F7FD]'
-                  }`}
+                  className={`flex items-center gap-3 px-3 py-2.5 transition-colors ${
+                    guest.contacted ? 'bg-[#E8F5E9]/30' : 'hover:bg-[#FAFAFA]'
+                    }`}
                 >
                   <button
                     onClick={() => handleToggleContacted(guest)}
                     className="flex items-center gap-3 flex-1 min-w-0 text-left"
                   >
-                    <span className={`flex-1 text-[14px] truncate ${guest.contacted ? 'text-[#2A2240] font-medium' : 'text-[#5A5270]'}`}>
+                    <span className={`flex-1 text-[14px] truncate ${guest.contacted ? 'text-[#111111] font-medium' : 'text-[#3D3D40]'}`}>
                       {guest.name}
                     </span>
                     {guest.contacted ? (
                       <Phone size={16} className="text-[#66BB6A] shrink-0" />
                     ) : (
-                      <Phone size={16} className="text-[#C5BAE8] shrink-0" />
+                      <Phone size={16} className="text-[#BEBEC4] shrink-0" />
                     )}
                   </button>
                   <button
@@ -651,31 +660,27 @@ export default function EventDetail({
         {/* Guest Page Preview */}
         <button
           onClick={() => window.open(shareUrl, '_blank')}
-          className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl border border-[#8B75D0]/30 bg-[#EDE9FA]/20 text-[#8B75D0] text-[14px] font-medium hover:bg-[#EDE9FA]/40 active:scale-[0.98] transition-all"
+          className="w-full flex items-center justify-center gap-2 py-3.5 border text-[14px] font-medium hover:bg-[#F3F3F4]/40 active:scale-[0.98] transition-all bg-white border-[#111111] text-[#111111]"
         >
-          <Eye size={18} strokeWidth={1.5} />
           하객 공유 페이지 미리보기
         </button>
 
         {/* Share */}
         <GeunnalCard>
           <div className="flex items-center gap-2 mb-3">
-            <Send size={16} strokeWidth={1.5} className="text-[#8B75D0]" />
-            <p className="text-[15px] font-medium text-[#2A2240]">공유하기</p>
+            <p className="text-[15px] font-semibold text-[#111111]">공유하기</p>
           </div>
           <div className="flex flex-col gap-2.5">
             <button
               onClick={handleCopyLink}
-              className="w-full h-10 rounded-xl border border-[#E8E4F0] text-[13px] font-medium text-[#5A5270] flex items-center justify-center gap-1.5 hover:bg-[#F9F7FD] transition-colors"
+              className="w-full h-10 border text-[13px] font-medium flex items-center justify-center gap-1.5 hover:bg-[#FAFAFA] transition-colors bg-white border-[#111111] text-[#111111]"
             >
-              <Link size={16} strokeWidth={1.5} />
               링크 복사
             </button>
             <button
               onClick={handleKakaoShare}
-              className="w-full h-11 rounded-full font-medium text-[15px] inline-flex items-center justify-center gap-2 bg-[#FEE500] text-[#191919] active:bg-[#FDD835] transition-colors"
+              className="w-full h-11 font-semibold text-[15px] inline-flex items-center justify-center gap-2 bg-[#FEE500] text-[#191919] active:bg-[#FDD835] transition-colors"
             >
-              <Send size={16} strokeWidth={1.5} />
               카카오톡 공유
             </button>
           </div>
@@ -685,7 +690,7 @@ export default function EventDetail({
         {photos.length > 0 && (
           <section>
             <div className="flex items-center justify-between mb-3">
-              <p className="text-[15px] font-medium text-[#2A2240]">사진 ({photos.length})</p>
+              <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#111111]">사진<span className="dd-num ml-1.5 font-normal text-[#8A8A90]">{photos.length}</span></p>
             </div>
             <div className="grid grid-cols-3 gap-1.5">
               {photos.map(s => {
@@ -693,15 +698,15 @@ export default function EventDetail({
                 return (
                   <div
                     key={s.id}
-                    className={`relative aspect-square rounded-lg overflow-hidden cursor-pointer active:scale-[0.97] transition-transform ${isHost ? 'ring-2 ring-[#C5BAE8]' : ''}`}
+                    className={`relative aspect-square overflow-hidden cursor-pointer active:scale-[0.97] transition-transform ${isHost ? 'ring-2 ring-[#BEBEC4]' : ''}`}
                     onClick={() => setViewingPhoto(s)}
                   >
                     <img src={s.photo_url!} alt="" className="w-full h-full object-cover" />
                     {isHost && (
-                      <div className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-gradient-to-br from-[#EDE9FA] to-[#FAE9F0] flex items-center justify-center shadow-sm">
+                      <div className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-white flex items-center justify-center">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <circle cx="9" cy="12" r="5" stroke="#8B75D0" strokeWidth="2" fill="none" />
-                          <circle cx="15" cy="12" r="5" stroke="#D4899A" strokeWidth="2" fill="none" />
+                          <circle cx="9" cy="12" r="5" stroke="#111111" strokeWidth="2" fill="none" />
+                          <circle cx="15" cy="12" r="5" stroke="#6A6A70" strokeWidth="2" fill="none" />
                         </svg>
                       </div>
                     )}
@@ -720,23 +725,23 @@ export default function EventDetail({
         {/* Messages Section */}
         {messages.length > 0 && (
           <section>
-            <p className="text-[15px] font-medium text-[#2A2240] mb-3">메시지 ({messages.length})</p>
+            <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#111111] mb-3">메시지<span className="dd-num ml-1.5 font-normal text-[#8A8A90]">{messages.length}</span></p>
             <div className="flex flex-col gap-2">
               {messages.map(msg => {
                 const isHost = isHostSubmission(msg.guest_name, groomName, brideName)
                 return (
                   <GeunnalCard
                     key={msg.id}
-                    className={isHost ? 'bg-gradient-to-br from-[#EDE9FA]/40 via-white to-[#FAE9F0]/40 !border-[#C5BAE8] shadow-sm' : ''}
+                    className={isHost ? 'bg-gradient-to-br from-[#F3F3F4]/40 via-white to-[#F3F3F4]/40 !border-[#BEBEC4]' : ''}
                   >
                     <div className="flex gap-3">
                       {isHost ? (
-                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#EDE9FA] to-[#FAE9F0] flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center shrink-0">
                           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <circle cx="9" cy="12" r="5" stroke="#8B75D0" strokeWidth="1.8" fill="none" />
-                            <circle cx="15" cy="12" r="5" stroke="#D4899A" strokeWidth="1.8" fill="none" />
-                            <circle cx="9" cy="12" r="1.2" fill="#8B75D0" />
-                            <circle cx="15" cy="12" r="1.2" fill="#D4899A" />
+                            <circle cx="9" cy="12" r="5" stroke="#111111" strokeWidth="1.8" fill="none" />
+                            <circle cx="15" cy="12" r="5" stroke="#6A6A70" strokeWidth="1.8" fill="none" />
+                            <circle cx="9" cy="12" r="1.2" fill="#111111" />
+                            <circle cx="15" cy="12" r="1.2" fill="#6A6A70" />
                           </svg>
                         </div>
                       ) : (
@@ -745,12 +750,12 @@ export default function EventDetail({
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <p className={`text-[13px] font-medium text-[#2A2240] truncate ${isHost ? 'font-semibold' : ''}`}>
+                            <p className={`text-[13px] font-medium text-[#111111] truncate ${isHost ? 'font-semibold' : ''}`}>
                               {msg.is_anonymous ? '익명' : msg.guest_name}
                             </p>
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
-                            <span className="text-[11px] text-[#9B8CC4]">
+                            <span className="text-[11px] text-[#8A8A90]">
                               {formatRelativeTime(msg.created_at)}
                             </span>
                             <button
@@ -761,11 +766,11 @@ export default function EventDetail({
                             </button>
                           </div>
                         </div>
-                        <p className="text-[14px] text-[#5A5270] mt-1">{msg.message}</p>
+                        <p className="text-[14px] text-[#3D3D40] mt-1">{msg.message}</p>
                         {msg.photo_url && (
                           <img
                             src={msg.photo_url} alt=""
-                            className={`mt-2 rounded-lg object-cover cursor-pointer active:scale-[0.97] transition-transform ${isHost ? 'w-28 h-28' : 'w-20 h-20'}`}
+                            className={`mt-2 object-cover cursor-pointer active:scale-[0.97] transition-transform ${isHost ? 'w-28 h-28' : 'w-20 h-20'}`}
                             onClick={() => setViewingPhoto(msg)}
                           />
                         )}
@@ -812,7 +817,7 @@ export default function EventDetail({
             </div>
           </div>
           <div className="flex-1 flex items-center justify-center px-4 overflow-hidden" onClick={e => e.stopPropagation()}>
-            <img src={viewingPhoto.photo_url!} alt="" className="max-w-full max-h-full object-contain rounded-lg" />
+            <img src={viewingPhoto.photo_url!} alt="" className="max-w-full max-h-full object-contain" />
           </div>
           {viewingPhoto.message && (
             <div className="px-6 py-4 shrink-0" onClick={e => e.stopPropagation()}>
@@ -836,7 +841,7 @@ export default function EventDetail({
 
       {/* Toast */}
       {toastMsg && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 bg-[#2A2240] text-white text-[13px] rounded-full shadow-lg animate-fade-in">
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 bg-[#111111] text-white text-[13px] animate-fade-in">
           {toastMsg}
         </div>
       )}

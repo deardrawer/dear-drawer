@@ -1,6 +1,6 @@
 'use client'
 import { createContext, useContext, useState, useCallback, ReactNode } from 'react'
-import { CheckCircle2, AlertCircle, X } from 'lucide-react'
+import { X } from 'lucide-react'
 
 type ToastVariant = 'success' | 'error'
 
@@ -63,13 +63,8 @@ function ToastContainer({ toasts, onRemove }: ToastContainerProps) {
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className="pointer-events-auto flex items-center gap-2 bg-[#2A2240] text-white px-4 py-3 rounded-full shadow-lg max-w-md w-full animate-in slide-in-from-bottom-2"
+          className="pointer-events-auto flex items-center gap-2 bg-[#111111] text-white px-4 py-3 max-w-md w-full animate-in slide-in-from-bottom-2"
         >
-          {toast.variant === 'success' ? (
-            <CheckCircle2 className="w-5 h-5 text-[#4CAF50] flex-shrink-0" />
-          ) : (
-            <AlertCircle className="w-5 h-5 text-[#F44336] flex-shrink-0" />
-          )}
           <span className="flex-1 text-sm font-medium">{toast.message}</span>
           <button
             onClick={() => onRemove(toast.id)}

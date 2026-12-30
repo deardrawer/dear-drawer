@@ -1,4 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { isCardColor, cleanGreeting } from "./geunnalShareTheme";
 import type {
   GeunnalPage, GeunnalPageInput,
   GeunnalEvent, GeunnalEventInput,
@@ -169,6 +170,11 @@ export async function createEvent(pageId: string, input: GeunnalEventInput & { n
     .first<GeunnalEvent>();
 
   if (!result) throw new Error("Failed to create event");
+  // 테마 컬러 · 인사말은 정한 경우에만 따로 저장 (안 정하면 card_color · greeting 열을 건드리지 않음)
+  const theme: GeunnalEventInput = {};
+  if (isCardColor(input.card_color)) theme.card_color = input.card_color;
+  if (cleanGreeting(input.greeting)) theme.greeting = input.greeting;
+  if (Object.keys(theme).length) return (await updateEvent(id, theme)) || result;
   return result;
 }
 
@@ -204,6 +210,8 @@ export async function updateEvent(id: string, input: GeunnalEventInput): Promise
   if (input.meal_type !== undefined) { updates.push("meal_type = ?"); values.push(input.meal_type); }
   if (input.reservation_status !== undefined) { updates.push("reservation_status = ?"); values.push(input.reservation_status); }
   if (input.sort_order !== undefined) { updates.push("sort_order = ?"); values.push(input.sort_order); }
+  if (input.card_color !== undefined) { updates.push("card_color = ?"); values.push(isCardColor(input.card_color) ? input.card_color.toUpperCase() : null); }
+  if (input.greeting !== undefined) { updates.push("greeting = ?"); values.push(cleanGreeting(input.greeting)); }
 
   if (updates.length === 0) return getEventById(id);
 

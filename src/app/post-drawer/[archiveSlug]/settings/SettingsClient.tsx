@@ -220,7 +220,7 @@ export default function SettingsClient({ archiveSlug }: { archiveSlug: string })
       <div className="drawer">
         <header className="dhead">
           <h1>설정</h1>
-          <p className="sub">하객 사진 공유 · 우표 · 한마디와 청첩장 공개 · 비공개 공유를 관리합니다.</p>
+          <p className="sub">하객 사진 공유 · 대표 사진 · 한마디와 청첩장 공개 · 비공개 공유를 관리합니다.</p>
         </header>
 
         {/* 섹션 0: 하객 사진 공유 (Google Drive 연결 · 공유 켜기 · 공유 링크) — 에디터에서 이관 */}
@@ -232,8 +232,8 @@ export default function SettingsClient({ archiveSlug }: { archiveSlug: string })
 
         {/* 섹션 0-a: 우표 사진 */}
         <section className="sect">
-          <h2>우표 사진</h2>
-          <p className="setdesc">서랍과 공개 컬렉션에서 보이는 우표 사진이에요. 카카오 공유 썸네일과 별개로 지정할 수 있고, 지정하지 않으면 카카오 공유 썸네일을 사용합니다.</p>
+          <h2>대표 사진</h2>
+          <p className="setdesc">서랍에서 보이는 대표 사진이에요. 카카오 공유 썸네일과 별개로 지정할 수 있고, 지정하지 않으면 카카오 공유 썸네일을 사용합니다.</p>
           <div className="stamp-edit">
             <div className={`stamp-prev${previewPhoto ? '' : ' noimg'}`}>
               {previewPhoto ? (
@@ -249,7 +249,7 @@ export default function SettingsClient({ archiveSlug }: { archiveSlug: string })
                   ? '서랍 전용 사진을 사용해요.'
                   : s.stamp.kakaoThumbnail
                     ? '카카오 공유 썸네일을 사용해요.'
-                    : '아직 사진이 없어요. 지정하면 우표에 보여요.'}
+                    : '아직 사진이 없어요. 지정하면 서랍에 보여요.'}
               </p>
               <div className="stamp-btns">
                 <button type="button" className="btn btn-m btn-solid" disabled={uploading || saving} onClick={onPickPhoto}>
@@ -274,7 +274,7 @@ export default function SettingsClient({ archiveSlug }: { archiveSlug: string })
         {/* 섹션 0-b: 결혼식 한 조각(한마디) */}
         <section className="sect">
           <h2>결혼식 한 조각</h2>
-          <p className="setdesc">우표와 서랍에 함께 보이는 짧은 한마디예요. (최대 {s.stamp.messageMax}자)</p>
+          <p className="setdesc">서랍에 함께 보이는 짧은 한마디예요. (최대 {s.stamp.messageMax}자)</p>
           <textarea
             className="stamp-ta"
             value={stampMsg}

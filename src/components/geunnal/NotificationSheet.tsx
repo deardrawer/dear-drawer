@@ -301,38 +301,38 @@ export default function NotificationSheet({
 
   return (
     <BottomSheet open={open} onClose={onClose} title="알림 설정">
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-[22px]">
         {/* RSVP 알림 */}
         <div>
-          <p className="text-[13px] font-medium text-[#2A2240] mb-2">참석 응답 알림</p>
+          <p className="text-[13px] font-medium text-[#111111] mb-2">참석 응답 알림</p>
           <button
             onClick={handleRsvpToggle}
             disabled={saving}
-            className={`flex items-center justify-between w-full px-4 py-3 rounded-xl text-[14px] transition-colors ${
+            className={`flex items-center justify-between w-full px-4 py-3 text-[14px] transition-colors ${
               rsvpNotify
-                ? 'bg-[#EDE9FA] text-[#8B75D0] font-medium'
-                : 'text-[#2A2240] hover:bg-[#F9F7FD]'
-            }`}
+              ? 'bg-[#F3F3F4] text-[#111111] font-medium'
+              : 'text-[#111111] hover:bg-[#FAFAFA]'
+              }`}
           >
             <span>새 RSVP 응답 시 알림 받기</span>
-            {rsvpNotify && <Check size={18} strokeWidth={2} className="text-[#8B75D0]" />}
+            {rsvpNotify && <Check size={18} strokeWidth={2} className="text-[#111111]" />}
           </button>
-          <p className="text-[11px] text-[#C5BAE8] px-1 mt-1">
+          <p className="text-[11px] text-[#BEBEC4] px-1 mt-1">
             하객이 참석 여부를 응답하면 푸시 알림을 받습니다.
           </p>
         </div>
 
-        <div className="h-px bg-[#E8E4F0]" />
+        <div className="h-px bg-[#E6E6E8]" />
 
         {/* 모임 알림 */}
-        <p className="text-[13px] font-medium text-[#2A2240]">모임 알림</p>
-        <p className="text-[13px] text-[#9B8CC4] -mt-2">
+        <p className="text-[13px] font-medium text-[#111111]">모임 알림</p>
+        <p className="text-[13px] text-[#8A8A90] -mt-2">
           모임 시작 전 알림을 받을 시간을 선택하세요.
         </p>
 
         {loading ? (
           <div className="flex items-center justify-center py-6">
-            <Loader2 size={20} className="animate-spin text-[#8B75D0]" />
+            <Loader2 size={20} className="animate-spin text-[#111111]" />
           </div>
         ) : (
           <>
@@ -342,51 +342,51 @@ export default function NotificationSheet({
                   key={value}
                   onClick={() => handleDaySelect(value)}
                   disabled={saving}
-                  className={`flex items-center justify-between px-4 py-3 rounded-xl text-[14px] transition-colors ${
+                  className={`flex items-center justify-between px-4 py-3 text-[14px] transition-colors ${
                     selectedDay === value
-                      ? 'bg-[#EDE9FA] text-[#8B75D0] font-medium'
-                      : 'text-[#2A2240] hover:bg-[#F9F7FD]'
-                  }`}
+                    ? 'bg-[#F3F3F4] text-[#111111] font-medium'
+                    : 'text-[#111111] hover:bg-[#FAFAFA]'
+                    }`}
                 >
                   <span>{label}</span>
-                  {selectedDay === value && <Check size={18} strokeWidth={2} className="text-[#8B75D0]" />}
+                  {selectedDay === value && <Check size={18} strokeWidth={2} className="text-[#111111]" />}
                 </button>
               ))}
             </div>
 
             {needsTime && (
               <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium text-[#2A2240] px-1">알림 시각</label>
+                <label className="text-[13px] font-medium text-[#111111] px-1">알림 시각</label>
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1">
                     <select
                       value={selectedTime.split(':')[0]}
                       onChange={e => setSelectedTime(`${e.target.value}:${selectedTime.split(':')[1]}`)}
                       disabled={saving}
-                      className="w-full appearance-none px-4 py-3 text-[14px] text-[#2A2240] bg-[#F9F7FD] border border-[#E8E4F0] rounded-xl focus:outline-none focus:border-[#8B75D0] transition-colors pr-10"
+                      className="w-full appearance-none px-4 py-3 text-[14px] text-[#111111] bg-white border border-[#E6E6E8] focus:outline-none focus:border-[#111111] transition-colors pr-10"
                     >
                       {HOUR_OPTIONS.map(({ value, label }) => (
                         <option key={value} value={value}>{label}</option>
                       ))}
                     </select>
-                    <ChevronDown size={16} strokeWidth={1.5} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9B8CC4] pointer-events-none" />
+                    <ChevronDown size={16} strokeWidth={1.5} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8A8A90] pointer-events-none" />
                   </div>
-                  <span className="text-[16px] font-medium text-[#2A2240]">:</span>
+                  <span className="text-[16px] font-semibold text-[#111111]">:</span>
                   <div className="relative flex-1">
                     <select
                       value={selectedTime.split(':')[1]}
                       onChange={e => setSelectedTime(`${selectedTime.split(':')[0]}:${e.target.value}`)}
                       disabled={saving}
-                      className="w-full appearance-none px-4 py-3 text-[14px] text-[#2A2240] bg-[#F9F7FD] border border-[#E8E4F0] rounded-xl focus:outline-none focus:border-[#8B75D0] transition-colors pr-10"
+                      className="w-full appearance-none px-4 py-3 text-[14px] text-[#111111] bg-white border border-[#E6E6E8] focus:outline-none focus:border-[#111111] transition-colors pr-10"
                     >
                       {MINUTE_OPTIONS.map(({ value, label }) => (
                         <option key={value} value={value}>{label}</option>
                       ))}
                     </select>
-                    <ChevronDown size={16} strokeWidth={1.5} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9B8CC4] pointer-events-none" />
+                    <ChevronDown size={16} strokeWidth={1.5} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8A8A90] pointer-events-none" />
                   </div>
                 </div>
-                <p className="text-[11px] text-[#C5BAE8] px-1">
+                <p className="text-[11px] text-[#BEBEC4] px-1">
                   {selectedDay === '0d' && `모임 당일 ${selectedTime}에 알림을 보냅니다.`}
                   {selectedDay === '1d' && `모임 하루 전 ${selectedTime}에 알림을 보냅니다.`}
                   {selectedDay === '2d' && `모임 이틀 전 ${selectedTime}에 알림을 보냅니다.`}
@@ -395,7 +395,7 @@ export default function NotificationSheet({
             )}
 
             {envWarning === 'inapp' && (
-              <div className="rounded-xl bg-[#FFF8E7] border border-[#F0DFA0] px-4 py-3">
+              <div className="bg-[#FFF8E7] border border-[#F0DFA0] px-4 py-3">
                 <p className="text-[12px] text-[#8B6914] font-medium mb-1">
                   외부 브라우저에서 열어주세요
                 </p>
@@ -407,7 +407,7 @@ export default function NotificationSheet({
             )}
 
             {envWarning === 'ios-not-pwa' && (
-              <div className="rounded-xl bg-[#F0F4FF] border border-[#C7D4F0] px-4 py-3">
+              <div className="bg-[#F0F4FF] border border-[#C7D4F0] px-4 py-3">
                 <p className="text-[12px] text-[#3B5998] font-medium mb-1">
                   홈 화면에 추가해주세요
                 </p>
@@ -419,13 +419,13 @@ export default function NotificationSheet({
             )}
 
             {permissionDenied && (
-              <p className="text-[12px] text-[#D4899A] px-1">
+              <p className="text-[12px] text-[#6A6A70] px-1">
                 알림 권한이 차단되어 있습니다. 브라우저 설정에서 알림을 허용해주세요.
               </p>
             )}
 
             {pushError && (
-              <p className="text-[12px] text-[#D4899A] px-1">
+              <p className="text-[12px] text-[#6A6A70] px-1">
                 {pushError}
               </p>
             )}
@@ -433,8 +433,8 @@ export default function NotificationSheet({
             <button
               onClick={handleSave}
               disabled={saving || envWarning === 'inapp'}
-              className="w-full py-3 text-[14px] font-medium text-white rounded-xl transition-colors disabled:opacity-60"
-              style={{ background: 'linear-gradient(135deg, #8B75D0, #B87AAB)' }}
+              className="w-full py-3 text-[14px] font-medium text-white transition-colors disabled:bg-[#F3F3F4] disabled:text-[#8A8A90] disabled:opacity-100"
+              style={{ background: 'linear-gradient(135deg, #111111, #111111)' }}
             >
               {saving ? '저장 중...' : '저장'}
             </button>
@@ -443,19 +443,19 @@ export default function NotificationSheet({
               <button
                 onClick={handleTestPush}
                 disabled={testSending}
-                className="w-full py-2.5 text-[13px] font-medium text-[#8B75D0] bg-[#F9F7FD] border border-[#E8E4F0] rounded-xl transition-colors disabled:opacity-60 hover:bg-[#EDE9FA]"
+                className="w-full py-2.5 text-[13px] font-medium border transition-colors disabled:bg-[#F3F3F4] disabled:text-[#8A8A90] disabled:opacity-100 hover:bg-[#F3F3F4] bg-white border-[#111111] text-[#111111]"
               >
                 {testSending ? '발송 중...' : '🔔 테스트 알림 보내기'}
               </button>
             )}
 
             {testResult && (
-              <p className="text-[12px] px-1 text-[#9B8CC4]">
+              <p className="text-[12px] px-1 text-[#8A8A90]">
                 {testResult}
               </p>
             )}
 
-            <p className="text-[11px] text-[#C5BAE8] px-1 mt-1">
+            <p className="text-[11px] text-[#BEBEC4] px-1 mt-1">
               상단 팝업 표시는 휴대폰 및 브라우저 설정에 따라 다를 수 있으며, 알림창에서 확인할 수 있습니다.
             </p>
           </>

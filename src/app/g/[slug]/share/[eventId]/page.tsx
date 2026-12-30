@@ -1,6 +1,9 @@
 import { getPageBySlug, getEventById, getGuestsByEventId, getVenuesByPageId } from "@/lib/geunnalDb";
 import { notFound } from "next/navigation";
 import GuestEventClient from "./GuestEventClient";
+import { getPageOgImage } from "@/lib/geunnalOg";
+import { getShareThumbUrl } from "@/lib/geunnalShareThumb.server";
+import { SHARE_THUMB_W, SHARE_THUMB_H, SHARE_TITLE, SHARE_DESCRIPTION } from "@/lib/geunnalShareThumb";
 import type { Viewport, Metadata } from "next";
 
 export const viewport: Viewport = {
@@ -14,39 +17,30 @@ interface PageProps {
   params: Promise<{ slug: string; eventId: string }>;
 }
 
-function formatOgDate(dateStr: string): string {
-  if (!dateStr || dateStr === 'TBD') return ''
-  const d = new Date(dateStr)
-  const days = ['일', '월', '화', '수', '목', '금', '토']
-  return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일(${days[d.getDay()]})`
-}
-
-function formatOgTime(timeStr: string): string {
-  if (!timeStr) return ''
-  const [h, m] = timeStr.split(':').map(Number)
-  const period = h < 12 ? '오전' : '오후'
-  const hour = h > 12 ? h - 12 : h === 0 ? 12 : h
-  return m > 0 ? `${period} ${hour}시 ${m}분` : `${period} ${hour}시`
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug, eventId } = await params;
   const page = await getPageBySlug(slug);
   if (!page) return {};
   const event = await getEventById(eventId);
 
-  const title = `${page.groom_name} & ${page.bride_name} 청첩장 모임에 초대합니다`;
-  const descParts: string[] = []
-  if (event?.date) descParts.push(formatOgDate(event.date))
-  if (event?.time) descParts.push(formatOgTime(event.time))
-  const location = [event?.area, event?.restaurant].filter(Boolean).join(' ')
-  if (location) descParts.push(location)
-  const description = descParts.join(' · ') || `${page.groom_name} & ${page.bride_name}의 모임`
+  // 카카오톡 공유 카드와 같은 제목 · 설명 · 썸네일 (링크만 붙여 넣어도 같게 보임)
+  const title = SHARE_TITLE(page.groom_name, page.bride_name);
+  const description = SHARE_DESCRIPTION;
+  const thumb = event && event.page_id === page.id ? await getShareThumbUrl(page, event).catch(() => null) : null;
+  const image = thumb
+    ? { url: thumb, width: SHARE_THUMB_W, height: SHARE_THUMB_H }
+    : { url: await getPageOgImage(page), width: 800, height: 400 };
 
   return {
     title,
     description,
-    openGraph: { title, description },
+    openGraph: {
+      title,
+      description,
+      url: `https://invite.deardrawer.com/g/${slug}/share/${eventId}`,
+      images: [image],
+      type: 'website',
+    },
   };
 }
 
@@ -75,6 +69,8 @@ export default async function GuestSharePage({ params }: PageProps) {
       eventTime={event.time}
       eventLocation={event.location}
       eventSide={event.side}
+      cardColor={event.card_color}
+      greeting={event.greeting}
       eventArea={event.area || ''}
       eventRestaurant={event.restaurant || ''}
       guests={guests.map(g => g.name)}

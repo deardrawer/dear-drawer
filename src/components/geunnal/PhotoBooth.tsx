@@ -1,6 +1,6 @@
 'use client'
 import { useRef, useState, useCallback, useEffect, forwardRef, useMemo } from 'react'
-import { ArrowLeft, ArrowRight, Download, Share2, BookmarkPlus, Plus, Check, X, RotateCcw, ImagePlus, CalendarDays, ArrowLeftRight } from 'lucide-react'
+import { Download, Plus, Check, X } from 'lucide-react'
 import { GeunnalEvent, EventSide } from '@/types/geunnal'
 import BottomSheet from './BottomSheet'
 import html2canvas from 'html2canvas'
@@ -395,9 +395,9 @@ export default function PhotoBooth({ pageId, token, slug, groomName, brideName, 
   return (
     <div className="min-h-[calc(100dvh-56px)] flex flex-col bg-white">
       {/* Header */}
-      <div className="px-5 py-5 border-b border-[#E8E4F0]">
-        <h1 className="text-xl font-medium text-[#2A2240]" style={{ fontFamily: 'Isamanru, sans-serif' }}>포토부스</h1>
-        <p className="text-[13px] text-[#5A5270] mt-0.5">필름 스트립 포토프레임 만들기</p>
+      <div className="px-5 py-5 border-b border-[#E6E6E8]">
+        <h1 className="dd-serif text-[34px] leading-none text-[#111111]" aria-label="포토부스">Photo <i>booth.</i></h1>
+        <p className="text-[13px] text-[#3D3D40] mt-1.5">필름 스트립 포토프레임 만들기</p>
       </div>
 
       {/* Step indicator */}
@@ -410,19 +410,19 @@ export default function PhotoBooth({ pageId, token, slug, groomName, brideName, 
             return (
               <div key={i} className="flex items-center flex-1">
                 <button onClick={() => setStep(stepNum)}
-                  className={`flex items-center gap-1.5 w-full rounded-lg px-2 py-1.5 transition-all ${isActive ? 'bg-[#EDE9FA]/50' : ''}`}
+                  className={`flex items-center gap-1.5 w-full px-2 py-1.5 transition-all ${isActive ? 'bg-[#F3F3F4]/50' : ''}`}
                 >
-                  <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-medium shrink-0 ${
-                    isActive ? 'text-white' : isDone ? 'bg-[#8B75D0]/20 text-[#8B75D0]' : 'bg-[#E8E4F0] text-[#9B8CC4]'
-                  }`} style={isActive ? { background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)' } : undefined}>
+                  <div className={`w-5 h-5 flex items-center justify-center text-[10px] font-medium shrink-0 ${
+                    isActive ? 'text-white' : isDone ? 'bg-[#111111]/20 text-[#111111]' : 'bg-[#E6E6E8] text-[#8A8A90]'
+                    }`} style={isActive ? { background: '#111111' } : undefined}>
                     {stepNum}
                   </div>
                   <div className="text-left min-w-0">
-                    <p className={`text-[11px] font-medium truncate ${isActive ? 'text-[#8B75D0]' : 'text-[#5A5270]'}`}>{s.label}</p>
+                    <p className={`text-[11px] font-medium truncate ${isActive ? 'text-[#111111]' : 'text-[#3D3D40]'}`}>{s.label}</p>
                   </div>
                 </button>
                 {i < STEPS.length - 1 && (
-                  <div className={`w-4 h-px shrink-0 ${isDone ? 'bg-[#8B75D0]/40' : 'bg-[#E8E4F0]'}`} />
+                  <div className={`w-4 h-px shrink-0 ${isDone ? 'bg-[#111111]/40' : 'bg-[#E6E6E8]'}`} />
                 )}
               </div>
             )
@@ -431,7 +431,7 @@ export default function PhotoBooth({ pageId, token, slug, groomName, brideName, 
       </div>
 
       {/* Preview frame */}
-      <div className="flex justify-center py-3 px-4 bg-[#F9F7FD]/50">
+      <div className="flex justify-center py-3 px-4 bg-[#FAFAFA]/50">
         <PhotoFrame
           ref={frameRef}
           photos={photos}
@@ -455,8 +455,8 @@ export default function PhotoBooth({ pageId, token, slug, groomName, brideName, 
             {/* Swap UI: show when 2+ photos exist */}
             {photos.filter(Boolean).length >= 2 && (
               <div className="mt-5">
-                <h3 className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4] mb-2 flex items-center gap-1.5">
-                  <ArrowLeftRight size={13} /> 사진 순서 변경
+                <h3 className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90] mb-2 flex items-center gap-1.5">
+                  사진 순서 변경
                 </h3>
                 <div className="flex gap-2 justify-center">
                   {Array.from({ length: layout }, (_, i) => (
@@ -464,30 +464,30 @@ export default function PhotoBooth({ pageId, token, slug, groomName, brideName, 
                       key={i}
                       onClick={() => photos[i] ? handleSwapTap(i) : undefined}
                       disabled={!photos[i]}
-                      className={`w-14 h-14 rounded-xl border-2 overflow-hidden transition-all duration-150 ${
+                      className={`w-14 h-14 border-2 overflow-hidden transition-all duration-150 ${
                         swapFrom === i
-                          ? 'border-[#8B75D0] ring-2 ring-[#8B75D0]/30 scale-105'
-                          : photos[i]
-                            ? 'border-[#E8E4F0] hover:border-[#8B75D0]/50 active:scale-95'
-                            : 'border-[#E8E4F0] opacity-30 cursor-default'
-                      }`}
+                        ? 'border-[#111111] ring-2 ring-[#111111]/30 scale-105'
+                        : photos[i]
+                        ? 'border-[#E6E6E8] hover:border-[#111111]/50 active:scale-95'
+                        : 'border-[#E6E6E8] opacity-30 cursor-default'
+                        }`}
                     >
                       {photos[i] ? (
                         <img src={photos[i]!} alt={`슬롯 ${i + 1}`} className="w-full h-full object-cover" />
                       ) : (
-                        <div className="w-full h-full bg-[#F9F7FD] flex items-center justify-center">
-                          <span className="text-[10px] text-[#C5BAE8]">{i + 1}</span>
+                        <div className="w-full h-full bg-[#FAFAFA] flex items-center justify-center">
+                          <span className="text-[10px] text-[#BEBEC4]">{i + 1}</span>
                         </div>
                       )}
                     </button>
                   ))}
                 </div>
-                <p className="text-[11px] text-[#9B8CC4] text-center mt-2">
+                <p className="text-[11px] text-[#8A8A90] text-center mt-2">
                   {swapFrom !== null ? '바꿀 두 번째 사진을 탭하세요' : '바꿀 사진 두 장을 차례로 탭하세요'}
                 </p>
               </div>
             )}
-            <p className="text-[13px] text-[#9B8CC4] mt-4">빈 슬롯을 탭하여 사진 추가 · 여러 장 선택 가능</p>
+            <p className="text-[13px] text-[#8A8A90] mt-4">빈 슬롯을 탭하여 사진 추가 · 여러 장 선택 가능</p>
           </>
         )}
         {step === 2 && (
@@ -499,40 +499,39 @@ export default function PhotoBooth({ pageId, token, slug, groomName, brideName, 
               attendees={attendees} onAttendeesChange={setAttendees}
               events={events} selectedEventId={selectedEventId} onEventSelect={handleEventSelect}
             />
-            <p className="text-[12px] text-[#9B8CC4] mt-4">위 프레임의 빈 슬롯을 탭하여 사진을 추가할 수 있습니다</p>
+            <p className="text-[12px] text-[#8A8A90] mt-4">위 프레임의 빈 슬롯을 탭하여 사진을 추가할 수 있습니다</p>
           </>
         )}
       </div>
 
       {/* Bottom actions */}
-      <div className="px-5 pb-5 pt-2 space-y-2 bg-white border-t border-[#E8E4F0]/50">
+      <div className="px-5 pb-5 pt-2 space-y-2 bg-white border-t border-[#E6E6E8]/50">
         <div className="flex gap-2">
           {step > 1 && (
-            <button onClick={() => setStep(1)} className="flex-1 h-10 rounded-[10px] border border-[#E8E4F0] text-[13px] font-medium text-[#5A5270] flex items-center justify-center gap-1">
-              <ArrowLeft size={16} /> 이전
+            <button onClick={() => setStep(1)} className="flex-1 h-10 border border-[#E6E6E8] text-[13px] font-medium text-[#3D3D40] flex items-center justify-center gap-1">
+              이전
             </button>
           )}
           {step < 2 && (
-            <button onClick={() => setStep(2)} className="flex-1 h-10 rounded-[10px] text-white text-[13px] font-medium flex items-center justify-center gap-1"
-              style={{ background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)' }}>
-              다음 <ArrowRight size={16} />
+            <button onClick={() => setStep(2)} className="flex-1 h-10 text-white text-[13px] font-medium flex items-center justify-center gap-1 bg-[#111111]">
+              다음
             </button>
           )}
         </div>
 
         <div className="flex gap-2">
+          {/* 1단계에선 '다음'만 주 버튼 — '저장'은 보조(흰 바탕), 2단계에선 '저장'이 주 버튼 */}
           <button onClick={handleDownload} disabled={saving}
-            className="flex-1 h-10 rounded-[10px] text-white text-[13px] font-medium disabled:opacity-50 flex items-center justify-center gap-1"
-            style={{ background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)' }}>
-            <Download size={16} /> 저장
+            className={`flex-1 h-10 text-[13px] font-medium disabled:opacity-50 flex items-center justify-center gap-1 ${step < 2 ? 'bg-white text-[#111111] ring-1 ring-inset ring-[rgba(17,17,17,0.12)]' : 'bg-[#111111] text-white'}`}>
+            저장
           </button>
           <button onClick={handleShare} disabled={saving}
-            className="flex-1 h-10 rounded-[10px] border border-[#E8E4F0] text-[13px] font-medium text-[#5A5270] disabled:opacity-50 flex items-center justify-center gap-1">
-            <Share2 size={16} /> 공유
+            className="flex-1 h-10 border border-[#E6E6E8] text-[13px] font-medium text-[#3D3D40] disabled:opacity-50 flex items-center justify-center gap-1">
+            공유
           </button>
           <button onClick={() => selectedEventId ? handleSaveToEvent(selectedEventId) : setShowEventSheet(true)} disabled={saving}
-            className="flex-1 h-10 rounded-[10px] border border-[#E8E4F0] text-[13px] font-medium text-[#5A5270] disabled:opacity-50 flex items-center justify-center gap-1">
-            <BookmarkPlus size={16} /> {selectedEventId ? '모임저장' : '모임선택'}
+            className="flex-1 h-10 border border-[#E6E6E8] text-[13px] font-medium text-[#3D3D40] disabled:opacity-50 flex items-center justify-center gap-1">
+            {selectedEventId ? '모임저장' : '모임선택'}
           </button>
         </div>
       </div>
@@ -558,14 +557,13 @@ export default function PhotoBooth({ pageId, token, slug, groomName, brideName, 
         <div className="space-y-2 pt-2">
           {events.map(evt => (
             <button key={evt.id} onClick={() => handleSaveToEvent(evt.id)} disabled={saving}
-              className="w-full flex items-center gap-3 p-3 rounded-2xl border border-[#E8E4F0] hover:bg-[#EDE9FA]/20 active:bg-[#EDE9FA]/40 transition-colors text-left disabled:opacity-50">
-              <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-[13px] font-medium shrink-0"
-                style={{ background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)' }}>
+              className="w-full flex items-center gap-3 p-3 border hover:bg-[#F3F3F4]/20 active:bg-[#F3F3F4]/40 transition-colors text-left disabled:bg-[#F3F3F4] disabled:text-[#8A8A90] disabled:opacity-100 bg-white border-[#111111] text-[#111111]">
+              <div className="w-10 h-10 flex items-center justify-center text-white text-[13px] font-medium shrink-0 bg-[#111111]">
                 {evt.name.charAt(0)}
               </div>
               <div className="min-w-0">
-                <p className="text-[14px] text-[#2A2240] font-medium truncate">{evt.name}</p>
-                <p className="text-[12px] text-[#9B8CC4]">
+                <p className="text-[14px] text-[#111111] font-medium truncate">{evt.name}</p>
+                <p className="text-[12px] text-[#8A8A90]">
                   {evt.date !== 'TBD' ? formatDate(evt.date) : '날짜 미정'} {evt.area ? `| ${evt.area}` : ''}
                 </p>
               </div>
@@ -576,7 +574,7 @@ export default function PhotoBooth({ pageId, token, slug, groomName, brideName, 
 
       {/* Toast */}
       {toast && (
-        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 max-w-[380px] px-4 py-2.5 rounded-[22px] bg-[#2A2240] text-white text-[13px] shadow-lg z-[100]">
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 max-w-[380px] px-4 py-2.5 bg-[#111111] text-white text-[13px] z-[100]">
           {toast}
         </div>
       )}
@@ -621,7 +619,7 @@ const PhotoFrame = forwardRef<HTMLDivElement, {
                 style={{
                   aspectRatio: '3/4', borderRadius: '3px',
                   backgroundColor: photo ? undefined : 'rgba(255,255,255,0.95)',
-                  outline: selectedSlot === index ? '2px solid #8B75D0' : 'none',
+                  outline: selectedSlot === index ? '2px solid #111111' : 'none',
                   outlineOffset: '-2px',
                 }}>
                 {photo ? (
@@ -659,14 +657,13 @@ const PhotoFrame = forwardRef<HTMLDivElement, {
               className={`relative overflow-hidden bg-white/10 ${onPhotoSlotClick ? 'cursor-pointer active:opacity-80' : ''} transition-all duration-150`}
               style={{
                 aspectRatio: '4/3', borderRadius: '2px', width: '100%',
-                outline: selectedSlot === index ? '2px solid #8B75D0' : 'none',
+                outline: selectedSlot === index ? '2px solid #111111' : 'none',
                 outlineOffset: '-2px',
               }}>
               {photo ? (
                 <img src={photo} alt={`Photo ${index + 1}`} className="absolute object-cover"                  style={transforms?.[index] ? { width: `${transforms[index].scale * 100}%`, height: `${transforms[index].scale * 100}%`, left: `${50 + transforms[index].offsetX - (transforms[index].scale * 50)}%`, top: `${50 + transforms[index].offsetY - (transforms[index].scale * 50)}%` } : { width: '100%', height: '100%' }} />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center gap-1" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                  <Plus size={20} style={{ opacity: 0.4 }} />
                   <span style={{ fontSize: '9px', opacity: 0.4 }}>PHOTO {index + 1}</span>
                 </div>
               )}
@@ -700,16 +697,16 @@ function FrameSettings({ layout, onLayoutChange, frameColor, onColorChange }: {
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4] mb-3">레이아웃</h3>
+        <h3 className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90] mb-3">레이아웃</h3>
         <div className="flex gap-2">
           {LAYOUTS.map(({ value, label }) => (
             <button key={value} onClick={() => onLayoutChange(value)}
-              className={`flex-1 h-20 rounded-2xl border transition-all duration-150 flex flex-col items-center justify-center gap-1.5 ${
-                layout === value ? 'border-[#8B75D0] bg-[#EDE9FA]/30 text-[#8B75D0]' : 'border-[#E8E4F0] bg-white text-[#5A5270] hover:bg-[#EDE9FA]/10'
-              }`}>
+              className={`flex-1 h-20 border transition-all duration-150 flex flex-col items-center justify-center gap-1.5 ${
+                layout === value ? 'border-[#111111] bg-[#F3F3F4]/30 text-[#111111]' : 'border-[#E6E6E8] bg-white text-[#3D3D40] hover:bg-[#F3F3F4]/10'
+                }`}>
               <div className="flex flex-col gap-[2px]">
                 {Array.from({ length: value }, (_, i) => (
-                  <div key={i} className={`rounded-[1px] ${layout === value ? 'bg-[#8B75D0]/40' : 'bg-[#E8E4F0]'}`} style={{ width: '24px', height: value <= 3 ? '6px' : '5px' }} />
+                  <div key={i} className={`${layout === value ? 'bg-[#111111]/40' : 'bg-[#E6E6E8]'}`} style={{ width: '24px', height: value <= 3 ? '6px' : '5px' }} />
                 ))}
               </div>
               <span className="text-[12px] font-medium">{label}</span>
@@ -719,16 +716,16 @@ function FrameSettings({ layout, onLayoutChange, frameColor, onColorChange }: {
       </div>
 
       <div>
-        <h3 className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4] mb-3">프레임 색상</h3>
+        <h3 className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90] mb-3">프레임 색상</h3>
         <div className="flex gap-3 justify-center">
           {COLORS.map(({ id, bg, label }) => (
             <button key={id} onClick={() => onColorChange(id)} className="flex flex-col items-center gap-1.5">
-              <div className={`w-10 h-10 rounded-full border-2 transition-all duration-150 flex items-center justify-center ${
-                frameColor === id ? 'border-[#8B75D0] scale-110' : 'border-[#E8E4F0]'
-              }`} style={{ backgroundColor: bg }}>
-                {frameColor === id && <Check size={16} className={id === 'white' ? 'text-[#8B75D0]' : 'text-white'} strokeWidth={2.5} />}
+              <div className={`w-10 h-10 border-2 transition-all duration-150 flex items-center justify-center ${
+                frameColor === id ? 'border-[#111111] scale-110' : 'border-[#E6E6E8]'
+                }`} style={{ backgroundColor: bg }}>
+                {frameColor === id && <Check size={16} className={id === 'white' ? 'text-[#111111]' : 'text-white'} strokeWidth={2.5} />}
               </div>
-              <span className={`text-[10px] ${frameColor === id ? 'text-[#8B75D0] font-medium' : 'text-[#9B8CC4]'}`}>{label}</span>
+              <span className={`text-[10px] ${frameColor === id ? 'text-[#111111] font-medium' : 'text-[#8A8A90]'}`}>{label}</span>
             </button>
           ))}
         </div>
@@ -764,19 +761,19 @@ function TextEditor({ title, onTitleChange, dateText, onDateTextChange, comment,
     return events.filter(e => e.date !== 'TBD' && e.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3)
   }, [events])
 
-  const inputClass = "w-full h-11 px-3.5 rounded-[10px] bg-white border border-[#E8E4F0] text-[15px] text-[#2A2240] placeholder:text-[#C5BAE8] focus:outline-none focus:border-[#8B75D0] focus:ring-1 focus:ring-[#8B75D0]/30 transition-colors"
+  const inputClass = "w-full h-11 px-3.5 bg-white border border-[#E6E6E8] text-[15px] text-[#111111] placeholder:text-[#BEBEC4] focus:outline-none focus:border-[#111111] focus:ring-1 focus:ring-[#111111]/30 transition-colors"
 
   return (
     <div className="space-y-4">
       {events.length > 0 && (
         <div className="flex flex-col gap-2">
-          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4]">모임 연결</label>
-          <div className="flex gap-1 bg-[#F9F7FD] rounded-lg p-0.5">
+          <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90]">모임 연결</label>
+          <div className="flex gap-1 bg-[#FAFAFA] p-0.5">
             {SIDE_TABS.map(({ value, label }) => (
               <button key={value} onClick={() => setSideFilter(value)}
-                className={`flex-1 py-1.5 text-[12px] font-medium rounded-md transition-all ${
-                  sideFilter === value ? 'bg-white text-[#8B75D0] shadow-sm' : 'text-[#9B8CC4] hover:text-[#5A5270]'
-                }`}>{label}</button>
+                className={`flex-1 py-1.5 text-[12px] font-medium transition-all ${
+                  sideFilter === value ? 'bg-white text-[#111111]' : 'text-[#8A8A90] hover:text-[#3D3D40]'
+                  }`}>{label}</button>
             ))}
           </div>
           <select value={selectedEventId || ''} onChange={(e) => { const evt = events.find(ev => ev.id === e.target.value); if (evt) onEventSelect(evt) }}
@@ -789,24 +786,24 @@ function TextEditor({ title, onTitleChange, dateText, onDateTextChange, comment,
           </select>
           {upcomingEvents.length > 0 && (
             <div className="flex flex-col gap-1.5">
-              <span className="text-[11px] text-[#9B8CC4] flex items-center gap-1"><CalendarDays size={12} /> 다가오는 모임</span>
+              <span className="text-[11px] text-[#8A8A90] flex items-center gap-1">다가오는 모임</span>
               {upcomingEvents.map(evt => {
                 const isSelected = selectedEventId === evt.id
                 const sideLabel = evt.side === 'groom' ? '신랑측' : evt.side === 'bride' ? '신부측' : '공동'
                 return (
                   <button key={evt.id} onClick={() => onEventSelect(evt)}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-left transition-all ${
-                      isSelected ? 'border-[#8B75D0] bg-[#EDE9FA]/30 shadow-sm' : 'border-[#E8E4F0] bg-white hover:bg-[#EDE9FA]/10'
-                    }`}>
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-medium shrink-0 ${isSelected ? 'text-white' : 'bg-[#EDE9FA]/40 text-[#8B75D0]'}`}
-                      style={isSelected ? { background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)' } : undefined}>
+                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 border text-left transition-all ${
+                      isSelected ? 'border-[#111111] bg-[#F3F3F4]/30' : 'border-[#E6E6E8] bg-white hover:bg-[#F3F3F4]/10'
+                      }`}>
+                    <div className={`w-8 h-8 flex items-center justify-center text-[11px] font-medium shrink-0 ${isSelected ? 'text-white' : 'bg-[#F3F3F4]/40 text-[#111111]'}`}
+                      style={isSelected ? { background: '#111111' } : undefined}>
                       {evt.name.charAt(0)}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className={`text-[13px] font-medium truncate ${isSelected ? 'text-[#8B75D0]' : 'text-[#2A2240]'}`}>{evt.name}</p>
-                      <p className="text-[11px] text-[#9B8CC4]">{sideLabel} · {evt.date.split('T')[0]} {evt.time || ''}</p>
+                      <p className={`text-[13px] font-medium truncate ${isSelected ? 'text-[#111111]' : 'text-[#111111]'}`}>{evt.name}</p>
+                      <p className="text-[11px] text-[#8A8A90]">{sideLabel} · {evt.date.split('T')[0]} {evt.time || ''}</p>
                     </div>
-                    {isSelected && <span className="text-[10px] text-[#8B75D0] font-medium shrink-0">선택됨</span>}
+                    {isSelected && <span className="text-[10px] text-[#111111] font-medium shrink-0">선택됨</span>}
                   </button>
                 )
               })}
@@ -816,19 +813,19 @@ function TextEditor({ title, onTitleChange, dateText, onDateTextChange, comment,
       )}
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4]">제목</label>
+        <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90]">제목</label>
         <input value={title} onChange={e => onTitleChange(e.target.value)} placeholder="한지훈 & 윤서연 결혼합니다" className={inputClass} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4]">날짜</label>
+        <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90]">날짜</label>
         <input value={dateText} onChange={e => onDateTextChange(e.target.value)} placeholder="2026.05.23" className={inputClass} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4]">한줄평</label>
+        <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90]">한줄평</label>
         <input value={comment} onChange={e => onCommentChange(e.target.value)} placeholder="우리의 특별한 날을 함께해주세요" className={inputClass} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4]">참석자</label>
+        <label className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#8A8A90]">참석자</label>
         <input value={attendees} onChange={e => onAttendeesChange(e.target.value)} placeholder="참석자 이름 (예: 가족, 친구들)" className={inputClass} />
       </div>
     </div>
@@ -913,15 +910,15 @@ function PhotoAdjustModal({ open, photoUrl, initialTransform, aspectRatio = '4/3
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70">
-      <div className="w-full max-w-[400px] mx-4 bg-white rounded-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#E8E4F0]">
-          <button onClick={onCancel} className="p-1 text-[#9B8CC4]"><X size={20} /></button>
-          <span className="text-[14px] font-medium text-[#2A2240]">사진 조정</span>
-          <button onClick={() => onConfirm(transform)} className="p-1 text-[#8B75D0]"><Check size={20} /></button>
+      <div className="w-full max-w-[400px] mx-4 bg-white overflow-hidden ring-1 ring-inset ring-[rgba(17,17,17,0.12)]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[#E6E6E8]">
+          <button onClick={onCancel} className="p-1 text-[#8A8A90]"><X size={20} /></button>
+          <span className="text-[14px] font-medium text-[#111111]">사진 조정</span>
+          <button onClick={() => onConfirm(transform)} className="p-1 text-[#111111]"><Check size={20} /></button>
         </div>
         <div className="bg-black/5 p-4">
           <div ref={containerRef}
-            className="relative mx-auto overflow-hidden bg-black rounded-lg cursor-grab active:cursor-grabbing touch-none"
+            className="relative mx-auto overflow-hidden bg-black cursor-grab active:cursor-grabbing touch-none"
             style={aspectRatio === '3/4' ? { width: '210px', height: '280px' } : { width: '280px', height: '210px' }}
             onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp}
             onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
@@ -934,24 +931,23 @@ function PhotoAdjustModal({ open, photoUrl, initialTransform, aspectRatio = '4/3
               <div className="absolute top-2/3 left-0 right-0 h-px bg-white/20" />
             </div>
             {transform.scale > 1.05 && (
-              <div className="absolute top-2 right-2 bg-black/50 text-white text-[10px] px-1.5 py-0.5 rounded-full pointer-events-none">{Math.round(transform.scale * 100)}%</div>
+              <div className="absolute top-2 right-2 bg-black/50 text-white text-[10px] px-1.5 py-0.5 pointer-events-none">{Math.round(transform.scale * 100)}%</div>
             )}
           </div>
-          <p className="text-center text-[11px] text-[#9B8CC4] mt-2">드래그하여 위치 조정 · 두 손가락으로 확대/축소</p>
+          <p className="text-center text-[11px] text-[#8A8A90] mt-2">드래그하여 위치 조정 · 두 손가락으로 확대/축소</p>
         </div>
         <div className="px-5 py-4 flex gap-2">
           <button onClick={() => setTransform(DEFAULT_TRANSFORM)}
-            className="h-10 px-4 rounded-[22px] border border-[#E8E4F0] text-[13px] text-[#5A5270] font-medium flex items-center gap-1.5 hover:bg-[#EDE9FA]/20 transition-colors">
-            <RotateCcw size={14} /> 초기화
+            className="h-10 px-4 border border-[#E6E6E8] text-[13px] text-[#3D3D40] font-medium flex items-center gap-1.5 hover:bg-[#F3F3F4]/20 transition-colors">
+            초기화
           </button>
           {onReplace && (
             <button onClick={onReplace}
-              className="h-10 px-4 rounded-[22px] border border-[#E8E4F0] text-[13px] text-[#5A5270] font-medium flex items-center gap-1.5 hover:bg-[#EDE9FA]/20 transition-colors">
-              <ImagePlus size={14} /> 변경
+              className="h-10 px-4 border border-[#E6E6E8] text-[13px] text-[#3D3D40] font-medium flex items-center gap-1.5 hover:bg-[#F3F3F4]/20 transition-colors">
+              변경
             </button>
           )}
-          <button onClick={() => onConfirm(transform)} className="flex-1 h-10 rounded-[22px] text-white text-[13px] font-medium"
-            style={{ background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)' }}>
+          <button onClick={() => onConfirm(transform)} className="flex-1 h-10 text-white text-[13px] font-medium bg-[#111111]">
             적용
           </button>
         </div>

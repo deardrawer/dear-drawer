@@ -10,11 +10,11 @@ export const CHARM_BASE = 100
 
 /** meaning — 하객이 마음을 고를 때 보는 뜻 */
 export const CHARM_INFO: Record<CharmType, { label: string; color: string; accent: string; meaning: string }> = {
-  heart: { label: '하트', color: '#FF7FA8', accent: '#FF7FA8', meaning: '오래도록 서로를 사랑하길' },
-  star: { label: '별', color: '#FFCE3D', accent: '#FFCE3D', meaning: '함께할 모든 날이 빛나길' },
-  clover: { label: '클로버', color: '#4FCB90', accent: '#2FAE72', meaning: '작은 행운이 매일 함께하길' },
-  flower: { label: '꽃', color: '#A985FF', accent: '#FFFDF8', meaning: '두 사람의 계절이 늘 아름답길' },
-  ribbon: { label: '리본', color: '#5FAEFF', accent: '#3E92F0', meaning: '함께하는 일상이 선물 같기를' },
+  heart: { label: '하트', color: '#D991A5', accent: '#D991A5', meaning: '오래도록 서로를 사랑하길' },
+  star: { label: '별', color: '#A6C8EB', accent: '#A6C8EB', meaning: '함께할 모든 날이 빛나길' },
+  clover: { label: '클로버', color: '#8BC29A', accent: '#79B38A', meaning: '작은 행운이 매일 함께하길' },
+  flower: { label: '꽃', color: '#9CCDD0', accent: '#BFE2E3', meaning: '두 사람의 계절이 늘 아름답길' },
+  ribbon: { label: '리본', color: '#B7A5D6', accent: '#A693C9', meaning: '함께하는 일상이 선물 같기를' },
 }
 
 export const charmId = (t: CharmType) => CHARM_BASE + CHARM_TYPES.indexOf(t)

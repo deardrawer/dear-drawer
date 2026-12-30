@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { Plus, Clock, MapPin, Users, ChevronDown, ChevronUp, Wallet, Pencil, CalendarOff, Check, Phone, Settings, Lock, Bell, MessageCircle, LogOut, ChevronRight } from 'lucide-react'
+import { Plus, Clock, MapPin, ChevronDown, ChevronUp, Wallet, CalendarOff, Check, Settings, MessageCircle, ChevronRight } from 'lucide-react'
 import { GeunnalEvent, EventGuest, EventSide, MealType, EventReservation } from '@/types/geunnal'
 import GeunnalCard from './Card'
 import GeunnalBadge from './Badge'
@@ -40,10 +40,10 @@ const SIDE_LABELS: Record<EventSide, string> = {
   both: '공동',
 }
 
-const SIDE_BADGE_VARIANT: Record<EventSide, 'lavender' | 'blush' | 'soft'> = {
-  groom: 'lavender',
-  bride: 'blush',
-  both: 'soft',
+const SIDE_BADGE_VARIANT: Record<EventSide, 'groom' | 'bride' | 'both'> = {
+  groom: 'groom',
+  bride: 'bride',
+  both: 'both',
 }
 
 const MEAL_LABELS: Record<MealType, string> = {
@@ -52,11 +52,6 @@ const MEAL_LABELS: Record<MealType, string> = {
   other: '기타',
 }
 
-const MEAL_BADGE_VARIANT: Record<MealType, 'lavender' | 'blush' | 'soft'> = {
-  lunch: 'blush',
-  dinner: 'lavender',
-  other: 'soft',
-}
 
 // Utility functions
 const getDday = (targetDate: string | null): number | null => {
@@ -272,20 +267,20 @@ export default function EventManagement({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F9F7FD] flex items-center justify-center">
-        <div className="text-[#9B8CC4]">로딩 중...</div>
+      <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center">
+        <div className="text-[#8A8A90]">로딩 중...</div>
       </div>
     )
   }
 
   return (
-    <div className="px-5 pb-24 flex flex-col gap-5">
+    <div className="px-5 pb-[150px] flex flex-col gap-7">
       {/* Header */}
-      <header className="pt-5 pb-5 -mx-5 px-5 border-b border-[#E8E4F0]">
+      <header className="pt-5 pb-5 -mx-5 px-5 border-b border-[#E6E6E8]">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-[11px] font-medium tracking-[1.5px] uppercase text-[#9B8CC4] mb-1">dear drawer</p>
-            <h1 className="text-xl font-medium text-[#2A2240]" style={{ fontFamily: 'Isamanru, sans-serif' }}>
+            <p className="dd-serif text-[34px] leading-none text-[#111111]">Day <i>Drawer.</i></p>
+            <h1 className="text-[16px] font-semibold leading-[1.3] tracking-[-0.01em] text-[#111111] mt-1.5">
               {groomName} & {brideName}
             </h1>
           </div>
@@ -322,14 +317,14 @@ export default function EventManagement({
                     alert('카카오톡 공유에 실패했습니다. 링크가 복사되었습니다.')
                   }
                 }}
-                className="p-1 text-[#9B8CC4] hover:text-[#8B75D0] transition-colors"
+                className="p-1 text-[#8A8A90] hover:text-[#111111] transition-colors"
               >
                 <MessageCircle size={18} strokeWidth={1.5} />
               </button>
             )}
             <button
               onClick={() => setShowSettings(true)}
-              className="p-1 -mr-1 text-[#9B8CC4] hover:text-[#8B75D0] transition-colors"
+              className="p-1 -mr-1 text-[#8A8A90] hover:text-[#111111] transition-colors"
             >
               <Settings size={18} strokeWidth={1.5} />
             </button>
@@ -337,9 +332,9 @@ export default function EventManagement({
         </div>
         <div className="flex items-center justify-between mt-0.5">
           {weddingDate ? (
-            <p className="text-[13px] text-[#9B8CC4]">{formatDate(weddingDate)}</p>
+            <p className="text-[13px] text-[#8A8A90]">{formatDate(weddingDate)}</p>
           ) : <span />}
-          {ddayText && <GeunnalBadge variant="lavender">{ddayText}</GeunnalBadge>}
+          {ddayText && <GeunnalBadge variant="plain" className="dd-num !text-[13px] !text-[#111111] tracking-[0.02em]">{ddayText}</GeunnalBadge>}
         </div>
       </header>
 
@@ -369,10 +364,9 @@ export default function EventManagement({
             className="flex items-center justify-between w-full"
           >
             <div className="flex items-center gap-2">
-              <Wallet size={16} strokeWidth={1.5} className="text-[#8B75D0]" />
-              <span className="text-[14px] font-medium text-[#2A2240]">비용 관리</span>
+              <span className="text-[14px] font-medium text-[#111111]">비용 관리</span>
             </div>
-            <span className="text-[#9B8CC4]">
+            <span className="text-[#8A8A90]">
               {showCost ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             </span>
           </button>
@@ -380,30 +374,30 @@ export default function EventManagement({
             <div className="flex flex-col gap-3 mt-3">
               <div className="flex flex-col gap-1.5">
                 <div className="flex justify-between text-[13px]">
-                  <span className="text-[#9B8CC4]">신랑측</span>
-                  <span className="text-[#5A5270] font-medium">{costSummary.groom.toLocaleString()}원</span>
+                  <span className="text-[#8A8A90]">신랑측</span>
+                  <span className="text-[#3D3D40] font-medium">{costSummary.groom.toLocaleString()}원</span>
                 </div>
                 <div className="flex justify-between text-[13px]">
-                  <span className="text-[#9B8CC4]">신부측</span>
-                  <span className="text-[#5A5270] font-medium">{costSummary.bride.toLocaleString()}원</span>
+                  <span className="text-[#8A8A90]">신부측</span>
+                  <span className="text-[#3D3D40] font-medium">{costSummary.bride.toLocaleString()}원</span>
                 </div>
                 <div className="flex justify-between text-[13px]">
-                  <span className="text-[#9B8CC4]">공동</span>
-                  <span className="text-[#5A5270] font-medium">{costSummary.both.toLocaleString()}원</span>
+                  <span className="text-[#8A8A90]">공동</span>
+                  <span className="text-[#3D3D40] font-medium">{costSummary.both.toLocaleString()}원</span>
                 </div>
-                <div className="border-t border-[#E8E4F0] my-1" />
+                <div className="border-t border-[#E6E6E8] my-1" />
                 <div className="flex justify-between text-[14px]">
-                  <span className="font-medium text-[#2A2240]">합계</span>
-                  <span className="font-semibold text-[#8B75D0]">{costSummary.total.toLocaleString()}원</span>
+                  <span className="font-medium text-[#111111]">합계</span>
+                  <span className="font-semibold text-[#111111]">{costSummary.total.toLocaleString()}원</span>
                 </div>
                 <div className="flex justify-between text-[13px]">
-                  <span className="text-[#9B8CC4]">총 참석자</span>
-                  <span className="text-[#5A5270] font-medium">{costSummary.totalGuests}명</span>
+                  <span className="text-[#8A8A90]">총 참석자</span>
+                  <span className="text-[#3D3D40] font-medium">{costSummary.totalGuests}명</span>
                 </div>
                 {costSummary.perPerson > 0 && (
                   <div className="flex justify-between text-[13px]">
-                    <span className="text-[#9B8CC4]">전체 1인당 평균</span>
-                    <span className="text-[#8B75D0] font-medium">≈ {costSummary.perPerson.toLocaleString()}원</span>
+                    <span className="text-[#8A8A90]">전체 1인당 평균</span>
+                    <span className="text-[#111111] font-medium">≈ {costSummary.perPerson.toLocaleString()}원</span>
                   </div>
                 )}
               </div>
@@ -448,7 +442,7 @@ export default function EventManagement({
         return (
           <section>
             <SectionHeader title="예정된 모임" count={filteredUpcoming.length} />
-            <div className="flex gap-1 bg-[#F9F7FD] rounded-xl p-1 mb-3">
+            <div className="flex mb-3">
               {([
                 { value: 'all' as const, label: '전체' },
                 { value: 'groom' as const, label: '신랑측' },
@@ -460,11 +454,11 @@ export default function EventManagement({
                   <button
                     key={value}
                     onClick={() => setUpcomingSideFilter(value)}
-                    className={`flex-1 py-2 text-[12px] font-medium rounded-lg transition-all ${
+                    className={`flex-1 py-2 text-[12px] font-medium transition-all ${
                       upcomingSideFilter === value
-                        ? 'bg-white text-[#8B75D0] shadow-sm'
-                        : 'text-[#9B8CC4] hover:text-[#5A5270]'
-                    }`}
+                      ? 'text-[#111111] font-bold'
+                      : 'text-[#8A8A90] hover:text-[#3D3D40]'
+                      }`}
                   >
                     {label}{count > 0 ? ` ${count}` : ''}
                   </button>
@@ -487,7 +481,7 @@ export default function EventManagement({
               {filteredUpcoming.length >= 5 && (
                 <button
                   onClick={() => setShowAllUpcoming(v => !v)}
-                  className="flex items-center justify-center gap-1 py-2 text-[13px] font-medium text-[#9B8CC4] hover:text-[#8B75D0] transition-colors"
+                  className="flex items-center justify-center gap-1 py-2 text-[13px] font-medium text-[#8A8A90] hover:text-[#111111] transition-colors"
                 >
                   {showAllUpcoming ? (
                     <>접기 <ChevronUp size={16} /></>
@@ -497,7 +491,10 @@ export default function EventManagement({
                 </button>
               )}
               {filteredUpcoming.length === 0 && (
-                <p className="text-center text-[13px] text-[#9B8CC4] py-6">해당 모임이 없습니다</p>
+                <div className="text-center py-6">
+                  <p className="dd-serif italic text-[28px] leading-[1.1] text-[#111111] mb-2">No gatherings yet.</p>
+                  <p className="text-[13px] text-[#8A8A90]">해당 모임이 없습니다</p>
+                </div>
               )}
             </div>
           </section>
@@ -507,7 +504,7 @@ export default function EventManagement({
       {/* TBD events */}
       {tbdEvents.length > 0 && (
         <section>
-          <SectionHeader title="미정 모임" count={tbdEvents.length} icon={<CalendarOff size={16} strokeWidth={1.5} className="text-[#9B8CC4]" />} />
+          <SectionHeader title="미정 모임" count={tbdEvents.length} icon={<CalendarOff size={16} strokeWidth={1.5} className="text-[#8A8A90]" />} />
           <div className="flex flex-col gap-3">
             {tbdEvents.map(ewg => (
               <div key={ewg.event.id}>
@@ -525,7 +522,7 @@ export default function EventManagement({
       {/* Needs Settlement (past events without cost) */}
       {needsSettlementEvents.length > 0 && (
         <section>
-          <SectionHeader title="정산 대기" count={needsSettlementEvents.length} icon={<Wallet size={16} strokeWidth={1.5} className="text-[#D4899A]" />} />
+          <SectionHeader title="정산 대기" count={needsSettlementEvents.length} icon={<Wallet size={16} strokeWidth={1.5} className="text-[#6A6A70]" />} />
           <div className="flex flex-col gap-3">
             {needsSettlementEvents.map(ewg => (
               <div key={ewg.event.id}>
@@ -549,7 +546,7 @@ export default function EventManagement({
             className="flex items-center gap-2 mb-3 w-full"
           >
             <SectionHeader title="완료된 모임" count={completedEvents.length} />
-            <span className="text-[#9B8CC4] ml-auto">
+            <span className="text-[#8A8A90] ml-auto">
               {showCompleted ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
             </span>
           </button>
@@ -573,16 +570,16 @@ export default function EventManagement({
       {/* Empty State */}
       {eventsWithGuests.length === 0 && (
         <div className="text-center py-12">
-          <p className="text-[#9B8CC4] mb-4">아직 모임이 없습니다</p>
-          <p className="text-sm text-[#C5BAE8]">+ 버튼을 눌러 첫 모임을 추가해보세요</p>
+          <p className="dd-serif italic text-[28px] leading-[1.1] text-[#111111] mb-2">No gatherings yet.</p>
+          <p className="text-[13px] text-[#8A8A90] mb-4">아직 모임이 없습니다</p>
+          <p className="text-sm text-[#BEBEC4]">+ 버튼을 눌러 첫 모임을 추가해보세요</p>
         </div>
       )}
 
       {/* Add Event Button */}
       <button
         onClick={() => { setAddModalDate(undefined); setAddModalOpen(true) }}
-        className="fixed bottom-24 right-5 w-14 h-14 text-white rounded-full shadow-lg flex items-center justify-center z-40 active:scale-95 transition-transform"
-        style={{ background: 'linear-gradient(135deg, #8B75D0, #B87AAB, #D4899A)' }}
+        className="fixed bottom-24 right-5 w-14 h-14 text-white rounded-full flex items-center justify-center z-40 active:scale-95 transition-transform bg-[#111111]"
       >
         <Plus className="w-6 h-6" />
       </button>
@@ -644,11 +641,10 @@ function SettingsSheet({ open, onClose, slug, groomName, brideName, onPasswordCh
         {onPasswordChange && (
           <button
             onClick={() => { onClose(); onPasswordChange() }}
-            className="flex items-center gap-3 px-1 py-3.5 border-b border-[#F3F0FA]"
+            className="flex items-center gap-3 px-1 py-3.5 border-b border-[#F5F5F6]"
           >
-            <Lock size={20} strokeWidth={1.5} className="text-[#9B8CC4]" />
-            <span className="flex-1 text-left text-[14px] text-[#2A2240]">비밀번호 변경</span>
-            <ChevronRight size={16} strokeWidth={1.5} className="text-[#C5BAE8]" />
+            <span className="flex-1 text-left text-[14px] text-[#111111]">비밀번호 변경</span>
+            <ChevronRight size={16} strokeWidth={1.5} className="text-[#BEBEC4]" />
           </button>
         )}
         <button
@@ -664,20 +660,18 @@ function SettingsSheet({ open, onClose, slug, groomName, brideName, onPasswordCh
               // Kakao SDK not loaded fallback
             }
           }}
-          className="flex items-center gap-3 px-1 py-3.5 border-b border-[#F3F0FA]"
+          className="flex items-center gap-3 px-1 py-3.5 border-b border-[#F5F5F6]"
         >
-          <MessageCircle size={20} strokeWidth={1.5} className="text-[#9B8CC4]" />
-          <span className="flex-1 text-left text-[14px] text-[#2A2240]">카카오톡 공유</span>
-          <ChevronRight size={16} strokeWidth={1.5} className="text-[#C5BAE8]" />
+          <span className="flex-1 text-left text-[14px] text-[#111111]">카카오톡 공유</span>
+          <ChevronRight size={16} strokeWidth={1.5} className="text-[#BEBEC4]" />
         </button>
         {onNotificationEdit && (
           <button
             onClick={() => { onClose(); onNotificationEdit() }}
-            className="flex items-center gap-3 px-1 py-3.5 border-b border-[#F3F0FA]"
+            className="flex items-center gap-3 px-1 py-3.5 border-b border-[#F5F5F6]"
           >
-            <Bell size={20} strokeWidth={1.5} className="text-[#9B8CC4]" />
-            <span className="flex-1 text-left text-[14px] text-[#2A2240]">알림 설정</span>
-            <ChevronRight size={16} strokeWidth={1.5} className="text-[#C5BAE8]" />
+            <span className="flex-1 text-left text-[14px] text-[#111111]">알림 설정</span>
+            <ChevronRight size={16} strokeWidth={1.5} className="text-[#BEBEC4]" />
           </button>
         )}
         {onLogout && (
@@ -685,9 +679,8 @@ function SettingsSheet({ open, onClose, slug, groomName, brideName, onPasswordCh
             onClick={() => { onClose(); onLogout() }}
             className="flex items-center gap-3 px-1 py-3.5"
           >
-            <LogOut size={20} strokeWidth={1.5} className="text-[#D4899A]" />
-            <span className="flex-1 text-left text-[14px] text-[#D4899A]">로그아웃</span>
-            <ChevronRight size={16} strokeWidth={1.5} className="text-[#C5BAE8]" />
+            <span className="flex-1 text-left text-[14px] text-[#6A6A70]">로그아웃</span>
+            <ChevronRight size={16} strokeWidth={1.5} className="text-[#BEBEC4]" />
           </button>
         )}
       </div>
@@ -696,12 +689,12 @@ function SettingsSheet({ open, onClose, slug, groomName, brideName, onPasswordCh
 }
 
 /* ─── Section Header ─── */
-function SectionHeader({ title, count, icon }: { title: string; count: number; icon?: React.ReactNode }) {
+function SectionHeader({ title, count }: { title: string; count: number; icon?: React.ReactNode }) {
   return (
     <div className="flex items-center gap-2 mb-3">
-      {icon}
-      <h2 className="text-[15px] font-medium text-[#2A2240]">{title}</h2>
-      <span className="text-[12px] text-[#9B8CC4]">{count}</span>
+      {/* 제목과 뜻이 겹치는 아이콘은 그리지 않음 */}
+      <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[#111111]">{title}</h2>
+      <span className="text-[12px] text-[#8A8A90]">{count}</span>
     </div>
   )
 }
@@ -721,7 +714,7 @@ function EventCard({ ewg, onClick, onCostClick, isCompleted, needsSettlement }: 
 
   return (
     <GeunnalCard
-      className={`cursor-pointer active:scale-[0.98] transition-transform ${isCompleted ? 'opacity-60' : ''} ${needsSettlement ? 'border-[#D4899A]/40' : ''}`}
+      className={`cursor-pointer active:scale-[0.98] transition-transform ${isCompleted ? 'opacity-60' : ''} ${needsSettlement ? 'border-[#6A6A70]/40' : ''}`}
       onClick={onClick}
     >
       <div className="flex flex-col gap-2">
@@ -730,23 +723,23 @@ function EventCard({ ewg, onClick, onCostClick, isCompleted, needsSettlement }: 
           <GeunnalBadge variant={SIDE_BADGE_VARIANT[event.side]} className="text-[11px] px-2 py-0.5">
             {SIDE_LABELS[event.side]}
           </GeunnalBadge>
-          <span className="text-[15px] font-medium text-[#2A2240] flex-1 truncate">
+          <span className="text-[15px] font-semibold text-[#111111] flex-1 truncate">
             {event.name}
           </span>
           {event.area && (
-            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-[#EDEDF0] text-[#7A7A8A] shrink-0">
+            <span className="text-[10px] font-medium px-1.5 py-0.5 bg-[#EDEDF0] text-[#7A7A8A] shrink-0">
               {event.area}
             </span>
           )}
-          <GeunnalBadge variant={MEAL_BADGE_VARIANT[event.meal_type]} className="text-[11px] px-2 py-0.5">
+          <GeunnalBadge variant="plain" className="text-[11px] py-0.5">
             {MEAL_LABELS[event.meal_type]}
           </GeunnalBadge>
         </div>
 
         {/* Row 2: Date & Time */}
         <div className="flex items-center gap-1.5">
-          <Clock size={14} strokeWidth={1.5} className="text-[#9B8CC4] shrink-0" />
-          <span className="text-[13px] text-[#9B8CC4]">
+          <Clock size={14} strokeWidth={1.5} className="text-[#8A8A90] shrink-0" />
+          <span className="text-[13px] text-[#8A8A90]">
             {formatDate(event.date)} {formatTime(event.time)}
           </span>
         </div>
@@ -754,37 +747,35 @@ function EventCard({ ewg, onClick, onCostClick, isCompleted, needsSettlement }: 
         {/* Row 3: Area & Restaurant + Reservation */}
         {(event.restaurant || event.area) ? (
           <div className="flex items-center gap-1.5">
-            <MapPin size={14} strokeWidth={1.5} className="text-[#9B8CC4] shrink-0" />
-            <span className="text-[13px] text-[#9B8CC4] truncate flex-1">
+            <MapPin size={14} strokeWidth={1.5} className="text-[#8A8A90] shrink-0" />
+            <span className="text-[13px] text-[#8A8A90] truncate flex-1">
               {event.restaurant || event.area}
             </span>
             {event.restaurant && <ReservationBadge status={event.reservation_status} />}
           </div>
         ) : (
           <div className="flex items-center gap-1.5">
-            <MapPin size={14} strokeWidth={1.5} className="text-[#9B8CC4] shrink-0" />
-            <span className="text-[13px] text-[#9B8CC4]">장소 미정</span>
+            <span className="text-[13px] text-[#8A8A90]">장소 미정</span>
           </div>
         )}
 
         {/* Row 4: Guests & Cost */}
         <div className="flex items-center gap-1.5">
-          <Users size={14} strokeWidth={1.5} className="text-[#9B8CC4] shrink-0" />
-          <span className="text-[13px] text-[#9B8CC4]">
+          <span className="text-[13px] text-[#8A8A90]">
             {guestCount}명
           </span>
-          <span className="text-[#9B8CC4] mx-0.5">·</span>
+          <span className="text-[#8A8A90] mx-0.5">·</span>
           {costText ? (
             <button
               onClick={e => { e.stopPropagation(); onCostClick() }}
-              className="text-[13px] text-[#8B75D0] font-medium hover:underline"
+              className="text-[13px] text-[#111111] font-medium hover:underline"
             >
               {costText}
             </button>
           ) : (
             <button
               onClick={e => { e.stopPropagation(); onCostClick() }}
-              className="text-[13px] text-[#C5BAE8] hover:text-[#8B75D0] transition-colors"
+              className="text-[13px] text-[#BEBEC4] hover:text-[#111111] transition-colors"
             >
               비용 입력
             </button>
@@ -794,13 +785,12 @@ function EventCard({ ewg, onClick, onCostClick, isCompleted, needsSettlement }: 
         {/* Row 5: Contact progress */}
         {guests.length > 0 && (
           <div className="flex items-center gap-2">
-            <Phone size={13} strokeWidth={1.5} className="text-[#9B8CC4] shrink-0" />
-            <span className="text-[12px] text-[#9B8CC4]">
+            <span className="text-[12px] text-[#8A8A90]">
               연락 {contactedCount}/{guests.length}
             </span>
-            <div className="flex-1 h-1.5 bg-[#F9F7FD] rounded-full overflow-hidden">
+            <div className="flex-1 h-1.5 bg-[#FAFAFA] rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#8B75D0] rounded-full transition-all duration-300"
+                className="h-full bg-[#111111] rounded-full transition-all duration-300"
                 style={{ width: `${(contactedCount / guests.length) * 100}%` }}
               />
             </div>
@@ -811,9 +801,8 @@ function EventCard({ ewg, onClick, onCostClick, isCompleted, needsSettlement }: 
         {needsSettlement && !costText && (
           <button
             onClick={e => { e.stopPropagation(); onCostClick() }}
-            className="flex items-center justify-center gap-1.5 w-full py-2 bg-[#FAE9F0] text-[#D4899A] rounded-lg text-[12px] font-medium hover:bg-[#F5D4E0] transition-colors mt-1"
+            className="flex items-center justify-center gap-1.5 w-full py-2 bg-[#F3F3F4] text-[#6A6A70] text-[12px] font-medium hover:bg-[#EBEBED] transition-colors mt-1"
           >
-            <Wallet size={13} strokeWidth={1.5} />
             비용을 입력하면 정산이 완료됩니다
           </button>
         )}
@@ -824,7 +813,7 @@ function EventCard({ ewg, onClick, onCostClick, isCompleted, needsSettlement }: 
             {guests.map(g => (
               <span
                 key={g.id}
-                className="text-[11px] px-2 py-0.5 bg-[#F9F7FD] text-[#5A5270] rounded-xl"
+                className="text-[11px] px-2 py-0.5 bg-[#FAFAFA] text-[#3D3D40]"
               >
                 {g.name}
               </span>
@@ -854,11 +843,11 @@ function TBDEventCard({ ewg, onClick, onContactToggle }: {
           <GeunnalBadge variant={SIDE_BADGE_VARIANT[event.side]} className="text-[11px] px-2 py-0.5">
             {SIDE_LABELS[event.side]}
           </GeunnalBadge>
-          <span className="text-[15px] font-medium text-[#2A2240] flex-1 truncate">
+          <span className="text-[15px] font-semibold text-[#111111] flex-1 truncate">
             {event.name}
           </span>
           {event.area && (
-            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-[#EDEDF0] text-[#7A7A8A] shrink-0">
+            <span className="text-[10px] font-medium px-1.5 py-0.5 bg-[#EDEDF0] text-[#7A7A8A] shrink-0">
               {event.area}
             </span>
           )}
@@ -867,13 +856,12 @@ function TBDEventCard({ ewg, onClick, onContactToggle }: {
         {/* Row 2: TBD date + Area */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5">
-            <CalendarOff size={14} strokeWidth={1.5} className="text-[#9B8CC4] shrink-0" />
-            <span className="text-[13px] text-[#9B8CC4]">날짜 미정</span>
+            <span className="text-[13px] text-[#8A8A90]">날짜 미정</span>
           </div>
           {(event.restaurant || event.area) && (
             <div className="flex items-center gap-1.5">
-              <MapPin size={14} strokeWidth={1.5} className="text-[#9B8CC4] shrink-0" />
-              <span className="text-[13px] text-[#9B8CC4] truncate flex-1">
+              <MapPin size={14} strokeWidth={1.5} className="text-[#8A8A90] shrink-0" />
+              <span className="text-[13px] text-[#8A8A90] truncate flex-1">
                 {event.restaurant || event.area}
               </span>
               {event.restaurant && <ReservationBadge status={event.reservation_status} />}
@@ -884,13 +872,12 @@ function TBDEventCard({ ewg, onClick, onContactToggle }: {
         {/* Row 3: Contact progress */}
         {totalGuests > 0 && (
           <div className="flex items-center gap-2">
-            <Phone size={13} strokeWidth={1.5} className="text-[#9B8CC4] shrink-0" />
-            <span className="text-[12px] text-[#9B8CC4]">
+            <span className="text-[12px] text-[#8A8A90]">
               연락 {contactedCount}/{totalGuests}
             </span>
-            <div className="flex-1 h-1.5 bg-[#F9F7FD] rounded-full overflow-hidden">
+            <div className="flex-1 h-1.5 bg-[#FAFAFA] rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#8B75D0] rounded-full transition-all duration-300"
+                className="h-full bg-[#111111] rounded-full transition-all duration-300"
                 style={{ width: totalGuests > 0 ? `${(contactedCount / totalGuests) * 100}%` : '0%' }}
               />
             </div>
@@ -905,11 +892,11 @@ function TBDEventCard({ ewg, onClick, onContactToggle }: {
                 key={g.id}
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onContactToggle(event.id, g.id, g.contacted !== 1) }}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-xl transition-colors ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium transition-colors ${
                   g.contacted === 1
-                    ? 'bg-[#EDE9FA] text-[#8B75D0]'
-                    : 'bg-[#F9F7FD] text-[#5A5270]'
-                }`}
+                  ? 'bg-[#F3F3F4] text-[#111111]'
+                  : 'bg-[#FAFAFA] text-[#3D3D40]'
+                  }`}
               >
                 {g.contacted === 1 && <Check size={10} strokeWidth={2.5} />}
                 {g.name}
@@ -925,12 +912,12 @@ function TBDEventCard({ ewg, onClick, onContactToggle }: {
 /* ─── Reservation Badge ─── */
 function ReservationBadge({ status }: { status?: EventReservation }) {
   if (status === 'reserved') {
-    return <span className="text-[10px] px-2 py-0.5 bg-[#E8F5E9] text-[#66BB6A] rounded-full font-medium shrink-0">예약완료</span>
+    return <span className="text-[10px] px-2 py-0.5 bg-[#E8F5E9] text-[#66BB6A] font-medium shrink-0">예약완료</span>
   }
   if (status === 'unavailable') {
-    return <span className="text-[10px] px-2 py-0.5 bg-[#FFEBEE] text-[#EF5350] rounded-full font-medium shrink-0">예약불가</span>
+    return <span className="text-[10px] px-2 py-0.5 bg-[#FFEBEE] text-[#EF5350] font-medium shrink-0">예약불가</span>
   }
-  return <span className="text-[10px] px-2 py-0.5 bg-[#F9F7FD] text-[#C5BAE8] rounded-full shrink-0">미예약</span>
+  return <span className="text-[10px] px-2 py-0.5 bg-[#FAFAFA] text-[#BEBEC4] shrink-0">미예약</span>
 }
 
 /* ─── Cost Breakdown with Side Tabs ─── */
@@ -952,21 +939,21 @@ function CostBreakdown({ costEvents }: { costEvents: CostEvent[] }) {
   const subPerPerson = subGuests > 0 ? Math.round(subTotal / subGuests) : 0
 
   return (
-    <div className="flex flex-col gap-2 bg-[#F9F7FD] rounded-lg p-3">
-      <p className="text-[12px] font-medium text-[#9B8CC4]">모임별 상세</p>
+    <div className="flex flex-col gap-2 bg-[#FAFAFA] p-3">
+      <p className="text-[12px] font-medium text-[#8A8A90]">모임별 상세</p>
 
       {/* Side tabs */}
-      <div className="flex gap-1 bg-white rounded-lg p-0.5">
+      <div className="flex gap-1 bg-white p-0.5">
         {TABS.map(({ value, label }) => (
           <button
             key={value}
             onClick={() => setTab(value)}
             className={`
-              flex-1 py-1.5 text-[11px] font-medium rounded-md transition-all
-              ${tab === value
-                ? 'bg-[#EDE9FA] text-[#8B75D0] shadow-sm'
-                : 'text-[#9B8CC4] hover:text-[#5A5270]'
-              }
+            flex-1 py-1.5 text-[11px] font-medium transition-all
+            ${tab === value
+            ? 'bg-[#F3F3F4] text-[#111111]'
+            : 'text-[#8A8A90] hover:text-[#3D3D40]'
+            }
             `}
           >
             {label}
@@ -976,7 +963,7 @@ function CostBreakdown({ costEvents }: { costEvents: CostEvent[] }) {
 
       {/* Filtered events */}
       {filtered.length === 0 ? (
-        <p className="text-[12px] text-[#9B8CC4] py-2 text-center">해당 항목이 없습니다</p>
+        <p className="text-[12px] text-[#8A8A90] py-2 text-center">해당 항목이 없습니다</p>
       ) : (
         <>
           {filtered.map((ce, i) => (
@@ -984,24 +971,24 @@ function CostBreakdown({ costEvents }: { costEvents: CostEvent[] }) {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   {tab === 'all' && (
-                    <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-xl ${
-                      ce.side === 'groom' ? 'bg-[#EDE9FA] text-[#8B75D0]'
-                        : ce.side === 'bride' ? 'bg-[#FAE9F0] text-[#D4899A]'
-                        : 'bg-[#E8E4F0] text-[#9B8CC4]'
-                    }`}>
+                    <span className={`text-[10px] font-medium px-1.5 py-0.5 ${
+                      ce.side === 'groom' ? 'bg-[#F3F3F4] text-[#111111]'
+                      : ce.side === 'bride' ? 'bg-[#F3F3F4] text-[#6A6A70]'
+                      : 'bg-[#E6E6E8] text-[#8A8A90]'
+                      }`}>
                       {SIDE_LABELS[ce.side]}
                     </span>
                   )}
-                  <span className="text-[13px] text-[#2A2240] font-medium">{ce.name}</span>
+                  <span className="text-[13px] text-[#111111] font-medium">{ce.name}</span>
                 </div>
-                <span className="text-[13px] text-[#5A5270] font-medium">{ce.cost.toLocaleString()}원</span>
+                <span className="text-[13px] text-[#3D3D40] font-medium">{ce.cost.toLocaleString()}원</span>
               </div>
               <div className="flex items-center justify-between pl-0.5">
-                <span className="text-[11px] text-[#9B8CC4]">
+                <span className="text-[11px] text-[#8A8A90]">
                   {ce.guests > 0 ? `${ce.guests}명 참석` : '참석자 미정'}
                 </span>
                 {ce.perPerson > 0 && (
-                  <span className="text-[11px] text-[#8B75D0] font-medium">
+                  <span className="text-[11px] text-[#111111] font-medium">
                     1인당 ≈ {ce.perPerson.toLocaleString()}원
                   </span>
                 )}
@@ -1011,15 +998,15 @@ function CostBreakdown({ costEvents }: { costEvents: CostEvent[] }) {
 
           {filtered.length > 1 && (
             <>
-              <div className="border-t border-[#E8E4F0] my-0.5" />
+              <div className="border-t border-[#E6E6E8] my-0.5" />
               <div className="flex justify-between text-[12px]">
-                <span className="text-[#9B8CC4] font-medium">소계</span>
-                <span className="text-[#2A2240] font-semibold">{subTotal.toLocaleString()}원</span>
+                <span className="text-[#8A8A90] font-medium">소계</span>
+                <span className="text-[#111111] font-semibold">{subTotal.toLocaleString()}원</span>
               </div>
               <div className="flex justify-between text-[11px]">
-                <span className="text-[#9B8CC4]">{subGuests}명</span>
+                <span className="text-[#8A8A90]">{subGuests}명</span>
                 {subPerPerson > 0 && (
-                  <span className="text-[#8B75D0] font-medium">1인당 ≈ {subPerPerson.toLocaleString()}원</span>
+                  <span className="text-[#111111] font-medium">1인당 ≈ {subPerPerson.toLocaleString()}원</span>
                 )}
               </div>
             </>

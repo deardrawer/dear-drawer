@@ -225,3 +225,12 @@
   font-style: normal;
   font-display: swap;
 }
+
+/* Galmuri14 — 하객이 남긴 메시지 (픽셀 글꼴, 14px 격자) */
+@font-face {
+  font-family: 'Galmuri14';
+  src: url('https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri14.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}

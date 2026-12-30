@@ -94,9 +94,9 @@ export default function CostEditModal({
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* Event Info */}
         {event && (
-          <div className="p-4 bg-[#F9F7FD] rounded-xl border border-[#E8E4F0]">
-            <h4 className="font-semibold text-[#2A2240] mb-1">{event.name}</h4>
-            <p className="text-sm text-[#5A5270]">
+          <div className="p-4 bg-[#FAFAFA] border border-[#E6E6E8]">
+            <h4 className="font-semibold text-[#111111] mb-1">{event.name}</h4>
+            <p className="text-sm text-[#3D3D40]">
               예상 인원: {guestCount}명
             </p>
           </div>
@@ -104,19 +104,19 @@ export default function CostEditModal({
 
         {/* Total Cost Input */}
         <div>
-          <label className="block text-sm font-medium text-[#2A2240] mb-2">
+          <label className="block text-sm font-medium text-[#111111] mb-2">
             총 비용
           </label>
           <div className="relative">
-            <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9B8CC4]" />
+            <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#8A8A90]" />
             <input
               type="text"
               value={formatCurrency(totalCost)}
               onChange={(e) => handleCostChange(e.target.value)}
               placeholder="0"
-              className="w-full pl-10 pr-12 py-3 bg-[#F9F7FD] border border-[#E8E4F0] rounded-xl text-[#2A2240] placeholder:text-[#C5BAE8] focus:outline-none focus:border-[#8B75D0] focus:ring-2 focus:ring-[#8B75D0]/20 text-right"
+              className="w-full pl-10 pr-12 py-3 bg-white border border-[#E6E6E8] text-[#111111] placeholder:text-[#BEBEC4] focus:outline-none focus:border-[#111111] focus:ring-2 focus:ring-[#111111]/20 text-right"
             />
-            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[#5A5270] text-sm">
+            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[#3D3D40] text-sm">
               원
             </span>
           </div>
@@ -124,10 +124,10 @@ export default function CostEditModal({
 
         {/* Per Person Calculation */}
         {totalCost.trim() !== '' && guestCount > 0 && (
-          <div className="p-4 bg-[#EDE9FA] rounded-xl border border-[#8B75D0]/20">
+          <div className="p-4 bg-[#F3F3F4] border border-[#111111]/20">
             <div className="flex items-center justify-between">
-              <span className="text-sm text-[#5A5270]">1인당 비용</span>
-              <span className="text-lg font-semibold text-[#8B75D0]">
+              <span className="text-sm text-[#3D3D40]">1인당 비용</span>
+              <span className="text-lg font-semibold text-[#111111]">
                 {perPersonCost.toLocaleString('ko-KR')}원
               </span>
             </div>
@@ -136,10 +136,10 @@ export default function CostEditModal({
 
         {/* Note */}
         <div className="space-y-1.5">
-          <p className="text-xs text-[#9B8CC4]">
+          <p className="text-xs text-[#8A8A90]">
             비용을 입력하면 모임 상태가 완료로 변경됩니다.
           </p>
-          <p className="text-xs text-[#9B8CC4]">
+          <p className="text-xs text-[#8A8A90]">
             비용을 비워두면 미입력 상태로 저장됩니다.
           </p>
         </div>
@@ -149,14 +149,14 @@ export default function CostEditModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 px-4 py-3 bg-[#F9F7FD] text-[#5A5270] rounded-xl font-medium hover:bg-[#EDE9FA] transition-colors"
+            className="flex-1 px-4 py-3 bg-[#FAFAFA] text-[#3D3D40] font-medium hover:bg-[#F3F3F4] transition-colors"
           >
             취소
           </button>
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 px-4 py-3 bg-[#8B75D0] text-white rounded-xl font-medium hover:bg-[#7A64BF] transition-colors disabled:opacity-50"
+            className="flex-1 px-4 py-3 bg-[#111111] text-white font-medium hover:bg-[#111111] transition-colors disabled:opacity-50"
           >
             {loading ? '저장 중...' : '저장'}
           </button>

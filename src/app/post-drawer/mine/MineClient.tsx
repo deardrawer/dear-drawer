@@ -305,8 +305,8 @@ export default function MineClient({ initialView = 'home' }: { initialView?: 'ho
 
         {/* 1. 우리의 우표 (커플 단위) */}
         <section className="sect">
-          <h2>우리의 우표</h2>
-          <p className="setdesc">결혼식부터 100일 · 1년 · 2년, 해마다 그날의 마음을 우표로 남겨요. 두 사람의 서랍에 쌓입니다.</p>
+          <h2>우리의 기록</h2>
+          <p className="setdesc">결혼식부터 100일 · 1년 · 2년, 해마다 그날의 마음을 기록으로 남겨요. 두 사람의 서랍에 쌓입니다.</p>
           <div className="tmstrip">
             {caps.map((c) => (
               <button
@@ -315,7 +315,7 @@ export default function MineClient({ initialView = 'home' }: { initialView?: 'ho
                 className={`tmcard${c.recorded ? ' done' : ''}${c.unlocked ? ' editable' : ' locked'}`}
                 onClick={() => openCapsule(c)}
                 disabled={!c.unlocked}
-                aria-label={`${c.label} 우표`}
+                aria-label={`${c.label} 기록`}
               >
                 <div className="tmstamp">
                   {c.photo ? (
@@ -334,7 +334,7 @@ export default function MineClient({ initialView = 'home' }: { initialView?: 'ho
               </button>
             ))}
             {canAddYear && (
-              <button type="button" className="tmcard tmadd-card editable" onClick={addCapYear} disabled={capAdding} aria-label="우표 추가">
+              <button type="button" className="tmcard tmadd-card editable" onClick={addCapYear} disabled={capAdding} aria-label="기록 추가">
                 <div className="tmstamp"><span className="tmadd">＋</span></div>
                 <div className="tmlabel">추가</div>
                 <div className="tmstat">{capAdding ? '추가 중…' : '해마다'}</div>
@@ -494,7 +494,7 @@ export default function MineClient({ initialView = 'home' }: { initialView?: 'ho
         <div onClick={closeCapsule} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, zIndex: 70 }}>
           <div className="capmodal" onClick={(e) => e.stopPropagation()}>
             <button type="button" className="lb-close" onClick={closeCapsule} aria-label="닫기">✕</button>
-            <h3 className="capttl">{currentCap.key === 'wedding' ? '결혼식' : currentCap.label} 우표</h3>
+            <h3 className="capttl">{currentCap.key === 'wedding' ? '결혼식' : currentCap.label} 기록</h3>
             {currentCap.dateIso && <p className="capdate">{fmtDate(currentCap.dateIso)}</p>}
             <div className={`capphoto${currentCap.photo ? '' : ' noimg'}`}>
               {currentCap.photo ? (

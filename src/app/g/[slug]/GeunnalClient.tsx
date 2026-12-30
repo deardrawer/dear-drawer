@@ -229,8 +229,8 @@ export default function GeunnalClient({
     return (
       <div className="geunnal-page flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-[#8B75D0] border-t-transparent rounded-full animate-spin" />
-          <p className="text-[14px] text-[#9B8CC4]">로딩 중...</p>
+          <div className="w-8 h-8 border-2 border-[#111111] border-t-transparent rounded-full animate-spin" />
+          <p className="text-[14px] text-[#8A8A90]">로딩 중...</p>
         </div>
       </div>
     )
@@ -329,14 +329,14 @@ export default function GeunnalClient({
 
       {/* Exit Toast */}
       {showExitToast && (
-        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[#2A2240]/85 text-white text-[13px] font-medium shadow-lg animate-fade-in whitespace-nowrap">
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 bg-[#111111]/85 text-white text-[13px] font-medium animate-fade-in whitespace-nowrap">
           뒤로 버튼을 한 번 더 누르면 종료됩니다
         </div>
       )}
 
       {/* Session Expired Toast */}
       {sessionExpiredToast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-[#D4899A] text-white text-[14px] font-medium shadow-lg animate-fade-in whitespace-nowrap">
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-5 py-3 bg-[#6A6A70] text-white text-[14px] font-medium animate-fade-in whitespace-nowrap">
           세션이 만료되었습니다. 다시 로그인해주세요.
         </div>
       )}

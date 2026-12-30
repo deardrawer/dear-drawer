@@ -1,10 +1,10 @@
 'use client'
 
 /**
- * BlobAvatar — 사람 얼굴 일러스트 아바타
- * 12 헤어스타일 × 2 컬러(분홍/하늘) × 6 표정 = 144 조합
- * 24개 큐레이션 프리셋
- */
+* BlobAvatar — 사람 얼굴 일러스트 아바타
+* 12 헤어스타일 × 2 컬러(분홍/하늘) × 6 표정 = 144 조합
+* 24개 큐레이션 프리셋
+*/
 
 // Preset indices
 export const GROOM_AVATAR_START = 0
@@ -13,7 +13,7 @@ export const AVATARS_PER_SIDE = 12
 
 // Constants
 const SKIN = '#FDEBD3'
-const FEAT = '#2A2240'
+const FEAT = '#111111'
 
 // 2 accent colors: 분홍 & 하늘
 const hairColors = [
@@ -261,7 +261,7 @@ export default function BlobAvatar({
   const borderClass = selected
     ? 'ring-2 ring-[#90CAF9] ring-offset-2 rounded-full'
     : showBorder
-      ? 'ring-2 ring-[#8B75D0] rounded-full'
+      ? 'ring-2 ring-[#111111] rounded-full'
       : ''
 
   return (

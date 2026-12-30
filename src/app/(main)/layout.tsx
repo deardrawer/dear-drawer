@@ -116,7 +116,7 @@ export default function MainLayout({
                 href="/post-drawer"
                 className="text-sm transition-colors tracking-wide text-gray-500 hover:text-black"
               >
-                POST DRAWER
+                Our Drawer.
               </Link>
               <Link
                 href="/faq"
@@ -194,7 +194,7 @@ export default function MainLayout({
                 className="px-4 py-3 text-sm rounded-lg transition-colors text-gray-500 hover:bg-gray-50"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
-                POST DRAWER
+                Our Drawer.
               </Link>
               <Link
                 href="/faq"

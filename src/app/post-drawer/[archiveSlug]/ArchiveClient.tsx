@@ -197,7 +197,7 @@ export default function ArchiveClient({ archiveSlug }: { archiveSlug: string }) 
   const openCapsule = (c: CapsuleStamp) => {
     if (!c.unlocked) return // 잠긴 마일스톤은 열 수 없음(결혼식·열린 마일스톤만)
     setCapsuleKey(c.key)
-    setCapsuleMode(c.recorded ? 'view' : 'edit') // 기록된 우표는 엽서로 보기, 빈 우표는 바로 편집
+    setCapsuleMode(c.recorded ? 'view' : 'edit') // 채워진 기록은 엽서로 보기, 빈 기록은 바로 편집
     setCapsuleMsg(c.message || '')
     setCapsuleErr('')
   }
@@ -494,9 +494,9 @@ export default function ArchiveClient({ archiveSlug }: { archiveSlug: string }) 
 
         {/* 우리의 우표 — 결혼식 + 타임머신(100일/1년/2년/3년). 우표를 눌러 사진·한마디 남기기 */}
         <section className="sect">
-          <h2>우리의 우표</h2>
+          <h2>우리의 기록</h2>
           <p className="setdesc">
-            결혼식부터 100일 · 1년 · 2년, 해마다 그날이 오면 그때의 마음을 사진 한 장과 함께 우표로 남겨요.
+            결혼식부터 100일 · 1년 · 2년, 해마다 그날이 오면 그때의 마음을 사진 한 장과 함께 기록으로 남겨요.
             <br />
             두 사람만의 서랍에 쌓입니다.
           </p>
@@ -510,7 +510,7 @@ export default function ArchiveClient({ archiveSlug }: { archiveSlug: string }) 
                   className={`tmcard${c.recorded ? ' done' : ''}${!c.unlocked ? ' locked' : ''}${editable ? ' editable' : ''}`}
                   onClick={() => openCapsule(c)}
                   disabled={!editable}
-                  aria-label={`${c.label} 우표`}
+                  aria-label={`${c.label} 기록`}
                 >
                   <div className="tmstamp">
                     {c.photo ? (
@@ -536,7 +536,7 @@ export default function ArchiveClient({ archiveSlug }: { archiveSlug: string }) 
             })}
             {/* 해마다 우표 한 칸 추가 — 마지막 우표가 채워졌을 때만(최대 30년) */}
             {canAddYear && (
-              <button type="button" className="tmcard tmadd-card editable" onClick={addCapsuleYear} disabled={capsuleAdding} aria-label="우표 추가">
+              <button type="button" className="tmcard tmadd-card editable" onClick={addCapsuleYear} disabled={capsuleAdding} aria-label="기록 추가">
                 <div className="tmstamp tmadd-stamp"><span className="tmadd">＋</span></div>
                 <div className="tmlabel">추가</div>
                 <div className="tmstat">{capsuleAdding ? '추가 중…' : '해마다'}</div>
@@ -737,7 +737,7 @@ export default function ArchiveClient({ archiveSlug }: { archiveSlug: string }) 
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
                     </button>
                   )}
-                  {currentCapsule.label} 우표
+                  {currentCapsule.label} 기록
                 </h3>
                 {currentCapsule.dateIso && <p className="capdate">{fmtDate(currentCapsule.dateIso)}</p>}
                 <div className="capphoto">

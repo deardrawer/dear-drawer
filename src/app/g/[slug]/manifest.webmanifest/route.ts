@@ -12,8 +12,8 @@ export async function GET(
     start_url: `/g/${slug}`,
     scope: `/g/${slug}`,
     display: 'standalone',
-    background_color: '#F9F7FD',
-    theme_color: '#8B75D0',
+    background_color: '#FAFAFA',
+    theme_color: '#111111',
     orientation: 'portrait',
     icons: [
       {

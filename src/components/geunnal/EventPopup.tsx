@@ -1,6 +1,6 @@
 'use client'
 import { useState, useCallback, useEffect, useMemo } from 'react'
-import { X, ChevronLeft, ChevronRight, Clock, MapPin, Users, Plus } from 'lucide-react'
+import { X, ChevronLeft, ChevronRight, Clock, MapPin, Users } from 'lucide-react'
 import { GeunnalEvent, EventGuest } from '@/types/geunnal'
 import GeunnalBadge from './Badge'
 
@@ -92,15 +92,15 @@ export default function EventPopup({ open, onClose, events, eventsWithGuests, on
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
 
       {/* Popup */}
-      <div className="relative w-full max-w-sm bg-white rounded-2xl shadow-lg overflow-hidden">
+      <div className="relative w-full max-w-sm bg-white overflow-hidden ring-1 ring-inset ring-[rgba(17,17,17,0.12)]">
         {/* Date header + Close */}
         <div className="flex items-center justify-center pt-4 pb-2 px-5 relative">
-          <p className="text-[14px] font-medium text-[#2A2240]">{formatDateFull(currentDate)}</p>
+          <p className="text-[14px] font-medium text-[#111111]">{formatDateFull(currentDate)}</p>
           <button
             onClick={onClose}
-            className="absolute right-4 top-3.5 w-8 h-8 flex items-center justify-center rounded-full hover:bg-[#F9F7FD] transition-colors"
+            className="absolute right-4 top-3.5 w-8 h-8 flex items-center justify-center rounded-full hover:bg-[#FAFAFA] transition-colors"
           >
-            <X size={18} strokeWidth={1.5} className="text-[#9B8CC4]" />
+            <X size={18} strokeWidth={1.5} className="text-[#8A8A90]" />
           </button>
         </div>
 
@@ -115,9 +115,9 @@ export default function EventPopup({ open, onClose, events, eventsWithGuests, on
                     onClick={() => setEventIndex(i)}
                     className={`rounded-full transition-all ${
                       i === safeIndex
-                        ? 'w-4 h-1.5 bg-[#8B75D0]'
-                        : 'w-1.5 h-1.5 bg-[#E8E4F0]'
-                    }`}
+                      ? 'w-4 h-1.5 bg-[#111111]'
+                      : 'w-1.5 h-1.5 bg-[#E6E6E8]'
+                      }`}
                   />
                 ))}
               </div>
@@ -128,22 +128,22 @@ export default function EventPopup({ open, onClose, events, eventsWithGuests, on
               {/* Badges */}
               <div className="flex items-center gap-2 mb-2">
                 <GeunnalBadge
-                  variant={event!.side === 'groom' ? 'lavender' : event!.side === 'bride' ? 'blush' : 'soft'}
+                  variant={event!.side === 'groom' ? 'groom' : event!.side === 'bride' ? 'bride' : 'both'}
                 >
                   {SIDE_LABELS[event!.side] || '공동'}
                 </GeunnalBadge>
-                <GeunnalBadge variant="soft">
+                <GeunnalBadge variant="plain">
                   {MEAL_LABELS[event!.meal_type] || '기타'}
                 </GeunnalBadge>
                 {event!.area && (
-                  <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#EDEDF0] text-[#7A7A8A]">
+                  <span className="text-[11px] font-medium px-2 py-0.5 bg-[#EDEDF0] text-[#7A7A8A]">
                     {event!.area}
                   </span>
                 )}
               </div>
 
               {/* Event Name */}
-              <h3 className="text-[17px] font-semibold text-[#2A2240] mb-3">
+              <h3 className="text-[17px] font-semibold text-[#111111] mb-3">
                 {event!.name}
               </h3>
 
@@ -151,19 +151,19 @@ export default function EventPopup({ open, onClose, events, eventsWithGuests, on
               <div className="flex flex-col gap-2.5">
                 {event!.time && (
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-full bg-[#EDE9FA] flex items-center justify-center shrink-0 mt-0.5">
-                      <Clock size={14} strokeWidth={1.5} className="text-[#8B75D0]" />
+                    <div className="w-8 h-8 rounded-full bg-[#F3F3F4] flex items-center justify-center shrink-0 mt-0.5">
+                      <Clock size={14} strokeWidth={1.5} className="text-[#111111]" />
                     </div>
-                    <p className="text-[14px] text-[#2A2240] mt-1.5">{formatTime(event!.time)}</p>
+                    <p className="text-[14px] text-[#111111] mt-1.5">{formatTime(event!.time)}</p>
                   </div>
                 )}
 
                 {locationText && (
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-full bg-[#FAE9F0] flex items-center justify-center shrink-0 mt-0.5">
-                      <MapPin size={14} strokeWidth={1.5} className="text-[#D4899A]" />
+                    <div className="w-8 h-8 rounded-full bg-[#F3F3F4] flex items-center justify-center shrink-0 mt-0.5">
+                      <MapPin size={14} strokeWidth={1.5} className="text-[#6A6A70]" />
                     </div>
-                    <p className="text-[14px] text-[#2A2240] mt-1.5">{locationText}</p>
+                    <p className="text-[14px] text-[#111111] mt-1.5">{locationText}</p>
                   </div>
                 )}
 
@@ -173,11 +173,11 @@ export default function EventPopup({ open, onClose, events, eventsWithGuests, on
                       <Users size={14} strokeWidth={1.5} className="text-[#66BB6A]" />
                     </div>
                     <div>
-                      <p className="text-[14px] text-[#2A2240]">
+                      <p className="text-[14px] text-[#111111]">
                         참석자 {guests.length || event!.expected_guests}명
                       </p>
                       {guests.length > 0 && (
-                        <p className="text-[12px] text-[#9B8CC4]">
+                        <p className="text-[12px] text-[#8A8A90]">
                           {guests.map(g => g.name).join(', ')}
                         </p>
                       )}
@@ -197,9 +197,9 @@ export default function EventPopup({ open, onClose, events, eventsWithGuests, on
                     handlePrevDay()
                   }
                 }}
-                className="w-9 h-9 flex items-center justify-center rounded-full border border-[#E8E4F0] hover:bg-[#F9F7FD] transition-colors"
+                className="w-9 h-9 flex items-center justify-center rounded-full border border-[#E6E6E8] hover:bg-[#FAFAFA] transition-colors"
               >
-                <ChevronLeft size={18} strokeWidth={1.5} className="text-[#5A5270]" />
+                <ChevronLeft size={18} strokeWidth={1.5} className="text-[#3D3D40]" />
               </button>
 
               <button
@@ -207,7 +207,7 @@ export default function EventPopup({ open, onClose, events, eventsWithGuests, on
                   onEventClick(event!.id)
                   onClose()
                 }}
-                className="px-5 py-2 rounded-full border border-[#8B75D0] text-[#8B75D0] text-[13px] font-medium hover:bg-[#EDE9FA]/30 active:scale-[0.97] transition-all"
+                className="px-5 py-2 border border-[#111111] text-[#111111] text-[13px] font-medium hover:bg-[#F3F3F4]/30 active:scale-[0.97] transition-all"
               >
                 상세 보기
               </button>
@@ -220,9 +220,9 @@ export default function EventPopup({ open, onClose, events, eventsWithGuests, on
                     handleNextDay()
                   }
                 }}
-                className="w-9 h-9 flex items-center justify-center rounded-full border border-[#E8E4F0] hover:bg-[#F9F7FD] transition-colors"
+                className="w-9 h-9 flex items-center justify-center rounded-full border border-[#E6E6E8] hover:bg-[#FAFAFA] transition-colors"
               >
-                <ChevronRight size={18} strokeWidth={1.5} className="text-[#5A5270]" />
+                <ChevronRight size={18} strokeWidth={1.5} className="text-[#3D3D40]" />
               </button>
             </div>
           </>
@@ -230,16 +230,17 @@ export default function EventPopup({ open, onClose, events, eventsWithGuests, on
           <>
             {/* Empty date */}
             <div className="px-5 py-8 text-center">
-              <p className="text-[14px] text-[#9B8CC4]">이 날짜에 모임이 없습니다</p>
+              <p className="dd-serif italic text-[28px] leading-[1.1] text-[#111111] mb-2">No gatherings yet.</p>
+              <p className="text-[13px] text-[#8A8A90]">이 날짜에 모임이 없습니다</p>
             </div>
 
             {/* Footer: Day Navigation + Add Button */}
             <div className="flex items-center justify-between px-5 py-4">
               <button
                 onClick={handlePrevDay}
-                className="w-9 h-9 flex items-center justify-center rounded-full border border-[#E8E4F0] hover:bg-[#F9F7FD] transition-colors"
+                className="w-9 h-9 flex items-center justify-center rounded-full border border-[#E6E6E8] hover:bg-[#FAFAFA] transition-colors"
               >
-                <ChevronLeft size={18} strokeWidth={1.5} className="text-[#5A5270]" />
+                <ChevronLeft size={18} strokeWidth={1.5} className="text-[#3D3D40]" />
               </button>
 
               {onAddEvent && (
@@ -248,18 +249,17 @@ export default function EventPopup({ open, onClose, events, eventsWithGuests, on
                     onAddEvent(currentDate)
                     onClose()
                   }}
-                  className="px-5 py-2 rounded-full bg-[#8B75D0] text-white text-[13px] font-medium flex items-center gap-1.5 hover:bg-[#7A64BF] active:scale-[0.97] transition-all"
+                  className="px-5 py-2 bg-[#111111] text-white text-[13px] font-medium flex items-center gap-1.5 hover:bg-[#111111] active:scale-[0.97] transition-all"
                 >
-                  <Plus size={14} strokeWidth={2} />
                   모임 추가
                 </button>
               )}
 
               <button
                 onClick={handleNextDay}
-                className="w-9 h-9 flex items-center justify-center rounded-full border border-[#E8E4F0] hover:bg-[#F9F7FD] transition-colors"
+                className="w-9 h-9 flex items-center justify-center rounded-full border border-[#E6E6E8] hover:bg-[#FAFAFA] transition-colors"
               >
-                <ChevronRight size={18} strokeWidth={1.5} className="text-[#5A5270]" />
+                <ChevronRight size={18} strokeWidth={1.5} className="text-[#3D3D40]" />
               </button>
             </div>
           </>

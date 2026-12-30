@@ -31,15 +31,17 @@ export interface BottleApi {
 
 /* ───────── 병 모양 ───────── */
 const GT = 0.04             // 유리 두께
-const NECK_TOP = 2.72, PIVOT = 1.1
+const NECK_TOP = 2.4, PIVOT = 1.05
 const BODY_W = 0.76
-const BOTTOM_T = 0.2        // 두꺼운 유리 바닥
+const BOTTOM_T = 0.26       // 두꺼운 유리 바닥 (투명한 두께감)
 const innerRight: [number, number][] = (() => {
-  const pts: [number, number][] = [[0, 0], [0.6, 0]]
-  for (let i = 1; i <= 8; i++) { const t = -Math.PI / 2 + (i / 8) * (Math.PI / 2); pts.push([0.6 + Math.cos(t) * 0.16, 0.16 + Math.sin(t) * 0.16]) }
-  pts.push([0.76, 1.55])
-  const P0 = [0.76, 1.55], P1 = [0.77, 2.08], P2 = [0.44, 2.22], P3 = [0.31, 2.28]
-  for (let i = 1; i <= 10; i++) { const t = i / 10, u = 1 - t; pts.push([u * u * u * P0[0] + 3 * u * u * t * P1[0] + 3 * u * t * t * P2[0] + t * t * t * P3[0], u * u * u * P0[1] + 3 * u * u * t * P1[1] + 3 * u * t * t * P2[1] + t * t * t * P3[1]]) }
+  const pts: [number, number][] = [[0, 0], [0.52, 0]]
+  // 바닥 모서리 — 반지름을 키워 손으로 빚은 듯 부드럽게
+  for (let i = 1; i <= 12; i++) { const t = -Math.PI / 2 + (i / 12) * (Math.PI / 2); pts.push([0.52 + Math.cos(t) * 0.24, 0.24 + Math.sin(t) * 0.24]) }
+  pts.push([0.76, 1.3])
+  // 어깨 — 둥글게 내려앉는 약병 어깨 → 짧고 곧은 목
+  const P0 = [0.76, 1.3], P1 = [0.775, 1.76], P2 = [0.31, 1.78], P3 = [0.31, 1.98]
+  for (let i = 1; i <= 16; i++) { const t = i / 16, u = 1 - t; pts.push([u * u * u * P0[0] + 3 * u * u * t * P1[0] + 3 * u * t * t * P2[0] + t * t * t * P3[0], u * u * u * P0[1] + 3 * u * u * t * P1[1] + 3 * u * t * t * P2[1] + t * t * t * P3[1]]) }
   pts.push([0.31, NECK_TOP])
   return pts
 })()
@@ -72,20 +74,24 @@ export async function createBottle(stage: HTMLElement, initial: BottleCharm[], o
   scene.background = clear ? null : bg
   const pmrem = new THREE.PMREMGenerator(renderer)
   {
-    // 반사 환경 — 스튜디오 (왼쪽 큰 창 · 오른쪽 작은 창 · 위 조명), 라벤더빛
-    const env = new THREE.Scene(); env.background = new THREE.Color('#d8d3e4')
-    const box = (w: number, h: number, x: number, y: number, z: number, k: number) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k * 0.98, k * 0.97, k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m) }
-    box(2.6, 7, -5.5, 1.5, 3.5, 5.5); box(1.4, 4.5, 5.5, 1, 2.5, 3); box(7, 2.2, 0, 7, 1, 3.2); box(8, 3, 0, -4, -6, 0.6)
+    // 반사 환경 — 자연광 스튜디오 (왼쪽 큰 창 · 오른쪽 작은 창 · 위 조명), 중립 · 살짝 따뜻하게
+    const env = new THREE.Scene(); env.background = new THREE.Color('#d9d9d6')
+    const box = (w: number, h: number, x: number, y: number, z: number, k: number) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k * 0.985, k * 0.96), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m) }
+    box(3.4, 7, -5.5, 1.5, 3.5, 4.2); box(1.2, 4, 5.5, 1, 2.5, 1.6); box(7, 2.2, 0, 7, 1, 2.4); box(8, 3, 0, -4, -6, 0.5)
+    // 어두운 면 — 유리 가장자리 · 조각 윤곽에 비쳐 형태와 반짝임이 살아나게 (실제 스튜디오의 검은 판)
+    box(1.6, 7, 6.2, 1.2, -1.5, 0.06); box(1.4, 7, -6.2, 1.2, -1.2, 0.08); box(9, 1.4, 0, -1.2, 5.5, 0.12)
     scene.environment = pmrem.fromScene(env, 0.02).texture
   }
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50)
-  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(2.5, 5, 4); scene.add(key)
-  scene.add(new THREE.AmbientLight(0xf6f2ff, 0.7))
-  const fill = new THREE.DirectionalLight(0xf6f0ff, 0.6); fill.position.set(-3, 2, 3); scene.add(fill)
-  // 바닥 그림자 — 보랏빛 둥근 그림자
-  const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!; const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(60,48,96,0.36)'); g.addColorStop(0.55, 'rgba(60,48,96,0.13)'); g.addColorStop(1, 'rgba(60,48,96,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c) })()
+  const key = new THREE.DirectionalLight(0xfffaf2, 1.5); key.position.set(-2.5, 5, 4); scene.add(key)
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d6d2, 0.55))
+  const fill = new THREE.DirectionalLight(0xf2f4f6, 0.35); fill.position.set(3, 2, 3); scene.add(fill)
+  // 뒤에서 오는 테두리 빛 — 병 윤곽과 조각 가장자리를 같은 빛으로 살짝 밝힘
+  const rim = new THREE.DirectionalLight(0xffffff, 0.7); rim.position.set(0.5, 3, -4); scene.add(rim)
+  // 바닥 그림자 — 중립 회색, 넓고 은은하게
+  const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!; const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(28,28,30,0.22)'); g.addColorStop(0.5, 'rgba(28,28,30,0.07)'); g.addColorStop(1, 'rgba(28,28,30,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c) })()
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }))
-  shadow.rotation.x = -Math.PI / 2; shadow.scale.set(1.25, 0.42, 1); shadow.position.y = -0.005; scene.add(shadow)
+  shadow.rotation.x = -Math.PI / 2; shadow.scale.set(1.15, 0.34, 1); shadow.position.y = -0.005; scene.add(shadow)
 
   /* ───────── 병 ───────── */
   const bottle = new THREE.Group(); bottle.position.y = PIVOT; scene.add(bottle)
@@ -93,8 +99,8 @@ export async function createBottle(stage: HTMLElement, initial: BottleCharm[], o
     const outline = [...outerRight.slice().reverse(), ...outerRight.slice(1).map(([x, y]) => [-x, y] as [number, number])].reverse()
     const shape = new THREE.Shape(); outline.forEach(([x, y], i) => (i ? shape.lineTo(x, y - PIVOT) : shape.moveTo(x, y - PIVOT)))
     const panel = new THREE.ShapeGeometry(shape, 24)
-    const edgeMat = new THREE.MeshPhysicalMaterial({ color: 0xd6d6e6, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.62, envMapIntensity: 1.8, side: THREE.DoubleSide, depthWrite: false })
-    const backMat = new THREE.MeshPhysicalMaterial({ color: 0xf1effa, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.07, envMapIntensity: 1.2, side: THREE.DoubleSide, depthWrite: false })
+    const edgeMat = new THREE.MeshPhysicalMaterial({ color: 0xe9eeec, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.34, envMapIntensity: 1.6, side: THREE.DoubleSide, depthWrite: false })
+    const backMat = new THREE.MeshPhysicalMaterial({ color: 0xf3f6f5, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.05, envMapIntensity: 1.1, side: THREE.DoubleSide, depthWrite: false })
     const back = new THREE.Mesh(panel, backMat); back.position.z = -ZO; back.renderOrder = 1
     const line = [...outerRight.slice(1).map(([x, y]) => [-x, y] as [number, number]).reverse(), ...outerRight]
     const v: number[] = [], idx: number[] = []
@@ -103,7 +109,7 @@ export async function createBottle(stage: HTMLElement, initial: BottleCharm[], o
     const band = new THREE.BufferGeometry(); band.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); band.setIndex(idx); band.computeVertexNormals()
     const side = new THREE.Mesh(band, edgeMat); side.renderOrder = 4
     // 바깥 몸체 — 거의 투명한 막에 창문 반사만 또렷하게 (굴절은 뒤를 회색으로 바래게 해서 쓰지 않음)
-    const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.07, roughness: 0.01, metalness: 0, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.01, envMapIntensity: 3.4, side: THREE.FrontSide, depthWrite: false })
+    const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.06, roughness: 0.02, metalness: 0, ior: 1.5, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.6, side: THREE.FrontSide, depthWrite: false })
     const BEV = 0.05
     const body = new THREE.ExtrudeGeometry(shape, { depth: ZO * 2 - BEV * 2, bevelEnabled: true, bevelThickness: BEV, bevelSize: 0.03, bevelSegments: 6, curveSegments: 40 })
     body.translate(0, 0, -(ZO - BEV))
@@ -114,13 +120,13 @@ export async function createBottle(stage: HTMLElement, initial: BottleCharm[], o
     const edgeX = innerRight.find(([, y]) => y > BOTTOM_T)?.[0] ?? 0.76
     lowR.forEach(p => bpts.push(p))
     bpts.push([edgeX, BOTTOM_T])
-    for (let i = 1; i < 12; i++) { const t = i / 12; bpts.push([0.76 - t * 1.52, BOTTOM_T - Math.sin(Math.PI * t) * 0.035]) }
+    for (let i = 1; i < 16; i++) { const t = i / 16; bpts.push([edgeX - t * edgeX * 2, BOTTOM_T - Math.sin(Math.PI * t) * 0.05]) }
     bpts.push([-edgeX, BOTTOM_T])
     lowR.slice().reverse().forEach(([x, y]) => bpts.push([-x, y]))
     const bshape = new THREE.Shape(); bpts.forEach(([x, y], i) => (i ? bshape.lineTo(x, y) : bshape.moveTo(x, y)))
     const bgeo = new THREE.ExtrudeGeometry(bshape, { depth: ZI * 2, bevelEnabled: false, curveSegments: 24 })
     bgeo.translate(0, -PIVOT, -ZI)
-    const base = new THREE.Mesh(bgeo, new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#e3e0f2'), transparent: true, opacity: 0.32, roughness: 0.03, metalness: 0, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2, depthWrite: false }))
+    const base = new THREE.Mesh(bgeo, new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#dfe9e6'), transparent: true, opacity: 0.5, roughness: 0.03, metalness: 0, ior: 1.5, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.2, depthWrite: false }))
     base.renderOrder = 2
     // 입구 — 두툼한 유리 테두리
     const NR = 0.31 + GT
@@ -134,32 +140,34 @@ export async function createBottle(stage: HTMLElement, initial: BottleCharm[], o
       transparent: true, depthWrite: false, side: s,
       uniforms: { k: { value: strength } },
       vertexShader: 'varying vec3 vN; varying vec3 vV; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform float k; varying vec3 vN; varying vec3 vV; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2); vec3 c = mix(vec3(0.64, 0.63, 0.72), vec3(0.24, 0.22, 0.32), f); gl_FragColor = vec4(c, clamp(f * k, 0.0, 0.9)); }',
+      fragmentShader: 'uniform float k; varying vec3 vN; varying vec3 vV; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2); vec3 c = mix(vec3(0.84, 0.88, 0.87), vec3(0.46, 0.52, 0.51), f); gl_FragColor = vec4(c, clamp(pow(f, 1.6) * k, 0.0, 0.62)); }',
     })
-    const rimF = new THREE.Mesh(body, edgeGlass(1.05, THREE.FrontSide)); rimF.renderOrder = 5
-    const rimB = new THREE.Mesh(body, edgeGlass(0.55, THREE.BackSide)); rimB.renderOrder = 1
-    const lipRim = new THREE.Mesh(rgeo, edgeGlass(1.3, THREE.FrontSide)); lipRim.renderOrder = 6
+    const rimF = new THREE.Mesh(body, edgeGlass(0.95, THREE.FrontSide)); rimF.renderOrder = 5
+    const rimB = new THREE.Mesh(body, edgeGlass(0.45, THREE.BackSide)); rimB.renderOrder = 1
+    const lipRim = new THREE.Mesh(rgeo, edgeGlass(0.9, THREE.FrontSide)); lipRim.renderOrder = 6
     bottle.add(back, rimB, side, base, shell, rimF, lipR, lipRim)
-    // 빛줄기
-    const streak = (x: number, w: number, h: number, y: number, op: number) => {
-      const c = document.createElement('canvas'); c.width = 8; c.height = 128
-      const cx = c.getContext('2d')!; const gr = cx.createLinearGradient(0, 0, 0, 128)
-      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.25, 'rgba(255,255,255,1)'); gr.addColorStop(0.8, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)')
-      cx.fillStyle = gr; cx.fillRect(0, 0, 8, 128)
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending }))
-      m.position.set(x, y - PIVOT, ZO + 0.002); m.renderOrder = 5; bottle.add(m)
-    }
-    streak(-0.56, 0.07, 1.25, 0.9, 0.2); streak(-0.44, 0.025, 0.95, 0.85, 0.14); streak(0.62, 0.03, 0.9, 0.95, 0.06)
+    // 흰 빛줄기는 쓰지 않음 — 반사는 빛 환경(창)에서 자연스럽게
   }
   // 코르크 마개 — 담을 때 톡 열렸다 닫힘
   const cork = (() => {
-    const c = document.createElement('canvas'); c.width = c.height = 256
-    const x = c.getContext('2d')!; x.fillStyle = '#d8bf96'; x.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 900; i++) { const r = Math.random() * 2.2 + 0.4; x.fillStyle = `rgba(${120 + Math.random() * 40},${85 + Math.random() * 30},${50 + Math.random() * 20},${0.25 + Math.random() * 0.45})`; x.beginPath(); x.ellipse(Math.random() * 256, Math.random() * 256, r * 1.6, r, Math.random() * 3, 0, Math.PI * 2); x.fill() }
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace
-    const g = new THREE.CylinderGeometry(0.33, 0.29, 0.42, 40, 1)
+    const S = 512, c = document.createElement('canvas'); c.width = c.height = S
+    const x = c.getContext('2d')!; x.fillStyle = '#d2b088'; x.fillRect(0, 0, S, S)
+    const dot = (n: number, rMin: number, rMax: number, col: () => string) => { for (let i = 0; i < n; i++) { const r = rMin + Math.random() * (rMax - rMin); x.fillStyle = col(); x.beginPath(); x.ellipse(Math.random() * S, Math.random() * S, r * (1 + Math.random()), r, Math.random() * 3, 0, Math.PI * 2); x.fill() } }
+    dot(2600, 0.5, 1.4, () => `rgba(${150 + Math.random() * 50},${110 + Math.random() * 40},${70 + Math.random() * 30},${0.25 + Math.random() * 0.35})`) // 잔 알갱이
+    dot(320, 1.2, 2.6, () => `rgba(${118 + Math.random() * 30},${84 + Math.random() * 20},${52 + Math.random() * 14},${0.22 + Math.random() * 0.25})`) // 작은 구멍
+    dot(14, 2.4, 4.2, () => `rgba(${108 + Math.random() * 20},${76 + Math.random() * 14},${48 + Math.random() * 10},${0.25 + Math.random() * 0.2})`) // 큰 구멍
+    dot(500, 0.6, 1.6, () => `rgba(236,214,180,${0.25 + Math.random() * 0.3})`) // 밝은 알갱이
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4
+    const bump = new THREE.CanvasTexture(c)
+    // 위쪽이 살짝 넓고 가장자리가 둥근 코르크 (옆면 프로필을 돌려 만듦)
+    const H = 0.42, R0 = 0.29, R1 = 0.33, B = 0.035, prof: THREE.Vector2[] = []
+    prof.push(new THREE.Vector2(0, -H / 2))
+    for (let i = 0; i <= 4; i++) { const a = -Math.PI / 2 + (i / 4) * (Math.PI / 2); prof.push(new THREE.Vector2(R0 - B + Math.cos(a) * B, -H / 2 + B + Math.sin(a) * B)) }
+    for (let i = 0; i <= 4; i++) { const a = (i / 4) * (Math.PI / 2); prof.push(new THREE.Vector2(R1 - B + Math.cos(a) * B, H / 2 - B + Math.sin(a) * B)) }
+    prof.push(new THREE.Vector2(0, H / 2))
+    const g = new THREE.LatheGeometry(prof, 48)
     g.scale(1, 1, ZI / 0.31 + 0.12)
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0 }))
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, bumpMap: bump, bumpScale: 0.6, roughness: 0.88, metalness: 0, color: new THREE.Color('#f2ebe0') }))
     m.position.y = NECK_TOP - PIVOT + 0.07; m.renderOrder = 2
     return m
   })()
@@ -227,9 +235,26 @@ export async function createBottle(stage: HTMLElement, initial: BottleCharm[], o
     return out
   }
   const matCache: Record<string, THREE.Material> = {}
+  const hslOf = (hex: string) => { const o = { h: 0, s: 0, l: 0 }; new THREE.Color(hex).getHSL(o); return o }
+  // 바깥 — 맑은 크리스탈: 가장자리는 투명하게 빛이 맺히고, 빛이 지나는 두께만큼 기본색이 고임
   const clay = (color: string) => {
-    if (!matCache[color]) { const c = new THREE.Color(color); matCache[color] = new THREE.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: 0.12, roughness: 0.38, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.22, sheen: 0.25, sheenRoughness: 0.5, sheenColor: c.clone().lerp(new THREE.Color('#ffffff'), 0.5), envMapIntensity: 0.55 }) }
-    return matCache[color]
+    const key = 'g' + color
+    if (!matCache[key]) {
+      const h = hslOf(color)
+      const tint = new THREE.Color().setHSL(h.h, Math.min(1, h.s * 0.9), Math.min(0.86, h.l * 0.6 + 0.3))
+      matCache[key] = new THREE.MeshPhysicalMaterial({ color: tint, roughness: 0.03, metalness: 0, transmission: 0.85, thickness: 0.8, ior: 1.56, attenuationColor: new THREE.Color(color), attenuationDistance: 0.85, specularIntensity: 0.75, specularColor: new THREE.Color('#ffffff'), clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.7 })
+    }
+    return matCache[key]
+  }
+  // 안 — 밀키한 원석 심 (불투명이라 바깥 크리스탈을 통해 굴절되어 비침 → 중심은 밀키, 가장자리는 투명)
+  const core = (color: string) => {
+    const key = 'c' + color
+    if (!matCache[key]) {
+      const h = hslOf(color)
+      const milk = new THREE.Color().setHSL(h.h, Math.min(1, h.s * 0.95), Math.min(0.86, h.l * 0.75 + 0.18))
+      matCache[key] = new THREE.MeshPhysicalMaterial({ color: milk, roughness: 0.38, metalness: 0, sheen: 0.6, sheenRoughness: 0.45, sheenColor: new THREE.Color('#ffffff'), clearcoat: 0.3, clearcoatRoughness: 0.4, envMapIntensity: 0.9 })
+    }
+    return matCache[key]
   }
   type Live = { id: string; mesh: THREE.Mesh; body: RAPIER.RigidBody; col: RAPIER.Collider }
   const charms: Live[] = []
@@ -240,18 +265,30 @@ export async function createBottle(stage: HTMLElement, initial: BottleCharm[], o
     const info = CHARM_INFO[c.type]
     const mesh = new THREE.Mesh(g, [clay(info.color), clay(info.accent)])
     mesh.renderOrder = 2
+    { const inner = new THREE.Mesh(g, [core(info.color), core(info.accent)]); inner.scale.set(0.86, 0.86, 0.7); inner.renderOrder = 1; mesh.add(inner) }
     scene.add(mesh)
     const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(pos.x, pos.y, pos.z).setRotation(qFrom(rand(-0.15, 0.15), rand(-0.2, 0.2), rand(0, Math.PI * 2))).setCcdEnabled(true).setLinearDamping(0.15).setAngularDamping(0.4))
     const col = world.createCollider((RAPIER.ColliderDesc.convexHull(hull) || RAPIER.ColliderDesc.ball(SIZE)).setDensity(1.2).setFriction(0.55).setRestitution(0.18), body)
     charms.push({ id: c.id, mesh, body, col })
     return body
   }
+  // 병 안쪽 반폭 (높이 y 에서) — innerRight 윤곽을 따라 직선 보간
+  const halfWidthAt = (y: number) => {
+    for (let k = 0; k < innerRight.length - 1; k++) { const [x0, y0] = innerRight[k], [x1, y1] = innerRight[k + 1]; if (y >= y0 && y <= y1 && y1 > y0) return x0 + (x1 - x0) * (y - y0) / (y1 - y0) }
+    return y < BOTTOM_T ? BODY_W : innerRight[innerRight.length - 1][0]
+  }
   // 처음 — 이미 담긴 참을 두 줄씩 부어 넣고 미리 굴려 둠 (쌓인 더미 바로 위에서 떨어뜨려 서로 겹치지 않게)
   const per = Math.max(3, Math.floor(1.3 / (SIZE * 2.3)))
   for (let i = 0; i < initial.length; i += per * 2) {
     const pileTop = charms.reduce((m, c) => Math.max(m, c.body.translation().y), BOTTOM_T)
     const y0 = Math.min(NECK_TOP - 0.5 - SIZE * 2.4, Math.max(1.0, pileTop + SIZE * 2.6))
-    initial.slice(i, i + per * 2).forEach((c, j) => addCharm(c, { x: -0.65 + ((j % per) + 0.5) * (1.3 / per) + rand(-0.03, 0.03), y: y0 + Math.floor(j / per) * SIZE * 2.4, z: 0 }))
+    initial.slice(i, i + per * 2).forEach((c, j) => {
+      const y = y0 + Math.floor(j / per) * SIZE * 2.4
+      // 그 높이의 병 안쪽 폭 안에만 놓음 — 어깨가 좁아지는 곳에서 유리 밖으로 나가지 않게
+      const room = Math.max(SIZE * 0.6, halfWidthAt(y) - SIZE * 1.15)
+      const x = (-0.65 + ((j % per) + 0.5) * (1.3 / per)) * Math.min(1, room / 0.65) + rand(-0.03, 0.03)
+      addCharm(c, { x, y, z: 0 })
+    })
     for (let s = 0; s < 80; s++) world.step()
   }
   for (let i = 0; i < 220; i++) world.step()

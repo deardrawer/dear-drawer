@@ -129,7 +129,7 @@ function RegenBadge({ status }: { status: RegenStatus }) {
 
   return (
     <span
-      className={`text-xs ml-1 ${status.remaining <= 2 ? 'text-amber-500' : 'text-gray-400'}`}
+      className={`text-xs ml-1 whitespace-nowrap ${status.remaining <= 2 ? 'text-amber-500' : 'text-gray-400'}`}
       title={`${status.remaining}회 남음`}
     >
       ({status.remaining}회 남음)
@@ -249,7 +249,7 @@ function SectionCard({
           </div>
         ) : (
           <div>
-            <p className="text-gray-700 whitespace-pre-wrap leading-relaxed text-sm">
+            <p className="text-gray-700 whitespace-pre-wrap break-keep leading-relaxed text-sm">
               {content || '(내용 없음)'}
             </p>
             <p className="text-xs text-gray-400 mt-2">{charCount}자</p>
@@ -265,13 +265,14 @@ function SectionCard({
         isEditing ? 'ring-2 ring-rose-300 shadow-lg' : 'shadow-sm'
       } ${isRegenerating ? 'opacity-60' : ''} animate-fade-in`}
     >
-      <CardHeader className="border-b pb-4">
-        <CardTitle className="flex items-center gap-2 text-lg">
+      {/* 제목 · 버튼을 한 줄에 두되, 좁으면 버튼만 아래 줄로 (제목이 한 글자씩 세로로 밀리지 않게) */}
+      <CardHeader className="border-b pb-4 flex flex-wrap items-center justify-between gap-2">
+        <CardTitle className="flex items-center gap-2 text-lg whitespace-nowrap">
           {title}
         </CardTitle>
         <CardAction>
           {!isEditing && !isRegenerating && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap justify-end gap-1">
               <Button
                 variant="ghost"
                 size="sm"
@@ -355,7 +356,7 @@ function SectionCard({
           </div>
         ) : (
           <div>
-            <p className="text-gray-800 whitespace-pre-wrap leading-relaxed">
+            <p className="text-gray-800 whitespace-pre-wrap break-keep leading-relaxed">
               {content || '(내용 없음)'}
             </p>
             <p className="text-sm text-gray-500 mt-4">{charCount}자</p>
@@ -486,7 +487,7 @@ function InterviewItem({
               <p className="text-sm font-medium text-blue-600 mb-1 flex items-center gap-1">
                 {groomName}
               </p>
-              <p className="text-gray-800 whitespace-pre-wrap pl-5">
+              <p className="text-gray-800 whitespace-pre-wrap break-keep pl-5">
                 {item.groomAnswer}
               </p>
             </div>
@@ -497,7 +498,7 @@ function InterviewItem({
               <p className="text-sm font-medium text-pink-600 mb-1 flex items-center gap-1">
                 {brideName}
               </p>
-              <p className="text-gray-800 whitespace-pre-wrap pl-5">
+              <p className="text-gray-800 whitespace-pre-wrap break-keep pl-5">
                 {item.brideAnswer}
               </p>
             </div>
@@ -508,7 +509,7 @@ function InterviewItem({
               <p className="text-sm font-medium text-purple-600 mb-1 flex items-center gap-1">
                 함께
               </p>
-              <p className="text-gray-800 whitespace-pre-wrap pl-5">
+              <p className="text-gray-800 whitespace-pre-wrap break-keep pl-5">
                 {item.jointAnswer}
               </p>
             </div>

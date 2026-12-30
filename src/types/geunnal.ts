@@ -36,6 +36,10 @@ export interface GeunnalEvent {
   restaurant: string
   meal_type: MealType
   reservation_status: EventReservation
+  /** 하객 안내장 색 (NULL = 구분에 따른 기본색) */
+  card_color?: string | null
+  /** 하객 안내장 인사말 (NULL = 기본 문구) */
+  greeting?: string | null
   sort_order: number
   created_at: string
   updated_at: string
@@ -131,6 +135,8 @@ export interface GeunnalEventInput {
   restaurant?: string
   meal_type?: MealType
   reservation_status?: EventReservation
+  card_color?: string | null
+  greeting?: string | null
   sort_order?: number
 }
 

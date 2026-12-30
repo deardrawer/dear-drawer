@@ -1,6 +1,5 @@
 'use client'
 import { useState, useRef, KeyboardEvent } from 'react'
-import { Heart } from 'lucide-react'
 
 interface LoginScreenProps {
   pageId: string
@@ -129,34 +128,28 @@ export default function LoginScreen({ pageId, groomName, brideName, mode, onLogi
   const buttonDisabled = loading || currentPin.join('').length !== 4
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6" style={{ background: 'linear-gradient(135deg, #EDE9FA 0%, #FAE9F0 100%)' }}>
+    <div className="min-h-screen flex items-center justify-center px-6 bg-white">
       <div className="w-full max-w-sm">
         {/* Logo */}
-        <div className="flex justify-center mb-8">
-          <div className="w-20 h-20 rounded-full flex items-center justify-center bg-white shadow-lg">
-            <Heart className="w-10 h-10 text-[#D4899A]" fill="#D4899A" />
-          </div>
-        </div>
+        <p className="dd-serif text-[44px] leading-none text-center text-[#111111] mb-8">Day <i>Drawer.</i></p>
 
         {/* Title */}
         <div className="text-center mb-12">
-          <h1 className="text-2xl font-bold text-[#2A2240] mb-2">
-            {groomName} ♥ {brideName}
+          <h1 className="text-[16px] font-semibold tracking-[-0.01em] text-[#111111] mb-2">
+            {groomName} & {brideName}
           </h1>
-          <p className="text-sm text-[#5A5270]">
+          <p className="text-sm text-[#3D3D40]">
             {mode === 'setup' ? '데이드로어 비밀번호 설정' : '데이드로어 청첩장 모임 관리'}
           </p>
         </div>
 
         {/* PIN Input */}
-        <div className="bg-white rounded-3xl p-8 shadow-lg">
-          <p className="text-center text-sm text-[#5A5270] mb-6">
-            {mode === 'setup'
-              ? isSetupConfirmStep
-                ? '확인을 위해 한 번 더 입력해주세요'
-                : '모임 관리를 위한 4자리 비밀번호를 설정해주세요'
-              : '4자리 비밀번호를 입력하세요'}
-          </p>
+        <div className="bg-white p-8 ring-1 ring-inset ring-[rgba(17,17,17,0.12)]">
+          {(mode !== 'setup' || isSetupConfirmStep) && (
+            <p className="text-center text-sm text-[#3D3D40] mb-6">
+              {isSetupConfirmStep ? '확인을 위해 한 번 더 입력해주세요' : '4자리 비밀번호를 입력하세요'}
+            </p>
+          )}
 
           <div className="flex gap-4 justify-center mb-6">
             {currentPin.map((digit, index) => (
@@ -169,7 +162,7 @@ export default function LoginScreen({ pageId, groomName, brideName, mode, onLogi
                 value={digit}
                 onChange={(e) => handleChange(index, e.target.value, isSetupConfirmStep)}
                 onKeyDown={(e) => handleKeyDown(index, e, isSetupConfirmStep)}
-                className="w-14 h-14 text-center text-2xl font-bold border-2 border-[#E8E4F0] rounded-xl focus:border-[#8B75D0] focus:outline-none transition-colors"
+                className="w-14 h-14 text-center text-2xl font-bold border-2 border-[#E6E6E8] focus:border-[#111111] focus:outline-none transition-colors"
                 disabled={loading}
               />
             ))}
@@ -178,8 +171,8 @@ export default function LoginScreen({ pageId, groomName, brideName, mode, onLogi
           {/* Step indicator for setup mode */}
           {mode === 'setup' && (
             <div className="flex justify-center gap-2 mb-4">
-              <div className={`w-2 h-2 rounded-full ${step === 'enter' ? 'bg-[#8B75D0]' : 'bg-[#E8E4F0]'}`} />
-              <div className={`w-2 h-2 rounded-full ${step === 'confirm' ? 'bg-[#8B75D0]' : 'bg-[#E8E4F0]'}`} />
+              <div className={`w-2 h-2 rounded-full ${step === 'enter' ? 'bg-[#111111]' : 'bg-[#E6E6E8]'}`} />
+              <div className={`w-2 h-2 rounded-full ${step === 'confirm' ? 'bg-[#111111]' : 'bg-[#E6E6E8]'}`} />
             </div>
           )}
 
@@ -190,12 +183,7 @@ export default function LoginScreen({ pageId, groomName, brideName, mode, onLogi
           <button
             onClick={handleSubmit}
             disabled={buttonDisabled}
-            className="w-full py-3 rounded-xl font-semibold text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{
-              background: buttonDisabled
-                ? '#9B8CC4'
-                : 'linear-gradient(135deg, #8B75D0 0%, #D4899A 100%)',
-            }}
+            className="w-full py-3 font-semibold text-white bg-[#111111] transition-all disabled:bg-[#F3F3F4] disabled:text-[#8A8A90] disabled:cursor-not-allowed"
           >
             {loading
               ? '처리 중...'
@@ -213,7 +201,7 @@ export default function LoginScreen({ pageId, groomName, brideName, mode, onLogi
                 setError('')
                 setTimeout(() => inputRefs[0].current?.focus(), 100)
               }}
-              className="w-full mt-2 py-2 text-sm text-[#9B8CC4] hover:text-[#8B75D0] transition-colors"
+              className="w-full mt-2 py-2 text-sm text-[#8A8A90] hover:text-[#111111] transition-colors"
             >
               이전으로
             </button>
@@ -221,7 +209,7 @@ export default function LoginScreen({ pageId, groomName, brideName, mode, onLogi
         </div>
 
         {/* Footer */}
-        <p className="text-center text-xs text-[#9B8CC4] mt-6">
+        <p className="text-center text-xs text-[#8A8A90] mt-6">
           {mode === 'setup'
             ? '설정한 비밀번호는 다음 접속 시 필요합니다'
             : '비밀번호를 잊으셨나요? 관리자에게 문의하세요.'}

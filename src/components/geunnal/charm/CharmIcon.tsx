@@ -11,7 +11,7 @@ export default function CharmIcon({ type, size = 32 }: { type: CharmType; size?:
     <svg width={size} height={size} viewBox="0 0 28 28" aria-label={info.label} role="img">
       {parts.sort((a, b) => a.z - b.z).map((p, i) => (
         <path key={i} d={p.pts.map(([x, y], j) => `${j ? 'L' : 'M'}${(x * k + ox).toFixed(1)} ${(-y * k + oy).toFixed(1)}`).join(' ') + 'Z'}
-          fill={p.mat ? info.accent : info.color} stroke="rgba(42,34,64,0.12)" strokeWidth={0.6} strokeLinejoin="round" />
+          fill={p.mat ? info.accent : info.color} stroke="rgba(17,17,17,0.08)" strokeWidth={0.5} strokeLinejoin="round" />
       ))}
     </svg>
   )

@@ -160,7 +160,7 @@ export default function PasswordChangeSheet({ open, onClose, pageId, onPasswordC
     prevRefs?: React.RefObject<HTMLInputElement | null>[]
   ) => (
     <div className="mb-5">
-      <p className="text-sm text-[#5A5270] mb-2">{label}</p>
+      <p className="text-sm text-[#3D3D40] mb-2">{label}</p>
       <div className="flex gap-3 justify-center">
         {pins.map((digit, index) => (
           <input
@@ -172,7 +172,7 @@ export default function PasswordChangeSheet({ open, onClose, pageId, onPasswordC
             value={digit}
             onChange={(e) => handleChange(index, e.target.value, pins, setter, refs, nextRefs)}
             onKeyDown={(e) => handleKeyDown(index, e, pins, refs, prevRefs)}
-            className="w-12 h-12 text-center text-xl font-bold border-2 border-[#E8E4F0] rounded-xl focus:border-[#8B75D0] focus:outline-none transition-colors"
+            className="w-12 h-12 text-center text-xl font-bold border-2 border-[#E6E6E8] focus:border-[#111111] focus:outline-none transition-colors"
             disabled={loading}
           />
         ))}
@@ -197,11 +197,11 @@ export default function PasswordChangeSheet({ open, onClose, pageId, onPasswordC
         <button
           onClick={handleSubmit}
           disabled={loading || !allFilled}
-          className="w-full py-3 rounded-xl font-semibold text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full py-3 font-semibold text-white transition-all disabled:bg-[#F3F3F4] disabled:text-[#8A8A90] disabled:opacity-100 disabled:cursor-not-allowed"
           style={{
             background: loading || !allFilled
-              ? '#9B8CC4'
-              : 'linear-gradient(135deg, #8B75D0 0%, #D4899A 100%)',
+              ? '#8A8A90'
+              : 'linear-gradient(135deg, #111111 0%, #111111 100%)',
           }}
         >
           {loading ? '변경 중...' : '변경하기'}

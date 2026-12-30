@@ -484,25 +484,20 @@ export default function MyInvitationsPage() {
     }
   }
 
-  // 예식 후(결제완료) 청첩장: POST DRAWER 열기 — archive_slug 확보 후 이동
+  // 예식 후(결제완료) 청첩장: 서랍 준비(archive_slug 확보)는 그대로 한 뒤 Our Days 로 이동 — 우리 결혼식 날을 바로 보여줌(?mine=1)
   const handleOpenPostDrawer = async (invitation: InvitationSummary) => {
     setOpeningDrawerId(invitation.id)
     try {
-      const res = await fetch('/api/post-drawer/ensure', {
+      await fetch('/api/post-drawer/ensure', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ invitationId: invitation.id }),
       })
-      const data = await res.json() as { archiveSlug?: string; error?: string }
-      if (res.ok && data.archiveSlug) {
-        router.push(`/post-drawer/${data.archiveSlug}`)
-      } else {
-        alert(data.error || 'POST DRAWER를 열 수 없습니다.')
-      }
     } catch {
-      alert('POST DRAWER를 열 수 없습니다.')
+      // 서랍 준비에 실패해도 Our Days 는 열 수 있음 (서랍은 Our Drawer 에서 다시 준비됨)
     } finally {
       setOpeningDrawerId(null)
+      router.push('/post-drawer?mine=1')
     }
   }
 
@@ -1165,7 +1160,7 @@ export default function MyInvitationsPage() {
                       /* 예식 종료(결제완료 + 예식 다음날~): 편집·복제·공유·관리·삭제 모두 숨기고 POST DRAWER 바로가기만 */
                       <div className="mi-act" style={{ marginTop: 16 }}>
                         <button type="button" className="mi-btn mi-btn-ink" style={{ width: '100%' }} onClick={() => handleOpenPostDrawer(invitation)} disabled={openingDrawerId === invitation.id}>
-                          {openingDrawerId === invitation.id ? '여는 중…' : 'POST DRAWER 열기'}
+                          {openingDrawerId === invitation.id ? '여는 중…' : 'Our Days 보기'}
                         </button>
                         <p style={{ margin: '8px 0 0', fontSize: 11.5, color: MI.ink3 }}>예식이 끝나 편집·공유는 닫혔어요</p>
                       </div>

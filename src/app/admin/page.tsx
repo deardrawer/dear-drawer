@@ -415,7 +415,7 @@ export default function AdminPage() {
     }
   }
 
-  // 청첩장별 POST DRAWER 장기보관 신청 처리/해제. 우표 관리 페이지의 장기보관 버튼과 같은 값
+  // 청첩장별 POST DRAWER 장기보관 신청 처리/해제. 서랍 관리 페이지의 장기보관 버튼과 같은 값
   const toggleLongTerm = async (inv: Invitation, next: boolean) => {
     if (savingLongId) return
     const msg = next
@@ -536,7 +536,7 @@ export default function AdminPage() {
             className="px-4 py-2 rounded-lg text-sm"
             style={{ backgroundColor: '#F5F3EE', color: '#666' }}
           >
-            우표 관리
+            서랍 관리
           </a>
           <button
             onClick={handleLogout}

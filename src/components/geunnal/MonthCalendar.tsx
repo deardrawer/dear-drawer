@@ -2,7 +2,7 @@
 import { useState, useMemo, useEffect } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import GeunnalCard from './Card'
-import type { GeunnalEvent, MealType } from '@/types/geunnal'
+import type { GeunnalEvent } from '@/types/geunnal'
 
 interface MonthCalendarProps {
   events: GeunnalEvent[]
@@ -11,12 +11,8 @@ interface MonthCalendarProps {
 }
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
-
-const MEAL_SHORT: Record<MealType, string> = {
-  lunch: '점심',
-  dinner: '저녁',
-  other: '기타',
-}
+// 신랑측 · 신부측 · 공동 색 점 (Our Drawer 색)
+const SIDE_DOT: Record<string, string> = { groom: '#B9DFF4', bride: '#EAC3F5', both: '#C5C4F5' }
 
 function toDateStr(year: number, month: number, day: number): string {
   return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
@@ -25,12 +21,6 @@ function toDateStr(year: number, month: number, day: number): string {
 function getTodayStr(): string {
   const d = new Date()
   return toDateStr(d.getFullYear(), d.getMonth(), d.getDate())
-}
-
-function getMealColor(meal: MealType): string {
-  if (meal === 'lunch') return 'text-amber-600'
-  if (meal === 'dinner') return 'text-indigo-400'
-  return 'text-[#9B8CC4]'
 }
 
 function getInitialMonth(events: GeunnalEvent[]): { year: number; month: number } {
@@ -101,29 +91,27 @@ export default function MonthCalendar({ events, onDateClick, weddingDate }: Mont
       <div className="flex items-center justify-between mb-3">
         <button
           onClick={prevMonth}
-          className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[#EDE9FA]/40 transition-colors"
+          className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[#F3F3F4]/40 transition-colors"
         >
-          <ChevronLeft size={18} strokeWidth={1.5} className="text-[#5A5270]" />
+          <ChevronLeft size={18} strokeWidth={1.5} className="text-[#3D3D40]" />
         </button>
-        <span className="text-[15px] font-medium text-[#2A2240]">
+        <span className="text-[15px] font-semibold text-[#111111]">
           {year}년 {month + 1}월
         </span>
         <button
           onClick={nextMonth}
-          className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[#EDE9FA]/40 transition-colors"
+          className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[#F3F3F4]/40 transition-colors"
         >
-          <ChevronRight size={18} strokeWidth={1.5} className="text-[#5A5270]" />
+          <ChevronRight size={18} strokeWidth={1.5} className="text-[#3D3D40]" />
         </button>
       </div>
 
       {/* Weekday headers */}
       <div className="grid grid-cols-7 mb-1">
-        {WEEKDAYS.map((wd, i) => (
+        {WEEKDAYS.map((wd) => (
           <div
             key={wd}
-            className={`text-center text-[11px] font-medium py-1 ${
-              i === 0 ? 'text-[#D4899A]' : i === 6 ? 'text-[#8B75D0]' : 'text-[#9B8CC4]'
-            }`}
+            className="text-center text-[11px] font-medium py-1 text-[#8A8A90]"
           >
             {wd}
           </div>
@@ -134,54 +122,35 @@ export default function MonthCalendar({ events, onDateClick, weddingDate }: Mont
       <div className="grid grid-cols-7">
         {cells.map((day, idx) => {
           if (day === null) {
-            return <div key={`empty-${idx}`} className="min-h-[72px]" />
+            return <div key={`empty-${idx}`} className="min-h-[66px]" />
           }
 
           const dateStr = toDateStr(year, month, day)
           const isToday = dateStr === todayStr
           const isWeddingDay = dateStr === weddingDateStr
           const dayEvents = eventMap[dateStr] || []
-          const dayOfWeek = (firstDay + day - 1) % 7
 
           return (
             <button
               key={dateStr}
               onClick={() => onDateClick?.(dateStr)}
               className={`
-                min-h-[72px] flex flex-col items-start p-0.5
-                rounded-lg transition-colors relative text-left
-                ${isWeddingDay ? 'bg-[#FAE9F0]' : isToday ? 'bg-[#EDE9FA]' : 'hover:bg-[#F9F7FD]'}
+              min-h-[66px] flex flex-col items-start p-0.5
+              transition-colors relative text-left
+              ${isWeddingDay ? 'bg-[#F3F3F4]' : isToday ? 'bg-[#F3F3F4]' : 'hover:bg-[#FAFAFA]'}
               `}
             >
               {/* Day number + side icons */}
               <div className="flex items-center gap-0.5 ml-0.5 mb-0.5">
-                <span
-                  className={`text-[12px] leading-none ${
-                    isWeddingDay
-                      ? 'font-semibold text-[#D4899A]'
-                      : isToday
-                        ? 'font-semibold text-[#8B75D0]'
-                        : dayOfWeek === 0
-                          ? 'text-[#D4899A]'
-                          : dayOfWeek === 6
-                            ? 'text-[#8B75D0]'
-                            : 'text-[#2A2240]'
-                  }`}
-                >
+                {/* 주말도 평일과 같은 색 */}
+                <span className={`text-[12px] leading-none text-[#111111] ${isWeddingDay || isToday ? 'font-semibold' : ''}`}>
                   {day}
                 </span>
+                {/* 모임 날: 신랑 · 신부 · 공동 색 점 */}
                 {dayEvents.length > 0 && (
-                  <div className="flex gap-[1px] flex-wrap">
+                  <div className="flex gap-[2px] flex-wrap">
                     {dayEvents.slice(0, 3).map(evt => (
-                      <span key={evt.id} className="text-[9px] leading-none">
-                        {evt.side === 'groom' ? (
-                          <span className="text-[#8B75D0]">{'\u2665'}</span>
-                        ) : evt.side === 'bride' ? (
-                          <span className="text-[#D4899A]">{'\u2665'}</span>
-                        ) : (
-                          <span className="text-[#BDBDBD]">{'\u25CF'}</span>
-                        )}
-                      </span>
+                      <span key={evt.id} className="inline-block w-[7px] h-[7px] rounded-full" style={{ background: SIDE_DOT[evt.side] || SIDE_DOT.both }} />
                     ))}
                   </div>
                 )}
@@ -189,30 +158,18 @@ export default function MonthCalendar({ events, onDateClick, weddingDate }: Mont
 
               {/* Wedding day label */}
               {isWeddingDay && (
-                <span className="text-[8px] leading-[1.2] font-bold text-[#D4899A] ml-0.5">OUR W DAY</span>
+                <span className="text-[8px] leading-[1.2] font-bold text-[#6A6A70] ml-0.5">OUR W DAY</span>
               )}
 
-              {/* Event details */}
-              <div className="flex flex-col gap-[2px] w-full overflow-hidden">
+              {/* 모임 이름 (자르지 않고 줄바꿈) — 점심 · 지역 줄은 뺌 */}
+              <div className="flex flex-col gap-[2px] w-full overflow-hidden mt-[3px] pl-[2px]">
                 {dayEvents.slice(0, 2).map(evt => (
-                  <div key={evt.id} className="flex flex-col w-full">
-                    <span className="text-[9px] leading-[1.2] font-medium text-[#2A2240] truncate w-full">
-                      {evt.name.length > 6 ? evt.name.slice(0, 5) + '...' : evt.name}
-                    </span>
-                    <div className="flex items-center gap-0.5">
-                      <span className={`text-[8px] leading-[1.2] ${getMealColor(evt.meal_type)}`}>
-                        {MEAL_SHORT[evt.meal_type]}
-                      </span>
-                      {evt.area && (
-                        <span className="text-[7px] leading-[1.2] text-[#7A7A8A] bg-[#EDEDF0] rounded px-0.5 truncate max-w-[30px]">
-                          {evt.area}
-                        </span>
-                      )}
-                    </div>
-                  </div>
+                  <span key={evt.id} className="text-[10px] leading-[1.25] font-medium tracking-[-0.01em] text-[#111111] break-keep">
+                    {evt.name}
+                  </span>
                 ))}
                 {dayEvents.length > 2 && (
-                  <span className="text-[8px] text-[#9B8CC4]">+{dayEvents.length - 2}</span>
+                  <span className="text-[8px] text-[#8A8A90]">+{dayEvents.length - 2}</span>
                 )}
               </div>
             </button>

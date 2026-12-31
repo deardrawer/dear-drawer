@@ -203,6 +203,16 @@ function Drawer({ cls, data, setData, caps, setCaps, flash, toast, initialView }
   const [pwDraft, setPwDraft] = useState<Record<string, string>>({})
   const [editingId, setEditingId] = useState<string | null>(null)
   const [labelDraft, setLabelDraft] = useState('')
+  const [menuFor, setMenuFor] = useState<string | null>(null)
+  const [pwFor, setPwFor] = useState<string | null>(null)
+  // 더보기 메뉴 — 바깥을 누르거나 Esc 로 닫힘
+  useEffect(() => {
+    if (!menuFor) return
+    const down = (e: PointerEvent) => { if (!(e.target as Element | null)?.closest?.('.cl-mw')) setMenuFor(null) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuFor(null) }
+    document.addEventListener('pointerdown', down); document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key) }
+  }, [menuFor])
   const patchInv = (id: string, patch: Partial<InvOverview>) => setData(d => (d ? { ...d, invitations: d.invitations.map(x => (x.invitationId === id ? { ...x, ...patch, share: { ...x.share, ...(patch.share || {}) } } : x)) } : d))
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://invite.deardrawer.com'
   const copy = async (text: string, k: string) => { try { await navigator.clipboard.writeText(text); setCopied(k); setTimeout(() => setCopied(null), 1600) } catch { flash('복사에 실패했어요') } }
@@ -215,7 +225,7 @@ function Drawer({ cls, data, setData, caps, setCaps, flash, toast, initialView }
       patchInv(inv.invitationId, patch); flash(okMsg)
     } catch { flash('저장 실패') } finally { setBusy(null) }
   }
-  const savePassword = (inv: InvOverview) => { const pw = (pwDraft[inv.invitationId] || '').trim(); if (pw.length < 4) { flash('비밀번호는 4자 이상이어야 해요'); return } void settings(inv, { sharePassword: pw }, '비밀번호를 설정했어요', { share: { ...inv.share, hasPassword: true } }).then(() => setPwDraft(m => ({ ...m, [inv.invitationId]: '' }))) }
+  const savePassword = (inv: InvOverview) => { const pw = (pwDraft[inv.invitationId] || '').trim(); if (pw.length < 4) { flash('비밀번호는 4자 이상이어야 해요'); return } void settings(inv, { sharePassword: pw }, '비밀번호를 설정했어요', { share: { ...inv.share, hasPassword: true } }).then(() => { setPwDraft(m => ({ ...m, [inv.invitationId]: '' })); setPwFor(null) }) }
   const saveLabel = async (inv: InvOverview) => {
     setBusy(inv.invitationId)
     try {
@@ -398,70 +408,107 @@ function Drawer({ cls, data, setData, caps, setCaps, flash, toast, initialView }
 
       <section className="sec g12" id="od-invs">
         <div className="sec-l"><h2>Our <i>invitations.</i></h2><p>청첩장별 시크릿 링크 · 비밀번호 · 공개 여부</p></div>
-        <div className="sec-r"><div className="ivr">
+        <div className="sec-r"><ul className="cl">
           {invitations.map(inv => {
             const wd = inv.weddingDate ? fromIso(inv.weddingDate) : null, pwOpen = wd ? today > wd : false
+            const id = inv.invitationId, live = !inv.locked && !inv.hidden
+            const secret = inv.share.shareSlug ? `${origin}/s/${inv.share.shareSlug}` : ''
+            // 상태 한 줄 — 잠금 사유별로 하나만 (만료 잠김 / 관리자 잠금), 아니면 받은 마음 · 사진 (+ 비공개 상태)
+            const facts = live && inv.counts ? [`받은 마음 ${inv.counts.messages}`, `사진 ${inv.counts.photos}장`, inv.publicHidden && '기존 청첩장 비공개'].filter(Boolean).join(' · ') : ''
+            const menu = menuFor === id
             return (
-              <div className="iv" key={inv.invitationId}>
-                <div className="iv-th">{inv.cover ? <img src={inv.cover} alt="" loading="lazy" referrerPolicy="no-referrer" /> : inv.typeLabel}</div>
-                <div>
-                  <div className="iv-t">
-                    {editingId === inv.invitationId ? <>
-                      <input className="ln" autoFocus value={labelDraft} maxLength={40} placeholder={header.name || inv.typeLabel} aria-label="청첩장 이름" onChange={e => setLabelDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void saveLabel(inv); if (e.key === 'Escape') setEditingId(null) }} />
-                      <button className="tl strong" disabled={busy === inv.invitationId} onClick={() => void saveLabel(inv)}>저장</button><button className="tl" onClick={() => setEditingId(null)}>취소</button>
-                    </> : <>
-                      <b>{inv.label}</b><span className="tag">{inv.typeLabel}</span>
-                      {inv.locked && <span className="tag warn">만료 잠김</span>}{inv.hidden && <span className="tag warn">관리자 잠금</span>}
-                      <button className="tl mute" onClick={() => { setEditingId(inv.invitationId); setLabelDraft(inv.customLabel || '') }}>이름 변경</button>
-                    </>}
-                  </div>
-                  <p className="iv-m">{wd ? `${dstr(wd)} · ` : ''}{inv.counts ? `받은 마음 ${inv.counts.messages} · 사진 ${inv.counts.photos}장` : inv.locked ? '보관 기간 종료' : inv.hidden ? '열람 불가' : ''}</p>
-                  {inv.locked ? <p className="note" style={{ marginTop: 10 }}>예식 후 30일이 지나 잠겼어요. 소장 서비스를 신청하면 다시 열려요.</p> : inv.hidden ? null : <>
-                    {inv.share.shareSlug && <div className="iv-r"><span className="kk">시크릿 청첩장 링크</span><span className="url">{origin.replace(/^https?:\/\//, '')}/s/{inv.share.shareSlug}</span><span className="acts"><button className="tl" onClick={() => void copy(`${origin}/s/${inv.share.shareSlug}`, inv.invitationId)}>{copied === inv.invitationId ? '복사됨' : '복사'}</button><a className="tl" href={`/s/${inv.share.shareSlug}`} target="_blank" rel="noopener noreferrer">열기</a></span></div>}
-                    {inv.share.canManage && <div className="iv-r"><span className="kk">비밀번호<span className={`st${inv.share.hasPassword ? ' on' : ''}`}>{inv.share.hasPassword ? '설정됨' : '없음'}</span></span>
-                      {pwOpen ? <><input className="ln" type="password" aria-label="비밀번호" value={pwDraft[inv.invitationId] || ''} placeholder={inv.share.hasPassword ? '새 비밀번호(4자 이상)' : '비밀번호(4자 이상)'} onChange={e => setPwDraft(m => ({ ...m, [inv.invitationId]: e.target.value }))} /><span className="acts"><button className="tl strong" disabled={busy === inv.invitationId} onClick={() => savePassword(inv)}>설정</button>{inv.share.hasPassword && <button className="tl" disabled={busy === inv.invitationId} onClick={() => void settings(inv, { removePassword: true }, '비밀번호를 해제했어요', { share: { ...inv.share, hasPassword: false } })}>해제</button>}</span></>
-                        : <span className="note">비밀번호는 예식 다음날부터 설정할 수 있어요.</span>}</div>}
-                    {inv.canTogglePublic && <div className="iv-r"><span className="kk">기존 청첩장 공개<span className={`st${inv.publicHidden ? '' : ' on'}`}>{inv.publicHidden ? '비공개' : '공개 중'}</span></span><span className="note">하객에게 공유한 청첩장 링크 열기 · 닫기</span><span className="acts"><button className="tl" disabled={busy === inv.invitationId} onClick={() => void settings(inv, { publicHidden: !inv.publicHidden }, !inv.publicHidden ? '비공개로 전환했어요' : '다시 공개했어요', { publicHidden: !inv.publicHidden })}>{inv.publicHidden ? '다시 공개' : '비공개로'}</button></span></div>}
-                  </>}
+              <li className="cl-i" key={id}>
+                <div className="cl-th">{inv.cover ? <img src={inv.cover} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span>{inv.typeLabel}</span>}</div>
+                <div className="cl-b">
+                  {/* 1. 이름 + 더보기 — 이름은 말줄임, 더보기는 늘 같은 자리 */}
+                  {editingId === id ? (
+                    <div className="cl-h">
+                      <input className="ln cl-in" autoFocus value={labelDraft} maxLength={40} placeholder={header.name || inv.typeLabel} aria-label="청첩장 이름" onChange={e => setLabelDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void saveLabel(inv); if (e.key === 'Escape') setEditingId(null) }} />
+                      <span className="gp-acts"><button className="gp-b sub" onClick={() => setEditingId(null)}>취소</button><button className="gp-b" disabled={busy === id} onClick={() => void saveLabel(inv)}>저장</button></span>
+                    </div>
+                  ) : (
+                    <div className="cl-h">
+                      <span className="cl-n">{inv.label}</span>
+                      <span className="cl-mw">
+                        <button className="cl-more" aria-label={`${inv.label} 더보기`} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenuFor(menu ? null : id)}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor" /><circle cx="12" cy="12" r="1.6" fill="currentColor" /><circle cx="19" cy="12" r="1.6" fill="currentColor" /></svg>
+                        </button>
+                        {menu && (
+                          <span className="cl-menu" role="menu">
+                            <button role="menuitem" onClick={() => { setMenuFor(null); setEditingId(id); setLabelDraft(inv.customLabel || '') }}>이름 변경</button>
+                            {live && inv.share.canManage && (pwOpen
+                              ? <button role="menuitem" onClick={() => { setMenuFor(null); setPwFor(id) }}>{inv.share.hasPassword ? '비밀번호 변경' : '비밀번호 설정'}</button>
+                              : <span className="cl-mi-off">비밀번호는 예식 다음날부터</span>)}
+                            {live && inv.share.canManage && pwOpen && inv.share.hasPassword && <button role="menuitem" disabled={busy === id} onClick={() => { setMenuFor(null); void settings(inv, { removePassword: true }, '비밀번호를 해제했어요', { share: { ...inv.share, hasPassword: false } }) }}>비밀번호 해제</button>}
+                            {live && inv.canTogglePublic && <button role="menuitem" disabled={busy === id} onClick={() => { setMenuFor(null); void settings(inv, { publicHidden: !inv.publicHidden }, !inv.publicHidden ? '비공개로 전환했어요' : '다시 공개했어요', { publicHidden: !inv.publicHidden }) }}>{inv.publicHidden ? '기존 청첩장 다시 공개' : '기존 청첩장 비공개 설정'}</button>}
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  )}
+                  {/* 2. 템플릿 · 예식일 */}
+                  <p className="cl-m">{[inv.typeLabel, wd ? dstr(wd) : ''].filter(Boolean).join(' · ')}</p>
+                  {/* 3. 받은 마음 · 사진 — 잠겼으면 잠금 사유 하나만 */}
+                  {inv.locked ? <p className="cl-st warn">보관 기간 종료 · <span>소장 서비스를 신청하면 다시 열려요</span></p>
+                    : inv.hidden ? <p className="cl-st warn">관리자 잠금 · <span>지금은 열람할 수 없어요</span></p>
+                    : facts && <p className="cl-st">{facts}{inv.share.hasPassword && (
+                      // 비밀번호 설정됨 — 작은 자물쇠
+                      <svg className="cl-lock" width="11" height="11" viewBox="0 0 24 24" role="img" aria-label="비밀번호 설정됨"><title>비밀번호 설정됨</title><rect x="5" y="10.5" width="14" height="10" rx="1.5" fill="currentColor" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
+                    )}</p>}
+                  {/* 4. 청첩장 열기 · 링크 복사 (시크릿 청첩장) */}
+                  {live && secret && <div className="cl-a"><a className="cl-ab main" href={`/s/${inv.share.shareSlug}`} target="_blank" rel="noopener noreferrer">청첩장 열기</a><button className="cl-ab" onClick={() => void copy(secret, id)}>{copied === id ? '복사됨' : '링크 복사'}</button></div>}
+                  {/* 비밀번호 입력 — 더보기에서 고르면 이 자리에 */}
+                  {pwFor === id && live && (
+                    <div className="cl-pw">
+                      <input className="ln" type="password" autoFocus aria-label="비밀번호" value={pwDraft[id] || ''} placeholder={inv.share.hasPassword ? '새 비밀번호(4자 이상)' : '비밀번호(4자 이상)'} onChange={e => setPwDraft(m => ({ ...m, [id]: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter') savePassword(inv); if (e.key === 'Escape') setPwFor(null) }} />
+                      <span className="gp-acts"><button className="gp-b sub" onClick={() => setPwFor(null)}>취소</button><button className="gp-b" disabled={busy === id} onClick={() => savePassword(inv)}>설정</button></span>
+                    </div>
+                  )}
                 </div>
-              </div>
+              </li>
             )
           })}
-        </div></div>
+        </ul></div>
       </section>
 
       <section className="sec g12" id="od-guest">
         <div className="sec-l"><h2>Guest <i>photos.</i></h2><p>링크 하나로 하객에게 사진을 받아요. 받은 사진은 연결한 Google Drive 폴더에 모여요</p></div>
-        <div className="sec-r">{!gs ? <p className="note">불러오는 중…</p> : <div className="rows2">
-          {/* 하객 사진 받기 — 켜져 있을 때만 링크 · 복사 · 미리보기 */}
-          <div className="r2"><span className="kk">하객 사진 받기<span className={`st${gs.enabled ? ' on' : ''}`}>{gs.enabled ? '켜짐' : '꺼짐'}</span></span>
-            {gs.enabled && gsUrl && <span className="url">{gsUrl.replace(/^https?:\/\//, '')}</span>}
-            <span className="acts">
-              {gs.enabled && gsUrl && <button className="tl" onClick={() => void copy(gsUrl, 'gs')}>{copied === 'gs' ? '복사됨' : '복사'}</button>}
-              {gsUrl && <a className="tl" href={`${gsUrl}?preview=1`} target="_blank" rel="noopener noreferrer">미리보기</a>}
-              <button className={`sw${gs.enabled ? ' on' : ''}`} role="switch" aria-checked={gs.enabled} aria-label="하객 사진 받기" disabled={gsBusy} onClick={() => void gsSave({ enabled: !gs.enabled })} />
-            </span></div>
-          <div className="r2"><span className="kk">Google Drive<span className={`st${gs.connected ? ' on' : ''}`}>{gs.connected ? '연결됨' : '연결 안 됨'}</span></span>
-            {gs.connected && gs.accountEmail && <span className="note">{gs.accountEmail}</span>}
-            {!gs.connected && <span className="acts">{connectUrl ? <a className="tl strong" href={connectUrl}>연결</a> : <span className="note">결제 청첩장 필요</span>}</span>}</div>
-          {/* 문구 — 평소엔 지금 문구만, '바꾸기'를 누르면 입력칸 */}
-          {gs.enabled && <div className="r2"><span className="kk">사진 받기 페이지 문구</span>
+        <div className="sec-r">{!gs ? <p className="note">불러오는 중…</p> : <div className="gp">
+          {/* 하객 사진 받기 — 제목 줄 오른쪽 스위치, 켜져 있으면 링크 · 복사 한 칸 + 미리보기 */}
+          <div className="gp-g">
+            <div className="gp-h"><span className="gp-t">하객 사진 받기</span>
+              <button className={`sw${gs.enabled ? ' on' : ''}`} role="switch" aria-checked={gs.enabled} aria-label="하객 사진 받기" disabled={gsBusy} onClick={() => void gsSave({ enabled: !gs.enabled })} /></div>
+            {gs.enabled && gsUrl && <div className="gp-link"><span className="gp-url">{gsUrl.replace(/^https?:\/\//, '')}</span><button className="gp-b" onClick={() => void copy(gsUrl, 'gs')}>{copied === 'gs' ? '복사됨' : '복사'}</button></div>}
+            {gsUrl && <a className="gp-b sub" href={`${gsUrl}?preview=1`} target="_blank" rel="noopener noreferrer">미리보기</a>}
+          </div>
+          {/* Google Drive — 상태는 오른쪽 */}
+          <div className="gp-g">
+            <div className="gp-h"><span className="gp-t">Google Drive</span>
+              {gs.connected ? <span className="gp-s">연결됨</span> : connectUrl ? <a className="gp-b" href={connectUrl}>연결</a> : <span className="gp-s mute">결제 청첩장 필요</span>}</div>
+            {gs.connected && gs.accountEmail && <p className="gp-sub">{gs.accountEmail}</p>}
+          </div>
+          {/* 사진 받기 페이지 문구 — 수정 · 취소 · 저장은 제목 줄 오른쪽 */}
+          {gs.enabled && <div className="gp-g">
+            <div className="gp-h"><span className="gp-t">사진 받기 페이지 문구</span>
+              {gsEditing
+                ? <span className="gp-acts"><button className="gp-b sub" disabled={gsBusy} onClick={() => { setGsTitle(gs.title || ''); setGsDesc(gs.description || ''); setGsEditing(false) }}>취소</button><button className="gp-b" disabled={gsBusy} onClick={async () => { if (await gsSave({ title: gsTitle, description: gsDesc })) { setGsEditing(false); flash('문구를 저장했어요') } else flash('저장하지 못했어요') }}>저장</button></span>
+                : <button className="gp-b" onClick={() => setGsEditing(true)}>수정</button>}</div>
             {gsEditing
-              ? <span className="ins"><label className="gs-f"><span>제목</span><input className="ln" maxLength={40} value={gsTitle} placeholder="저희 결혼식에서 찍은 사진과 영상을 보내 주세요" onChange={e => setGsTitle(e.target.value)} /></label><label className="gs-f"><span>설명</span><input className="ln" maxLength={120} value={gsDesc} placeholder="보내 주신 사진과 영상은 저희 둘만 볼 수 있어요." onChange={e => setGsDesc(e.target.value)} /></label></span>
-              : <span className="note gs-txt"><span className="gs-f"><span>제목</span>{gs.title || '저희 결혼식에서 찍은 사진과 영상을 보내 주세요'}</span><span className="gs-f"><span>설명</span>{gs.description || '보내 주신 사진과 영상은 저희 둘만 볼 수 있어요.'}</span></span>}
-            <span className="acts">{gsEditing
-              ? <><button className="tl" disabled={gsBusy} onClick={() => { setGsTitle(gs.title || ''); setGsDesc(gs.description || ''); setGsEditing(false) }}>취소</button><button className="tl strong" disabled={gsBusy} onClick={async () => { if (await gsSave({ title: gsTitle, description: gsDesc })) { setGsEditing(false); flash('문구를 저장했어요') } else flash('저장하지 못했어요') }}>저장</button></>
-              : <button className="tl" onClick={() => setGsEditing(true)}>바꾸기</button>}</span></div>}
-          {/* 청첩장에 사진 공유 팝업 — 청첩장마다 스위치 */}
-          {fabTargets.length > 0 && <div className="r2"><span className="kk">청첩장에 사진 공유 팝업</span>
-            <span className="fabs">{fabTargets.map(i => <span key={i.invitationId} className="fab-i"><span>{i.label}{i.label !== i.typeLabel && <span className="tag">{i.typeLabel}</span>}{(() => {
+              ? <div className="gp-fs"><label className="gs-f"><span>제목</span><input className="ln" maxLength={40} value={gsTitle} placeholder="저희 결혼식에서 찍은 사진과 영상을 보내 주세요" onChange={e => setGsTitle(e.target.value)} /></label><label className="gs-f"><span>설명</span><input className="ln" maxLength={120} value={gsDesc} placeholder="보내 주신 사진과 영상은 저희 둘만 볼 수 있어요." onChange={e => setGsDesc(e.target.value)} /></label></div>
+              : <div className="gp-fs"><p className="gs-f"><span>제목</span><span>{gs.title || '저희 결혼식에서 찍은 사진과 영상을 보내 주세요'}</span></p><p className="gs-f"><span>설명</span><span>{gs.description || '보내 주신 사진과 영상은 저희 둘만 볼 수 있어요.'}</span></p></div>}
+          </div>}
+          {/* 청첩장에 사진 공유 팝업 — 청첩장마다 한 줄(이름 · 작은 템플릿 · 스위치) */}
+          {fabTargets.length > 0 && <div className="gp-g">
+            <div className="gp-h"><span className="gp-t">청첩장에 사진 공유 팝업</span></div>
+            <ul className="gp-list">{fabTargets.map(i => <li key={i.invitationId}><span className="gp-nm"><span className="gp-n">{i.label}</span>{i.label !== i.typeLabel && <span className="gp-tp">{i.typeLabel}</span>}{(() => {
               // 같은 이름이 둘 이상이면 옆에 작게 — 예식일이 다르면 날짜, 같으면 위 청첩장 목록 순서대로 1, 2…
               const same = fabTargets.filter(o => o.label === i.label && o.typeLabel === i.typeLabel)
               if (same.length < 2) return null
               const d = (i.weddingDate || '').slice(0, 10)
               const byDate = d && same.filter(o => (o.weddingDate || '').slice(0, 10) === d).length === 1
-              return <span className="note"> {byDate ? d.replace(/-/g, '.') : same.indexOf(i) + 1}</span>
-            })()}</span><button className={`sw${i.fab ? ' on' : ''}`} role="switch" aria-checked={!!i.fab} aria-label={`${i.label} 사진 공유 팝업`} disabled={busy === i.invitationId} onClick={() => void toggleFab(i)} /></span>)}</span></div>}
+              return <span className="gp-tp">{byDate ? d.replace(/-/g, '.') : same.indexOf(i) + 1}</span>
+            })()}</span><button className={`sw${i.fab ? ' on' : ''}`} role="switch" aria-checked={!!i.fab} aria-label={`${i.label} 사진 공유 팝업`} disabled={busy === i.invitationId} onClick={() => void toggleFab(i)} /></li>)}</ul>
+          </div>}
         </div>}</div>
       </section>
 

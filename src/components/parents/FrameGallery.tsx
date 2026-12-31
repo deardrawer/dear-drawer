@@ -73,7 +73,9 @@ function RollingText({ text, dir }: { text: string; dir: 1 | -1 }) {
 const STEP = 0.75
 const HOLD = 0.75
 // 자동 넘김 — 한 장이 머무는 시간 · 옆으로 밀어 넘기는 거리
-const AUTO_MS = 2800
+const AUTO_MS = 2200
+// 첫 사진은 조금 빨리 넘김 — '넘어가는 앨범'인 걸 바로 알아채게
+const AUTO_FIRST_MS = 1500
 const SWIPE_PX = 40
 // 마지막 사진에 닿은 뒤 '처음부터 다시 보기'가 나타나기까지
 const REPLAY_MS = 1500
@@ -175,7 +177,7 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
   // 마지막 사진에 닿으면 멈춤 (처음으로 돌아가지 않음)
   useEffect(() => {
     if (!auto || !visible || n < 2 || current >= n - 1) return
-    const t = setTimeout(() => setCurrent((c) => Math.min(n - 1, c + 1)), AUTO_MS)
+    const t = setTimeout(() => setCurrent((c) => Math.min(n - 1, c + 1)), current === 0 ? AUTO_FIRST_MS : AUTO_MS)
     return () => clearTimeout(t)
   }, [auto, visible, n, tick, current])
   const go = (d: 1 | -1) => { setCurrent((c) => Math.min(n - 1, Math.max(0, c + d))); setTick((x) => x + 1) }
@@ -288,17 +290,42 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
         )}
         </div>
         {auto && n > 1 && (
-          /* 자동 넘김 — 본 만큼 점이 차오르고, 다 차면 잠시 뒤 '처음부터 다시 보기' (자리는 미리 잡아 두어 들썩이지 않음) */
-          <div style={{ ...cStagger(appeared, 0.55), display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-            <div aria-label={`${current + 1} / ${n}`} style={{ display: 'flex', gap: 7 }}>
-              {photos.map((p, i) => (
-                <span key={p.id} aria-hidden style={{ width: 5, height: 5, borderRadius: '50%', background: C_CAPTION, opacity: i <= current ? 0.9 : 0.22, transition: 'opacity .5s ease' }} />
-              ))}
+          /* 자동 넘김 — 본 만큼 점이 차오르고, 다 차면 잠시 뒤 오른쪽 꺾쇠가 되감기로 */
+          <div style={{ ...cStagger(appeared, 0.55), display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+            {/* 하단 내비 — ‹ 인디케이터 › . 아이콘은 모두 같은 14px 상자 · 같은 선 굵기(1.2px) · 같은 색으로 가운데 정렬,
+                터치 영역은 44px. 인디케이터는 지금 장만 짧은 가로 타원(나머지는 작은 원) — 전체 폭이 늘 같아 버튼이 움직이지 않음.
+                마지막 장: 잠시 뒤 › 가 시계 반대 방향 원형 화살표(처음부터 다시 보기)로 바뀜 */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              {([-1, 1] as const).map((d) => {
+                const again = d > 0 && showReplay
+                const off = d < 0 ? current === 0 : current === n - 1 && !again
+                const sw = 1.2 * 24 / 14 // 화면에서 1.2px
+                const arrow = (
+                  <button key={d} type="button" onClick={() => (again ? replay() : go(d))} disabled={off} aria-label={again ? '처음부터 다시 보기' : d < 0 ? '이전 사진' : '다음 사진'}
+                    style={{ width: 44, height: 44, flex: 'none', display: 'grid', placeItems: 'center', border: 0, background: 'none', padding: 0, cursor: off ? 'default' : 'pointer', color: C_CAPTION, opacity: off ? 0.22 : 0.85, transition: 'opacity .3s ease' }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
+                      {again ? (
+                        /* rotate-ccw — 꺾쇠와 같은 높이로 조금 줄임 */
+                        <g key="again" transform="translate(12 12) scale(0.86) translate(-12 -12)" style={{ animation: 'frameCap .5s ease both' }}>
+                          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                          <path d="M3 3v5h5" />
+                        </g>
+                      ) : (
+                        <path d={d < 0 ? 'M15.5 4.3 L8.6 12 L15.5 19.7' : 'M8.5 4.3 L15.4 12 L8.5 19.7'} />
+                      )}
+                    </svg>
+                  </button>
+                )
+                return d < 0 ? arrow : [
+                  <div key="dots" role="img" aria-label={`${current + 1} / ${n}`} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    {photos.map((p, i) => (
+                      <span key={p.id} aria-hidden style={{ width: i === current ? 14 : 5, height: 5, borderRadius: 3, background: C_CAPTION, opacity: i === current ? 0.9 : 0.28, transition: 'width .4s cubic-bezier(.22, 1, .36, 1), opacity .4s ease' }} />
+                    ))}
+                  </div>,
+                  arrow,
+                ]
+              })}
             </div>
-            <button type="button" onClick={replay} tabIndex={showReplay ? 0 : -1} aria-hidden={!showReplay}
-              style={{ border: 0, background: 'none', padding: '6px 10px', cursor: 'pointer', fontSize: 12.5, letterSpacing: '0.02em', color: C_TXT_SUB, opacity: showReplay ? 1 : 0, pointerEvents: showReplay ? 'auto' : 'none', transition: 'opacity .6s ease' }}>
-              처음부터 다시 보기
-            </button>
           </div>
         )}
       </div>

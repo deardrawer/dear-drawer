@@ -264,7 +264,6 @@ export default function OurDays({ dates, start, own }: Props) {
             <span>우리의 결혼식 · {ownLabel}</span>
             <span className="mine-acts">
               <Link href="/post-drawer/mine" className="btn">Our <i>Drawer.</i><span className="arw" aria-hidden="true">→</span></Link>
-              {own.slug && <a href={`/i/${own.slug}`} className="btn ghost">청첩장 다시 보기</a>}
             </span>
           </div>
         )}

@@ -8,6 +8,7 @@ interface InvSummary {
   name: string
   typeLabel: string // 청첩장 유형(템플릿) 라벨
   weddingDate: string | null
+  title?: string | null
   attending: number
   notAttending: number
   pending: number
@@ -316,23 +317,23 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
 
   return (
     <div style={{ fontFamily: PRETENDARD, letterSpacing: '-0.02em' }} className="min-h-screen bg-white pb-16">
-      <div className="max-w-md mx-auto px-5 pt-8">
+      <div className="max-w-md mx-auto px-5 pt-5">
         {/* 헤더 */}
         <div className="flex items-end justify-between">
-          <h1 className="text-[22px] font-bold text-gray-900 tracking-tight">참석 현황</h1>
+          <h1 className="rb-serif text-[34px] leading-none text-gray-900" aria-label="참석 현황">Guest <i>list.</i></h1>
           {!isShared && !isDemo && <ShareButton />}
         </div>
-        <p className="text-[13px] text-gray-400 mt-1.5 tabular-nums">{weddingLine(overview.invitations) ?? `청첩장 ${t.invitations}개`}</p>
+        <p className="text-[13px] text-gray-500 mt-1.5 tabular-nums">참석 현황 · {weddingLine(overview.invitations) ?? `청첩장 ${t.invitations}개`}</p>
 
         {/* 요약 (간결) */}
-        <div className="mt-6 border-y border-gray-200 py-5">
+        <div className="mt-4 border-y border-gray-200 py-4">
           <div className="flex items-baseline justify-between">
             <span className="text-xs text-gray-500 font-medium">예상 참석 인원</span>
             {!isShared && !isDemo && total > 0 && (
               <a href="/api/rsvp/export?scope=all" className="text-[13px] font-semibold text-gray-500 underline underline-offset-2 decoration-gray-300">CSV 내보내기</a>
             )}
           </div>
-          <div className="text-[44px] leading-none font-bold text-gray-900 tabular-nums mt-2" style={{ letterSpacing: '-0.04em' }}>
+          <div className="rb-serif text-[64px] leading-[0.9] text-gray-900 tabular-nums mt-1.5" style={{ letterSpacing: '-0.03em' }}>
             {t.guests}
             <span className="text-base font-medium text-gray-500 ml-1" style={{ letterSpacing: '-0.02em' }}>명</span>
           </div>
@@ -346,12 +347,12 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
             ]
             return (
               <>
-                <div className="flex h-1.5 mt-5 rounded-full overflow-hidden bg-gray-100 gap-[2px]">
+                <div className="flex h-1.5 mt-3.5 rounded-full overflow-hidden bg-gray-100 gap-[2px]">
                   {t.total > 0 && parts.filter((p) => p.n > 0).map((p) => (
                     <div key={p.label} style={{ flexGrow: p.n, background: p.color }} />
                   ))}
                 </div>
-                <div className="flex gap-4 mt-2.5 text-[13px] text-gray-500">
+                <div className="flex gap-4 mt-2 text-[13px] text-gray-500">
                   {parts.map((p) => (
                     <span key={p.label} className="flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-[2px]" style={{ background: p.color }} />
@@ -363,40 +364,58 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
             )
           })()}
 
-        {/* 세부 통계 (보조) — 신랑측·신부측은 색 구분. 요약 칸 맨 아래 줄 */}
+        {/* 세부 통계 (보조) — 1줄: 신랑측 · 신부측(부모님 손님은 옆에 작게) / 2줄: 식사 · 셔틀버스 · 애프터파티 */}
         {hasSub && (
-          <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-4 pt-4 border-t border-gray-100 text-[13px] text-gray-500">
+          <div className="flex flex-col gap-1.5 mt-3.5 pt-3.5 border-t border-gray-100 text-[13px] text-gray-500 leading-5">
             {hasSide && (
-              <>
-                <span className="flex items-center gap-1.5"><Heart color={SIDE_COLOR.groom} size={10} />신랑측 <b className="font-bold text-gray-900 tabular-nums">{t.groomSide}</b></span>
-                {gF > 0 && <span>· 아버지 <b className="font-bold text-gray-900 tabular-nums">{gF}</b></span>}
-                {gM > 0 && <span>· 어머니 <b className="font-bold text-gray-900 tabular-nums">{gM}</b></span>}
-                <span className="flex items-center gap-1.5"><Heart color={SIDE_COLOR.bride} size={10} />신부측 <b className="font-bold text-gray-900 tabular-nums">{t.brideSide}</b></span>
-                {bF > 0 && <span>· 아버지 <b className="font-bold text-gray-900 tabular-nums">{bF}</b></span>}
-                {bM > 0 && <span>· 어머니 <b className="font-bold text-gray-900 tabular-nums">{bM}</b></span>}
-              </>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                <span className="flex items-center gap-1.5"><Heart color={SIDE_COLOR.groom} size={10} />신랑측 <b className="font-bold text-gray-900 tabular-nums">{t.groomSide}</b>
+                  {gF > 0 && <span className="text-gray-400">아버지 {gF}</span>}{gM > 0 && <span className="text-gray-400">어머니 {gM}</span>}</span>
+                <span className="flex items-center gap-1.5"><Heart color={SIDE_COLOR.bride} size={10} />신부측 <b className="font-bold text-gray-900 tabular-nums">{t.brideSide}</b>
+                  {bF > 0 && <span className="text-gray-400">아버지 {bF}</span>}{bM > 0 && <span className="text-gray-400">어머니 {bM}</span>}</span>
+              </div>
             )}
-            {t.mealYes + t.mealNo > 0 && <span>식사 <b className="font-bold text-gray-900 tabular-nums">{t.mealYes}</b></span>}
-            {t.shuttleYes + t.shuttleNo > 0 && <span>셔틀 <b className="font-bold text-gray-900 tabular-nums">{t.shuttleYes}</b></span>}
-            {t.afterYes + t.afterNo > 0 && <span>애프터 <b className="font-bold text-gray-900 tabular-nums">{t.afterYes}</b></span>}
+            {t.mealYes + t.mealNo + t.shuttleYes + t.shuttleNo + t.afterYes + t.afterNo > 0 && (
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                {t.mealYes + t.mealNo > 0 && <span>식사 <b className="font-bold text-gray-900 tabular-nums">{t.mealYes}</b></span>}
+                {t.shuttleYes + t.shuttleNo > 0 && <span>셔틀버스 <b className="font-bold text-gray-900 tabular-nums">{t.shuttleYes}</b></span>}
+                {t.afterYes + t.afterNo > 0 && <span>애프터파티 <b className="font-bold text-gray-900 tabular-nums">{t.afterYes}</b></span>}
+              </div>
+            )}
           </div>
         )}
         </div>
 
         {/* 청첩장 필터 (언더라인 탭) */}
         {overview.invitations.length > 1 && (
-          <div className="flex mt-6 border-b border-gray-100 overflow-x-auto -mx-5 px-5">
+          <div className="flex mt-4 border-b border-gray-100 overflow-x-auto -mx-5 px-5">
             <Tab on={invFilter === 'all'} onClick={() => reload({ inv: 'all' })}>전체</Tab>
-            {overview.invitations.map((inv) => (
-              <Tab key={inv.id} on={invFilter === inv.id} onClick={() => reload({ inv: inv.id })}>
-                {inv.typeLabel}
-              </Tab>
-            ))}
+            {overview.invitations.map((inv) => {
+              // 청첩장 이름(내 청첩장 목록에서 정한 것)이 있으면 이름 + 옆에 작게 템플릿
+              if (inv.title) {
+                return (
+                  <Tab key={inv.id} on={invFilter === inv.id} onClick={() => reload({ inv: inv.id })}>
+                    {/* 긴 이름은 탭이 너무 넓어지지 않게 말줄임 */}
+                    <span className="inline-block max-w-[150px] truncate align-bottom">{inv.title}</span>
+                    <span className="ml-1 text-[11px] font-medium">{inv.typeLabel}</span>
+                  </Tab>
+                )
+              }
+              // 이름이 없고 같은 종류가 둘 이상이면 옆에 작게 순번(1, 2…) — 이름을 정하면 그 이름이 대신 나옴
+              const same = overview.invitations.filter((o) => !o.title && o.typeLabel === inv.typeLabel)
+              const tag = same.length > 1 ? String(same.indexOf(inv) + 1) : ''
+              return (
+                <Tab key={inv.id} on={invFilter === inv.id} onClick={() => reload({ inv: inv.id })}>
+                  {inv.typeLabel}
+                  {tag && <span className="ml-1 text-[11.5px] font-medium tabular-nums">{tag}</span>}
+                </Tab>
+              )
+            })}
           </div>
         )}
 
         {/* 참석여부 (세그먼트) */}
-        <div className="mt-6">
+        <div className={overview.invitations.length > 1 ? 'mt-3' : 'mt-5'}>
           <Segment
             options={[['all', '전체'], ['attending', '참석'], ['pending', '미정'], ['not_attending', '불참']]}
             value={statusFilter}
@@ -422,7 +441,7 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
           const optActive = [mealFilter, shuttleFilter, afterFilter].filter((v) => v !== 'all').length
           return (
             <>
-              <div className="flex gap-2 mt-3">
+              <div className="flex gap-2 mt-2">
                 <div className="relative flex-1 min-w-0">
                   <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <circle cx="11" cy="11" r="7" />
@@ -434,7 +453,7 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
                     onKeyDown={(e) => e.key === 'Enter' && reload({ q: search })}
                     onBlur={() => reload({ q: search })}
                     placeholder="이름 · 메시지 검색"
-                    className="w-full rounded-xl bg-gray-100 pl-9 pr-3.5 py-2.5 text-sm placeholder:text-gray-400 focus:outline-none focus:bg-gray-50 focus:ring-1 focus:ring-gray-300"
+                    className="w-full h-9 rounded-xl bg-gray-100 pl-9 pr-3.5 text-sm placeholder:text-gray-400 focus:outline-none focus:bg-gray-50 focus:ring-1 focus:ring-gray-300"
                   />
                 </div>
                 {hasOpt && (
@@ -442,7 +461,7 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
                     type="button"
                     onClick={() => setOptOpen((o) => !o)}
                     aria-expanded={optOpen}
-                    className={`relative shrink-0 px-3 rounded-xl flex items-center gap-1 text-[13px] font-semibold whitespace-nowrap transition-colors ${optOpen ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600 hover:text-gray-900'}`}
+                    className={`relative shrink-0 h-9 px-3 rounded-xl flex items-center gap-1 text-[13px] font-semibold whitespace-nowrap transition-colors ${optOpen ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600 hover:text-gray-900'}`}
                   >
                     옵션 필터
                     <svg className={`transition-transform ${optOpen ? 'rotate-180' : ''}`} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
@@ -453,7 +472,7 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
                 )}
               </div>
               {hasOpt && optOpen && (
-                <div className="mt-2 flex flex-col gap-2.5 rounded-xl bg-gray-50 p-3">
+                <div className="mt-2 flex flex-col gap-2 rounded-xl bg-gray-50 p-3">
                   {t.mealYes + t.mealNo > 0 && (
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[13px] font-medium text-gray-600">식사</span>
@@ -479,7 +498,7 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
         })()}
 
         {/* 목록 제목 */}
-        <div className="flex items-baseline gap-1.5 mt-8 pb-1 border-b border-gray-900">
+        <div className="flex items-baseline gap-1.5 mt-6 pb-1.5 border-b border-gray-900">
           <span className="text-[13px] font-semibold text-gray-900">응답</span>
           <span className="text-[13px] font-semibold text-gray-400 tabular-nums">{total}</span>
         </div>
@@ -493,24 +512,25 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
             const meta = [sd, r.meal === 'yes' && '식사', r.shuttle === 'yes' && '셔틀', r.afterParty === 'yes' && '애프터'].filter(Boolean).join(' · ')
             const dim = r.attendance === 'not_attending'
             return (
-              <div key={r.id} className={`grid grid-cols-[1fr_auto] gap-x-3 py-[18px] border-b border-gray-100 ${dim ? 'opacity-50' : ''}`}>
+              <div key={r.id} className="grid grid-cols-[1fr_auto] gap-x-3 py-[13px] border-b border-gray-100">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap leading-[22px]">
                     {/* 측 구분 하트 — 여백 안, 이름 바로 앞 */}
                     <span className="flex items-center gap-1.5">
                       <Heart color={r.side ? SIDE_COLOR[r.side] : '#D1D5DB'} size={10} />
-                      <span className="text-[15px] font-semibold text-gray-900">{r.guestName}</span>
+                      <span className={`text-[15px] font-semibold ${dim ? 'text-gray-400' : 'text-gray-900'}`}>{r.guestName}</span>
                     </span>
                     {r.attendance !== 'attending' && (
-                      <span className={`text-[12px] font-medium ${r.attendance === 'pending' ? 'text-[#7A5A44]' : 'text-gray-400'}`}>{ATTEND[r.attendance].label}</span>
+                      <span className={`text-[12px] font-medium ${r.attendance === 'pending' ? 'text-gray-600' : 'text-gray-400'}`}>{ATTEND[r.attendance].label}</span>
                     )}
                   </div>
                   {/* 연락처 · 날짜 · (여러 청첩장일 때) 청첩장 이름 — 한 줄 */}
-                  <div className="text-[12px] text-gray-400 tabular-nums leading-[18px] truncate">
-                    {[r.guestPhone, fmtDateTime(r.createdAt).slice(5), overview.invitations.length > 1 ? r.invitationName : null].filter(Boolean).join(' · ')}
+                  <div className="text-[12px] text-gray-400 tabular-nums leading-[18px] truncate mt-1">
+                    {[r.guestPhone, `${fmtDateTime(r.createdAt).slice(5, 10)} 응답`, overview.invitations.length > 1 ? r.invitationName : null].filter(Boolean).join(' · ')}
                   </div>
-                  {r.message && <div className="text-[13.5px] text-gray-700 mt-2 whitespace-pre-wrap leading-[1.55]">{r.message}</div>}
-                  {meta && <div className="text-[12px] text-gray-400 mt-2 leading-[18px]">{meta}</div>}
+                  {/* 하객 메시지 — Galmuri14(픽셀 글꼴, 14px 격자 그대로). 기본 자간이 넓어 1px 좁힘 */}
+                  {r.message && <div className="text-[14px] text-gray-700 mt-1.5 whitespace-pre-wrap leading-[1.6] break-keep" style={{ fontFamily: "'Galmuri14', " + PRETENDARD, letterSpacing: '-1px' }}>{r.message}</div>}
+                  {meta && <div className={`text-[12px] text-gray-400 leading-[18px] ${r.message ? 'mt-1.5' : 'mt-0.5'}`}>{meta}</div>}
                 </div>
                 {/* 인원 — 이름 줄 높이에 맞춤 */}
                 <div className="text-right leading-[22px]">
@@ -532,7 +552,7 @@ export default function RsvpBoard({ shareSlug }: { shareSlug?: string }) {
           <button
             type="button"
             onClick={() => loadResponses({ page: page + 1, invitation: invFilter, status: statusFilter, side: sideFilter, meal: mealFilter, shuttle: shuttleFilter, afterParty: afterFilter, q: search, append: true })}
-            className="w-full mt-5 rounded-xl border border-gray-300 bg-white py-3 text-sm font-semibold text-gray-700 hover:border-gray-400"
+            className="w-full mt-4 rounded-xl border border-gray-300 bg-white py-3 text-sm font-semibold text-gray-700 hover:border-gray-400"
           >
             더 보기 ({items.length}/{total})
           </button>
@@ -557,7 +577,7 @@ function Tab({ children, on, onClick }: { children: React.ReactNode; on: boolean
     <button
       type="button"
       onClick={onClick}
-      className={`shrink-0 text-[13.5px] font-semibold whitespace-nowrap px-1 py-2.5 mr-5 border-b-2 -mb-px transition-colors ${on ? 'text-gray-900 border-gray-900' : 'text-gray-400 border-transparent hover:text-gray-600'}`}
+      className={`shrink-0 text-[13.5px] font-semibold whitespace-nowrap px-1 py-2 mr-5 border-b-2 -mb-px transition-colors ${on ? 'text-gray-900 border-gray-900' : 'text-gray-400 border-transparent hover:text-gray-600'}`}
     >
       {children}
     </button>
@@ -567,13 +587,13 @@ function Tab({ children, on, onClick }: { children: React.ReactNode; on: boolean
 /** 세그먼트 컨트롤 — 참석여부 / 신랑·신부측 필터 */
 function Segment({ options, value, onChange, full = false }: { options: readonly (readonly [string, string])[]; value: string; onChange: (v: string) => void; full?: boolean }) {
   return (
-    <div className={`${full ? 'flex w-full' : 'inline-flex'} bg-gray-100 rounded-xl p-0.5 gap-0.5`}>
+    <div className={`${full ? 'flex w-full' : 'inline-flex'} h-9 bg-gray-100 rounded-xl p-0.5 gap-0.5`}>
       {options.map(([v, label]) => (
         <button
           key={v}
           type="button"
           onClick={() => onChange(v)}
-          className={`${full ? 'flex-1' : ''} whitespace-nowrap text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-colors ${value === v ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+          className={`${full ? 'flex-1' : ''} whitespace-nowrap text-xs font-semibold px-3.5 rounded-lg transition-colors ${value === v ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
         >
           {label}
         </button>

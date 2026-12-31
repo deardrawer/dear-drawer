@@ -5,13 +5,20 @@ import { getPageOgImage } from "@/lib/geunnalOg";
 import { getShareThumbUrl } from "@/lib/geunnalShareThumb.server";
 import { SHARE_THUMB_W, SHARE_THUMB_H, SHARE_TITLE, SHARE_DESCRIPTION } from "@/lib/geunnalShareThumb";
 import type { Viewport, Metadata } from "next";
+import { cardTheme } from "@/lib/geunnalShareTheme";
 
-export const viewport: Viewport = {
-  width: 'device-width',
-  initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
-};
+// 브라우저 · 앱 안 브라우저(카톡 등) 위쪽 막대 색 = 모임 테마 컬러 (정하지 않으면 사이트 기본 보라가 나옴)
+export async function generateViewport({ params }: PageProps): Promise<Viewport> {
+  const { eventId } = await params;
+  const event = await getEventById(eventId).catch(() => null);
+  return {
+    width: 'device-width',
+    initialScale: 1,
+    maximumScale: 1,
+    userScalable: false,
+    themeColor: event ? cardTheme(event.card_color, event.side).value : '#111111',
+  };
+}
 
 interface PageProps {
   params: Promise<{ slug: string; eventId: string }>;

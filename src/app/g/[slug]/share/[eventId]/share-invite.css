@@ -76,3 +76,15 @@
 .si-cta.is-pre { background: var(--si-bg); }
 .si-cta > a, .si-cta > button { display: flex; align-items: center; justify-content: center; width: 100%; height: 56px; border: 0; background: var(--si-accent); font: inherit; font-size: 15px; font-weight: 500; color: var(--si-on); text-decoration: none; cursor: pointer; }
 .si-cta.is-pre > a, .si-cta.is-pre > button { background: var(--si-ink); color: var(--si-btn-ink); }
+
+/* 모임 추가 · 수정 창 미리보기 — 같은 모양, 크기만 줄임 */
+.si.si-mini { --si-out: 12px; --si-in: 16px; flex: none; border: 1px solid rgba(17,17,17,0.12); }
+.si-mini .si-band { padding: 32px var(--si-out) 12px; }
+.si-mini .si-names, .si-mini .si-wed { font-size: 20px; }
+.si-mini .si-greet { margin: 16px 0 24px; font-size: 13px; }
+.si-mini .si-card { padding: 16px var(--si-in); }
+.si-mini .si-title { font-size: 15px; }
+.si-mini .si-date { font-size: 26px; }
+.si-mini .si-when { padding: 8px 0 16px; }
+.si-mini .si-place { padding-top: 16px; }
+.si-mini .si-place-name { font-size: 14px; }

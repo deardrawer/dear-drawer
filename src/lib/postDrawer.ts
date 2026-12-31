@@ -1,4 +1,5 @@
 import { getDB, getGuestbookMessages, getInvitationsByUserId } from './db'
+import { buildShareLook } from '@/lib/guestShareLook'
 import { getProjectStorage } from './cloudStorage'
 import { rsvpTemplateLabel } from './rsvpShare'
 import { milestoneStatuses, daysSinceWeddingKST, isWeddingArchivedKST, isPostDrawerActiveKST } from './weddingLifecycle'
@@ -195,21 +196,27 @@ export function drawerLabelOf(contentJson: string | null): string {
 }
 
 /** 서랍 별칭 저장/해제 (content.meta.drawerLabel). 빈 값 → 삭제. 최대 40자. */
+/**
+ * 청첩장 이름 저장 — 내 청첩장 목록의 이름(invitations.title)과 같은 값 하나로.
+ * (예전엔 서랍 전용 별칭 content.meta.drawerLabel 에 따로 저장 → 남아 있으면 지워 하나로 합침)
+ * 목록 이름 바꾸기와 같게 '수정일'은 건드리지 않음.
+ */
 export async function setDrawerLabel(invitationId: string, label: string | null): Promise<string> {
   const db = await getDB()
-  const row = await db.prepare('SELECT content FROM invitations WHERE id = ? LIMIT 1').bind(invitationId).first<{ content: string | null }>()
-  let content: Record<string, unknown> = {}
-  try {
-    content = row?.content ? (JSON.parse(row.content) as Record<string, unknown>) : {}
-  } catch {
-    content = {}
-  }
-  const meta = content.meta && typeof content.meta === 'object' ? (content.meta as Record<string, unknown>) : {}
   const trimmed = (label ?? '').toString().trim().slice(0, 40)
-  if (trimmed) meta.drawerLabel = trimmed
-  else delete meta.drawerLabel
-  content.meta = meta
-  await db.prepare('UPDATE invitations SET content = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(content), nowIso(), invitationId).run()
+  await db.prepare('UPDATE invitations SET title = ? WHERE id = ?').bind(trimmed || null, invitationId).run()
+  const row = await db.prepare('SELECT content FROM invitations WHERE id = ? LIMIT 1').bind(invitationId).first<{ content: string | null }>()
+  let content: Record<string, unknown> | null = null
+  try {
+    content = row?.content ? (JSON.parse(row.content) as Record<string, unknown>) : null
+  } catch {
+    content = null
+  }
+  const meta = content?.meta && typeof content.meta === 'object' ? (content.meta as Record<string, unknown>) : null
+  if (content && meta && 'drawerLabel' in meta) {
+    delete meta.drawerLabel
+    await db.prepare('UPDATE invitations SET content = ? WHERE id = ?').bind(JSON.stringify(content), invitationId).run()
+  }
   return trimmed
 }
 
@@ -1074,6 +1081,8 @@ export interface DrawerInvOverview {
   driveFolderUrl: string | null // 하객 사진(우리의 순간) Drive 폴더
   publicHidden: boolean // 기존 청첩장(/i) 수동 비공개 여부
   canTogglePublic: boolean // 공개 토글 가능 시점(예식 다음날~30일)
+  customLabel: string // 커플이 직접 정한 이름(없으면 '') — 이름 변경 칸 채우기용
+  cover: string | null // 청첩장 대표 사진(하객 사진 공유 첫 화면과 같은 순서) — 서랍 카드 썸네일
   fab: boolean // 청첩장 화면에 '사진 공유' 팝업(FAB) 표시 여부(content.meta.guestShareFab, 기본 true)
 }
 export interface DrawerAggMessage {
@@ -1111,7 +1120,9 @@ export async function getUserDrawerOverview(userId: string): Promise<UserDrawerO
     const row = await getPostDrawerByInvitationId(inv.id)
     // 기본 라벨 = 템플릿 종류(OUR/THE SIMPLE 등). 커플은 이름이 모든 청첩장에 동일해 구분이 안 되고,
     // 서랍 헤더에 이미 이름이 나오므로 per-청첩장 구분은 템플릿이 유용. 커플이 '이름 변경'으로 지정하면 그게 우선.
-    const label = drawerLabelOf(content) || rsvpTemplateLabel(inv.template_id)
+    // 청첩장 이름(내 청첩장 목록 · 서랍 '이름 변경' 공통) > 예전 서랍 별칭 > 신랑 · 신부 이름 > 템플릿 (템플릿은 typeLabel 로 따로 함께 보여줌)
+    const customLabel = (inv as unknown as { title?: string | null }).title?.trim() || drawerLabelOf(content)
+    const label = customLabel || [inv.groom_name, inv.bride_name].filter(Boolean).join(' · ') || rsvpTemplateLabel(inv.template_id)
     let counts: { messages: number; photos: number } | null = null
     let driveFolderUrl: string | null = null
     if (!hidden && !locked && row) {
@@ -1126,6 +1137,7 @@ export async function getUserDrawerOverview(userId: string): Promise<UserDrawerO
       invitationId: inv.id,
       archiveSlug: row?.archive_slug || '',
       label,
+      customLabel: customLabel || '',
       typeLabel: rsvpTemplateLabel(inv.template_id),
       weddingDate: inv.wedding_date ?? null,
       templateId: inv.template_id,
@@ -1141,6 +1153,7 @@ export async function getUserDrawerOverview(userId: string): Promise<UserDrawerO
       driveFolderUrl,
       publicHidden: (inv as unknown as { public_hidden?: number }).public_hidden === 1,
       canTogglePublic: isPostDrawerActiveKST(inv.wedding_date) && !isWeddingArchivedKST(inv.wedding_date),
+      cover: buildShareLook(inv).cover || null,
       fab: (() => { try { return (JSON.parse(content || '{}') as { meta?: { guestShareFab?: unknown } })?.meta?.guestShareFab !== false } catch { return true } })(),
     })
   }

@@ -1,5 +1,6 @@
 import { getInvitationBySlug, getInvitationById, getInvitationByAlias } from '@/lib/db'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
+import { getCoupleGuestShareByUser } from '@/lib/postDrawer'
 import type { Viewport } from 'next'
 import GuestShareClient from './GuestShareClient'
 import { GsStatusScreen } from './GuestShareView'
@@ -29,6 +30,13 @@ export default async function GuestSharePage({ params }: PageProps) {
     if (byAlias) invitation = byAlias
   }
   if (!invitation) notFound()
+
+  // 예전 청첩장별 링크 → 계정(커플) 사진 받기가 켜져 있으면 그 링크로 (어느 청첩장 · 에디터에서 바꿔도 같은 설정 하나)
+  // 계정 쪽이 꺼져 있으면 예전 화면 그대로 — 예전 링크로 받고 있던 하객이 끊기지 않게
+  if (invitation.user_id) {
+    const couple = await getCoupleGuestShareByUser(invitation.user_id).catch(() => null)
+    if (couple?.enabled && couple.slug) redirect(`/photo/${couple.slug}`)
+  }
 
   // 게이트: 사진 공유 켜짐 + 결제완료(워터마크 제거 가능) 청첩장만. (발행 여부와 무관)
   const enabled = (invitation.guest_share_enabled ?? 0) === 1 && (invitation.is_paid ?? 0) === 1

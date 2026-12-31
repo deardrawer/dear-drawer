@@ -1049,7 +1049,7 @@ export default function MyInvitationsPage() {
                           <div className="absolute inset-x-0 bottom-0" style={{ height: '48%', background: 'linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.88) 52%, #FFFFFF 100%)' }} />
                           <div className="absolute inset-x-0 text-center" style={{ bottom: '9%', padding: '0 8%' }}>
                             <p style={{ margin: 0, fontFamily: "'Instrument Serif', 'EB Garamond', serif", fontSize: 'clamp(13px, 1.5vw, 19px)', lineHeight: 1.1, letterSpacing: '-.01em', color: '#1F1D1A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              {parentsNames || `${invitation.groom_name} & ${invitation.bride_name}`}
+                              {parentsNames || [invitation.groom_name, invitation.bride_name].filter(Boolean).join(' & ')}
                             </p>
                             {invitation.wedding_date && <p style={{ margin: '5px 0 0', fontSize: 9.5, color: '#8A8378', fontVariantNumeric: 'tabular-nums' }}>{formatDate(invitation.wedding_date)}</p>}
                           </div>
@@ -1063,14 +1063,14 @@ export default function MyInvitationsPage() {
                             {introTitle ? (
                               <h3 className="mi-cover-title text-white">{introTitle}</h3>
                             ) : !introSubTitle && (
-                              <h3 className="mi-cover-title text-white">{invitation.groom_name} & {invitation.bride_name}</h3>
+                              <h3 className="mi-cover-title text-white">{[invitation.groom_name, invitation.bride_name].filter(Boolean).join(' & ')}</h3>
                             )}
                           </div>
                         </>
                       ) : (
                         /* 사진이 없을 때 */
                         <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-3" style={{ background: '#F7EFED' }}>
-                          <h3 className="mi-cover-title" style={{ color: MI.ink }}>{invitation.groom_name} & {invitation.bride_name}</h3>
+                          <h3 className="mi-cover-title" style={{ color: MI.ink }}>{[invitation.groom_name, invitation.bride_name].filter(Boolean).join(' & ')}</h3>
                           <p style={{ margin: '6px 0 0', fontSize: 11, color: MI.ink3 }}>{formatDate(invitation.wedding_date)}</p>
                         </div>
                       )}
@@ -1100,7 +1100,7 @@ export default function MyInvitationsPage() {
                               maxLength={40}
                               onChange={(e) => setRenameValue(e.target.value)}
                               onKeyDown={(e) => { if (e.key === 'Escape') setRenameId(null) }}
-                              placeholder={`${invitation.groom_name} & ${invitation.bride_name}`}
+                              placeholder={[invitation.groom_name, invitation.bride_name].filter(Boolean).join(' & ')}
                               aria-label="청첩장 이름"
                               style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-.02em', color: MI.ink, border: `1px solid ${MI.ink3}`, borderRadius: 4, padding: '5px 8px', outline: 'none', background: '#fff' }}
                             />
@@ -1110,7 +1110,7 @@ export default function MyInvitationsPage() {
                         ) : (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                             <h3 style={{ margin: 0, fontSize: 'clamp(16px, 1.4vw, 18px)', fontWeight: 650, letterSpacing: '-.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              {invitation.title || `${invitation.groom_name} & ${invitation.bride_name}`}
+                              {invitation.title || [invitation.groom_name, invitation.bride_name].filter(Boolean).join(' & ') || '청첩장'}
                             </h3>
                             <button
                               type="button"
@@ -1244,7 +1244,7 @@ export default function MyInvitationsPage() {
           <DialogHeader>
             <DialogTitle>청첩장 공유</DialogTitle>
             <DialogDescription>
-              {shareInvitation?.groom_name} & {shareInvitation?.bride_name}
+              {[shareInvitation?.groom_name, shareInvitation?.bride_name].filter(Boolean).join(' & ')}
             </DialogDescription>
           </DialogHeader>
 

@@ -837,6 +837,8 @@ export default function EventDetail({
         editEvent={event}
         guests={guests}
         onSessionExpired={onSessionExpired}
+        groomName={groomName}
+        brideName={brideName}
       />
 
       {/* Toast */}

@@ -593,6 +593,8 @@ export default function EventManagement({
         token={token}
         initialDate={addModalDate}
         onSessionExpired={onSessionExpired}
+        groomName={groomName}
+        brideName={brideName}
       />
 
       <CostEditModal

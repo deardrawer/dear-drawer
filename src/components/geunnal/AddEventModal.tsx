@@ -5,7 +5,8 @@ import GeunnalBadge from './Badge'
 import { GeunnalEvent, EventGuest, EventSide, MealType, GeunnalVenue } from '@/types/geunnal'
 import { loadKakaoMapSDK, KakaoPlaceResult, KakaoPlaces, KakaoGeocoder } from '@/lib/geunnalKakaoMap'
 import { geunnalFetch, SessionExpiredError } from '@/lib/geunnalFetch'
-import { CARD_COLORS, SIDE_TONE, isCardColor, DEFAULT_GREETING, GREETING_MAX, cleanGreeting } from '@/lib/geunnalShareTheme'
+import { CARD_COLORS, SIDE_TONE, isCardColor, DEFAULT_GREETING, GREETING_MAX, cleanGreeting, cardTheme } from '@/lib/geunnalShareTheme'
+import SharePreview from './SharePreview'
 
 interface AddEventModalProps {
   open: boolean
@@ -17,6 +18,9 @@ interface AddEventModalProps {
   guests?: EventGuest[]
   initialDate?: string
   onSessionExpired?: () => void
+  /** 하객 초대장 미리보기에 쓰는 이름 */
+  groomName?: string
+  brideName?: string
 }
 
 type RestaurantMode = 'none' | 'kakao' | 'venue' | 'manual' | 'selected'
@@ -31,6 +35,8 @@ export default function AddEventModal({
   guests = [],
   initialDate,
   onSessionExpired,
+  groomName = '',
+  brideName = '',
 }: AddEventModalProps) {
   const [loading, setLoading] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -578,6 +584,22 @@ export default function AddEventModal({
             maxLength={GREETING_MAX}
             rows={3}
             className="w-full px-4 py-3 border border-[#E6E6E8] text-sm text-[#111111] leading-[1.7] placeholder:text-[#BEBEC4] focus:outline-none focus:border-[#111111] resize-none"
+          />
+        </div>
+
+        {/* 하객 초대장 미리보기 — 저장 전 값 그대로 */}
+        <div>
+          <label className="block text-sm font-medium text-[#111111] mb-2">미리보기</label>
+          <SharePreview
+            theme={cardTheme(cardColor, side)}
+            groomName={groomName}
+            brideName={brideName}
+            greeting={cleanGreeting(greeting) || DEFAULT_GREETING}
+            eventName={name.trim()}
+            date={dateTbd ? '' : date}
+            time={dateTbd ? '' : time}
+            place={areaTbd ? '' : ([area.trim(), restaurant.trim()].filter(Boolean).join(' ') || selectedInfo?.name || '')}  // 하객 초대장과 같게: 지역 + 식당
+            address={restaurantMode === 'manual' ? manualAddress.trim() : (selectedInfo?.address || '')}
           />
         </div>
 

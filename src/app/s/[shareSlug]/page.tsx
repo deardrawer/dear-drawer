@@ -13,14 +13,19 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1 }
 // share_slug/쿠키 기반 — 요청 시 렌더
 export const dynamic = 'force-dynamic'
 
-function Screen({ emoji, title, desc }: { emoji: string; title: string; desc: string }) {
+// 안내 화면 — 데이드로어 톤: 흰 바탕 · 검정 글자 · 영문 세리프 한 줄(세움 + 기울임) · 한글 설명, 장식 없음
+function Screen({ en, it, title, desc }: { en: string; it: string; title: string; desc: string }) {
+  const serif = 'var(--font-instrument-serif), "Instrument Serif", serif'
   return (
-    <main style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f5f1', padding: '0 24px', textAlign: 'center' }}>
+    <main style={{ position: 'relative', minHeight: '100dvh', display: 'flex', flexDirection: 'column', justifyContent: 'center', background: '#FFFFFF', color: '#111111', padding: '0 40px' }}>
       <div style={{ maxWidth: 360 }}>
-        <p style={{ fontSize: 40, margin: '0 0 18px' }}>{emoji}</p>
-        <h1 style={{ fontSize: 18, fontWeight: 600, color: '#3a352c', margin: '0 0 10px' }}>{title}</h1>
-        <p style={{ fontSize: 14, lineHeight: 1.8, color: '#8b8271', margin: 0 }}>{desc}</p>
+        <p style={{ fontFamily: serif, fontSize: 48, lineHeight: 1, letterSpacing: '-0.025em', margin: '0 0 24px' }}>
+          {en}{en && it ? ' ' : ''}<i>{it}</i>
+        </p>
+        <h1 style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', margin: '0 0 8px' }}>{title}</h1>
+        <p style={{ fontSize: 14, lineHeight: 1.8, color: '#6A6A70', margin: 0, wordBreak: 'keep-all' }}>{desc}</p>
       </div>
+      <p style={{ position: 'absolute', bottom: 40, fontFamily: serif, fontStyle: 'italic', fontSize: 18, margin: 0 }}>dear drawer</p>
     </main>
   )
 }
@@ -35,17 +40,17 @@ export default async function SharePage({ params }: { params: Promise<{ shareSlu
 
   const row = await getPostDrawerByShareSlug(shareSlug)
   if (!row) {
-    return <Screen emoji="🔒" title="비공개 청첩장" desc="존재하지 않는 링크입니다." />
+    return <Screen en="Not" it="found." title="비공개 청첩장" desc="존재하지 않는 링크입니다." />
   }
 
   const inv = await getInvitationById(row.invitation_id)
   if (!inv || !isPostDrawerActiveKST(inv.wedding_date)) {
-    return <Screen emoji="🤍" title="아직 이용할 수 없어요" desc="결혼 후 비공개 청첩장은 예식 다음날부터 열람할 수 있습니다." />
+    return <Screen en="Not" it="yet." title="아직 이용할 수 없어요" desc="결혼 후 비공개 청첩장은 예식 다음날부터 열람할 수 있습니다." />
   }
 
   // 장기보관 미신청 + 예식+30일 경과 → 자동 잠금(owner·하객 모두). 장기보관 신청 시 계속 열람.
   if (isPostDrawerLockedByExpiry(inv.content, inv.wedding_date)) {
-    return <Screen emoji="🗄️" title="보관 기간이 종료되었어요" desc="예식 후 30일까지 무료로 보관돼요. 장기보관을 신청하시면 이후에도 계속 열람할 수 있어요." />
+    return <Screen en="Closed" it="for now." title="보관 기간이 종료되었어요" desc="예식 후 30일까지 무료로 보관돼요. 장기보관을 신청하시면 이후에도 계속 열람할 수 있어요." />
   }
 
   const cookieStore = await cookies()

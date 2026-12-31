@@ -6,6 +6,7 @@
  * (내 서랍의 CoupleGuestShareCard 와 같은 API · 같은 값)
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import GuestShareClient from '@/app/i/[slug]/share/GuestShareClient'
 import InlineCropEditor from '@/components/editor/InlineCropEditor'
 import type { ShareLook } from '@/lib/guestShareLook'
@@ -44,7 +45,8 @@ function DefaultCropModal({ src, crop, onChange, onClose, preview }: CropArgs) {
   const PV = 0.44
   return (
     // 휴대폰에서 화면보다 길어도 갇히지 않게 — 창 안에서 넘겨 보고, 위쪽 '완료'는 늘 보임 (THE PHONE 자르기 창과 같은 틀)
-    <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center sm:p-4" style={{ background: 'rgba(28,26,24,0.55)' }} onClick={onClose}>
+    // 에디터 아래 패널(시트) 안에서 열려도 화면 맨 위층에 — body 로 꺼냄 (패널 손잡이가 위에 겹치지 않게)
+    createPortal(<div className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center sm:p-4" style={{ background: 'rgba(28,26,24,0.55)' }} onClick={onClose}>
       <div className="rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-[640px] max-h-[92dvh] overflow-y-auto overscroll-contain" style={{ background: '#FBF9F6' }} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="첫 화면 사진">
         <div className="sticky top-0 z-10 flex items-center justify-between gap-2 px-5 sm:px-6 py-3 border-b" style={{ background: '#FBF9F6', borderColor: 'var(--ed-border)' }}>
           <h3 className="text-base font-semibold" style={{ color: 'var(--ed-text)' }}>첫 화면 사진</h3>
@@ -64,7 +66,7 @@ function DefaultCropModal({ src, crop, onChange, onClose, preview }: CropArgs) {
         </div>
         </div>
       </div>
-    </div>
+    </div>, document.body)
   )
 }
 
@@ -231,9 +233,10 @@ export default function CoupleGuestSharePanel({ onChange, upload, renderCrop }: 
           </div>
         ),
       })}
-      {preview && s.look && (
+      {preview && s.look && createPortal(
         // 하객 화면 미리보기 — 폰 크기 틀 안에 (transform 으로 안쪽 고정 요소가 틀 기준이 됨)
-        <div className="fixed inset-0 z-[80] flex items-center justify-center" style={{ background: 'rgba(20,18,15,0.55)' }} onClick={() => setPreview(false)}>
+        // 에디터 아래 패널(시트) 안에서 열려도 화면 맨 위층에 — body 로 꺼냄
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center" style={{ background: 'rgba(20,18,15,0.55)' }} onClick={() => setPreview(false)}>
           {/* 휴대폰: 옆 닫기 단추가 화면 밖으로 나가므로 화면 오른쪽 위에 따로 */}
           <button type="button" onClick={() => setPreview(false)} aria-label="닫기" className="sm:hidden absolute top-3 right-3 z-10 w-10 h-10 rounded-full bg-white text-lg shadow">×</button>
           <div onClick={e => e.stopPropagation()} className="relative" style={{ transform: `scale(${typeof window !== 'undefined' ? Math.min(1, (window.innerHeight - 40) / 844, (window.innerWidth - 24) / 390) : 1})` }}>
@@ -244,7 +247,8 @@ export default function CoupleGuestSharePanel({ onChange, upload, renderCrop }: 
             </div>
             <button type="button" onClick={() => setPreview(false)} aria-label="닫기" className="hidden sm:block absolute -top-3 -right-14 w-10 h-10 rounded-full bg-white text-lg shadow">×</button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )

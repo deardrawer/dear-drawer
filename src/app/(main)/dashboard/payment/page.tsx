@@ -114,11 +114,7 @@ function PaymentForm() {
 
         {isThankYou ? (
           <div className="mt-8 pt-6 border-t border-[#E4E1DC]">
-            <p className="text-[14px] font-semibold text-[#2B2A28]">감사장 무료 제작 안내</p>
-            <p className="mt-1.5 text-[14px] leading-relaxed text-[#5F5C57]">
-              모바일 청첩장을 구매하신 분들께는 <b className="font-semibold text-[#2B2A28]">최대 3장</b>까지 감사장을 무료로 제작하실 수 있습니다.
-            </p>
-            <p className="mt-3 text-[14px] text-[#5F5C57]">기존에 구매하신 주문번호를 입력해주세요.</p>
+            <p className="text-[14px] text-[#5F5C57]">기존에 구매하신 주문번호를 입력해주세요.</p>
           </div>
         ) : (
           <div className="mt-8 pt-6 border-t border-[#E4E1DC]">

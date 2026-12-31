@@ -72,6 +72,11 @@ function RollingText({ text, dir }: { text: string; dir: 1 | -1 }) {
 // 사진 한 장당 스크롤(화면 높이 배수) · 마지막 사진에 머무는 스크롤
 const STEP = 0.75
 const HOLD = 0.75
+// 자동 넘김 — 한 장이 머무는 시간 · 옆으로 밀어 넘기는 거리
+const AUTO_MS = 2800
+const SWIPE_PX = 40
+// 마지막 사진에 닿은 뒤 '처음부터 다시 보기'가 나타나기까지
+const REPLAY_MS = 1500
 
 /** 가장 가까운 세로 스크롤 상자 (에디터 미리보기 휴대폰 틀) — 없으면 창 */
 function findScrollParent(el: HTMLElement | null): HTMLElement | null {
@@ -88,8 +93,10 @@ function findScrollParent(el: HTMLElement | null): HTMLElement | null {
  * 액자형 — 액자는 화면에 멈춰 있고(position: sticky, 브라우저가 직접 처리해 버벅이지 않음),
  * 스크롤이 다음 사진 구간에 들어서면 사진이 '딱' 한 장씩 넘어감 (스냅)
  * (사용자 레퍼런스의 '동작 방식'만 참고 — 디자인은 폴라로이드 흰 테두리 + 리본)
+ * auto: 액자를 붙잡아 두는 긴 스크롤 없이, 화면에 보이는 동안 몇 초마다 한 장씩 넘어가고 마지막 사진에서 멈춤.
+ *       옆으로 밀거나 사진을 누르면 직접 넘기고, 그때부터 다시 시간을 셈
  */
-export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4', frameWidth = '68%', maxWidth = 300, realFrame = false, ribbon = true }: {
+export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4', frameWidth = '68%', maxWidth = 300, realFrame = false, ribbon = true, auto = false }: {
   photos: FramePhoto[]
   onOpen?: (index: number) => void
   heading?: React.ReactNode  // 액자 위 제목 (없으면 '갤러리')
@@ -98,6 +105,7 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
   maxWidth?: number
   realFrame?: boolean        // 실제 필름 액자 이미지 사용 (가로)
   ribbon?: boolean           // 아래 여백 리본 (옵션)
+  auto?: boolean             // 자동 넘김 (기본 끔 = 스크롤로 넘김)
 }) {
   const sectionRef = useRef<HTMLDivElement>(null)
   const stickyRef = useRef<HTMLDivElement>(null)
@@ -126,7 +134,7 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
 
   useEffect(() => {
     const el = sectionRef.current
-    if (!el) return
+    if (!el || auto) return
     const sp = findScrollParent(el)
     const target: HTMLElement | Window = sp || window
     let raf = 0
@@ -152,7 +160,48 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
     const ro = sp ? new ResizeObserver(() => { setBoxH(sp.clientHeight); onScroll() }) : null
     if (sp && ro) ro.observe(sp)
     return () => { target.removeEventListener('scroll', onScroll); ro?.disconnect(); if (raf) cancelAnimationFrame(raf) }
-  }, [n])
+  }, [n, auto])
+
+  // 자동 넘김 — 화면에 보일 때만 시간을 셈 (안 보이면 멈춤). tick 이 바뀌면(직접 넘김) 처음부터 다시 셈
+  const [visible, setVisible] = useState(false)
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    const el = stickyRef.current
+    if (!auto || !el) return
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.5 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [auto])
+  // 마지막 사진에 닿으면 멈춤 (처음으로 돌아가지 않음)
+  useEffect(() => {
+    if (!auto || !visible || n < 2 || current >= n - 1) return
+    const t = setTimeout(() => setCurrent((c) => Math.min(n - 1, c + 1)), AUTO_MS)
+    return () => clearTimeout(t)
+  }, [auto, visible, n, tick, current])
+  const go = (d: 1 | -1) => { setCurrent((c) => Math.min(n - 1, Math.max(0, c + d))); setTick((x) => x + 1) }
+  // 끝 — 마지막 사진에서 잠시 뒤 '처음부터 다시 보기' (직접 넘기면 tick 이 바뀌어 다시 숨김)
+  const ended = auto && n > 1 && current === n - 1
+  const [replayTick, setReplayTick] = useState<number | null>(null)
+  useEffect(() => {
+    if (!ended) return
+    const t = setTimeout(() => setReplayTick(tick), REPLAY_MS)
+    return () => clearTimeout(t)
+  }, [ended, tick])
+  const showReplay = ended && replayTick === tick
+  const replay = () => { setCurrent(0); setTick((x) => x + 1) }
+  const [swipeX, setSwipeX] = useState<number | null>(null)
+  const autoHandlers = auto && n > 1 ? {
+    onPointerDown: (e: React.PointerEvent) => setSwipeX(e.clientX),
+    onPointerUp: (e: React.PointerEvent) => {
+      if (swipeX == null) return
+      const dx = e.clientX - swipeX
+      setSwipeX(null)
+      if (Math.abs(dx) >= SWIPE_PX) go(dx < 0 ? 1 : -1)
+      else if (!onOpen) go(1)
+    },
+    onPointerCancel: () => setSwipeX(null),
+    style: { touchAction: 'pan-y' } as React.CSSProperties,
+  } : null
 
   if (n === 0) return null
   // 사진 한 장당 화면 0.75만큼 스크롤 + 마지막 사진에 머무는 0.75
@@ -163,13 +212,16 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
   const sectionH = `calc(${screenH} / var(--parents-zoom, 1) * ${1 + steps})`
 
   return (
-    <div ref={sectionRef} style={{ position: 'relative', height: sectionH }}>
-      <div ref={stickyRef} style={{ position: 'sticky', top: 0, height: stickyH, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+    // 자동 넘김이면 긴 스크롤 구간 없이 내용 높이만큼 (액자도 붙잡아 두지 않음)
+    <div ref={sectionRef} style={{ position: 'relative', height: auto ? undefined : sectionH }}>
+      <div ref={stickyRef} style={auto
+        ? { position: 'relative', padding: '48px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }
+        : { position: 'sticky', top: 0, height: stickyH, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
         <div style={cStagger(appeared, 0)}>{heading ?? <p style={{ ...cCaption, margin: 0 }}>갤러리</p>}</div>
         <div style={{ ...cStagger(appeared, 0.25), width: '100%', display: 'flex', justifyContent: 'center' }}>
         {realFrame ? (
           /* 실제 필름 액자 — 사진은 액자 이미지 뒤, 투명하게 뚫린 칸으로 보임 */
-          <div style={{ position: 'relative', width: frameWidth, maxWidth, aspectRatio: `${POLAROID.aspect}`, filter: 'drop-shadow(0 10px 18px rgba(40,30,20,.16)) drop-shadow(0 2px 3px rgba(40,30,20,.10))' }}>
+          <div {...autoHandlers} style={{ position: 'relative', width: frameWidth, maxWidth, aspectRatio: `${POLAROID.aspect}`, filter: 'drop-shadow(0 10px 18px rgba(40,30,20,.16)) drop-shadow(0 2px 3px rgba(40,30,20,.10))', ...autoHandlers?.style }}>
             <div
               style={{ position: 'absolute', left: `${POLAROID.win.l}%`, top: `${POLAROID.win.t}%`, width: `${POLAROID.win.w}%`, height: `${POLAROID.win.h}%`, overflow: 'hidden', background: '#ECEBE8', cursor: onOpen ? 'pointer' : undefined }}
               onClick={() => onOpen?.(current)}
@@ -188,7 +240,8 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
           </div>
         ) : (
         /* 액자 — 폴라로이드처럼 아래 여백이 넓은 흰 테두리 + 작은 리본 (사용자 레퍼런스) */
-        <div style={{
+        <div {...autoHandlers} style={{
+          ...autoHandlers?.style,
           position: 'relative', width: frameWidth, maxWidth, padding: '11px 11px 44px', transform: 'rotate(-1.2deg)',
           backgroundColor: '#FBF8F2', backgroundImage: `${PAPER_NOISE}, linear-gradient(160deg, #FFFDF9 0%, #F6F1E8 100%)`,
           borderRadius: 2,
@@ -234,6 +287,20 @@ export default function FrameGallery({ photos, onOpen, heading, aspect = '3 / 4'
           </p>
         )}
         </div>
+        {auto && n > 1 && (
+          /* 자동 넘김 — 본 만큼 점이 차오르고, 다 차면 잠시 뒤 '처음부터 다시 보기' (자리는 미리 잡아 두어 들썩이지 않음) */
+          <div style={{ ...cStagger(appeared, 0.55), display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+            <div aria-label={`${current + 1} / ${n}`} style={{ display: 'flex', gap: 7 }}>
+              {photos.map((p, i) => (
+                <span key={p.id} aria-hidden style={{ width: 5, height: 5, borderRadius: '50%', background: C_CAPTION, opacity: i <= current ? 0.9 : 0.22, transition: 'opacity .5s ease' }} />
+              ))}
+            </div>
+            <button type="button" onClick={replay} tabIndex={showReplay ? 0 : -1} aria-hidden={!showReplay}
+              style={{ border: 0, background: 'none', padding: '6px 10px', cursor: 'pointer', fontSize: 12.5, letterSpacing: '0.02em', color: C_TXT_SUB, opacity: showReplay ? 1 : 0, pointerEvents: showReplay ? 'auto' : 'none', transition: 'opacity .6s ease' }}>
+              처음부터 다시 보기
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )

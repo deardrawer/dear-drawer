@@ -61,6 +61,10 @@ export default function MainLayout({
 
   return (
     <div className="min-h-screen bg-white">
+      {/* 서비스 화면(홈 · 내 청첩장 · 대시보드 · FAQ · 갤러리 · 개인정보) 본문 글꼴 = Pretendard.
+          사이트 기본(Noto Sans KR, --font-sans)은 그대로 — 청첩장 · 에디터 미리보기(.ed-preview)는 바뀌지 않음.
+          포털로 뜨는 창도 같게 body 에 걸고, 이 화면을 떠나면 함께 사라짐 */}
+      <style>{`html body.font-sans{font-family:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}`}</style>
       {showBanner && (
         <div className="bg-[#F4A7B0] text-center py-2.5 sm:py-3 px-4 sm:px-10 relative">
           <p className="text-xs sm:text-sm font-semibold text-gray-900 tracking-wide">

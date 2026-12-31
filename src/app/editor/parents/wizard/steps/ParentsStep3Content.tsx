@@ -377,6 +377,12 @@ export default function ParentsStep3Content({
                 <Switch checked={data.timelineRibbon !== false} onCheckedChange={(v) => { updateData({ timelineRibbon: v }); setActiveSection?.('timeline') }} />
               </div>
             )}
+            {data.timelineStyle === 'frame' && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-gray-600">앨범 자동 넘김</span>
+                <Switch checked={data.timelineAuto === true} onCheckedChange={(v) => { updateData({ timelineAuto: v }); setActiveSection?.('timeline') }} />
+              </div>
+            )}
             {/* 부제목 · 제목 — 기본 · 앨범 모두 고침 (비워 둔 기본값은 모양마다 다름) */}
             {(() => {
               const album = data.timelineStyle === 'frame'

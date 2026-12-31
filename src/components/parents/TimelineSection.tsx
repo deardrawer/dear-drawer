@@ -25,6 +25,7 @@ interface TimelineSectionProps {
   caption?: string  // 제목 위 작은 문구 — 같은 규칙
   layout?: 'list' | 'frame'  // 기본(사진 + 글 목록) / 액자(가로 폴라로이드, 스크롤하면 한 장씩)
   ribbon?: boolean  // 액자 아래 리본 (기본 켬)
+  auto?: boolean  // 앨범 자동 넘김 (기본 끔 = 스크롤로 넘김)
 }
 
 /** 항목 하나 — 기존 FamilyTimeline과 같은 등장 · 활성 강조 · 사진 확대 움직임 */
@@ -127,6 +128,7 @@ export default function TimelineSection({
   caption,
   layout = 'list',
   ribbon = true,
+  auto = false,
 }: TimelineSectionProps) {
   // 한 번도 안 건드린 청첩장(undefined)은 기존처럼 기본 문구, 직접 지운 경우('')는 숨김
   // 기본 문구는 모양마다 — 앨범: '소중히 간직해 온 / 우리 가족의 작은 앨범', 기본: '우리 가족의 시간 / 저희 가족이 걸어온 날들'
@@ -174,6 +176,7 @@ export default function TimelineSection({
           photos={framePhotos}
           realFrame
           ribbon={ribbon}
+          auto={auto}
           frameWidth="72%"
           maxWidth={310}
           heading={(captionText || titleText) ? (

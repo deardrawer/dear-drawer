@@ -67,7 +67,9 @@
 .odays .ro-od { display: block; margin: 0; font: 400 11px/1 var(--f-sans); letter-spacing: .26em; text-transform: uppercase; color: var(--mute); }
 .odays .cap { margin: clamp(18px, 2.4cqi, 28px) 0 0; text-align: center; font: 400 13px/1.5 var(--f-ko); color: var(--ink-2); letter-spacing: -.01em; min-height: 20px; }
 .odays .cap i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-2); vertical-align: 1px; margin-right: 7px; }
-.odays .cap i.o { background: transparent; box-shadow: inset 0 0 0 1.3px var(--ink-2); margin-left: 16px; }
+.odays .cap i.o { background: transparent; box-shadow: inset 0 0 0 1.3px var(--ink-2); }
+/* 범례 — 항목 하나는 한 줄로 묶어, 좁으면 '날'만 떨어지지 않고 항목째 다음 줄로 */
+.odays .cap .lg { display: inline-block; white-space: nowrap; margin: 0 8px; }
 .odays .cap .m { color: var(--mute); }
 .odays .cap em { font-style: normal; color: var(--ink); font-weight: 500; }
 .odays .season { font-family: var(--f-serif); font-style: italic; font-weight: var(--serif-w); fill: var(--ink-2); cursor: pointer; transition: opacity .3s, fill .3s; letter-spacing: -.005em; }

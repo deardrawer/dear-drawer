@@ -206,7 +206,9 @@
 
 /* Guest photos — 그룹(제목 줄 + 내용). 그룹 사이 20px(가는 선 위아래 10px), 그룹 안 6~8px, 왼쪽 기준선 하나 */
 .od .gp { border-top: 1px solid var(--line); }
-.od .gp-g { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.od .gp-g { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+/* 긴 링크(실서비스 주소)가 칸을 밀어 넓히지 않게 — 그리드 칸이 내용 폭만큼 늘어나 스위치가 화면 밖으로 나가던 문제 */
+.od .gp-g > * { min-width: 0; }
 .od .gp-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
 .od .gp-t { font: 600 14px/1.4 var(--f-ko); letter-spacing: -.01em; }
 .od .gp-s { font: 400 13px/1.4 var(--f-ko); color: var(--ink-2); } .od .gp-s.mute { color: var(--mute); }

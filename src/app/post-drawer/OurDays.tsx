@@ -156,7 +156,7 @@ export default function OurDays({ dates, start, own }: Props) {
     }
     function lensAt(ev: PointerEvent) { const svg = q('#od-art-in svg'); if (!svg || !geo) return; const r = svg.getBoundingClientRect(), sc = geo.w / r.width; mouse = { x: (ev.clientX - r.left) * sc, y: (ev.clientY - r.top) * sc }; tick() }
     function lensOff() { mouse = null; nodes.forEach((n) => { const m = n as SVGCircleElement & { _ls?: string }; if (m._ls !== '1') { m._ls = '1'; m.style.setProperty('--ls', '1') } }) }
-    const CAP0 = '<i></i>디어드로어가 함께한 날<i class="o"></i>디어드로어와 함께할 날'
+    const CAP0 = '<span class="lg"><i></i>디어드로어가 함께한 날</span><span class="lg"><i class="o"></i>디어드로어와 함께할 날</span>'
     function clearRead() { const rd = q('#od-ro-date'), rm = q('#od-ro-meta'), yn = q('#od-yr'), od = q('#od-ro-od'); if (rd) rd.textContent = ''; if (od) od.style.display = ''; if (rm) rm.innerHTML = CAP0; if (yn) yn.textContent = String(today.getFullYear()) }
     function showRead(k: string) {
       const [y, m, d] = k.split('-').map(Number), rd = q('#od-ro-date'), rm = q('#od-ro-meta'), od = q('#od-ro-od'); if (!rd || !rm) return

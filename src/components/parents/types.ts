@@ -397,6 +397,7 @@ export interface ParentsInvitationContent {
   timelineCaption?: string  // 타임라인 제목 위 작은 문구 — 같은 규칙 (기본 '우리 가족의 시간')
   timelineStyle?: 'list' | 'frame'  // 가족 스토리 모양 — 기본(사진 + 글 목록) / 액자(스크롤하면 액자 안에서 한 장씩)
   timelineRibbon?: boolean  // 액자 아래 리본 (기본 켬)
+  timelineAuto?: boolean  // 앨범 자동 넘김 — 화면에 보이면 몇 초마다 한 장씩 (기본 끔 = 스크롤로 넘김)
   defaultFontSize?: 'normal' | 'large' | 'xlarge'  // 하객 화면 처음 글자 크기 (하객이 글자 크기 버튼으로 바꾸면 그 하객은 바꾼 크기로)
   timeline?: TimelineItem[]
 

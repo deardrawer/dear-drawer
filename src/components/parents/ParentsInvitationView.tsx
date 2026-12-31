@@ -535,7 +535,7 @@ export default function ParentsInvitationView({
               <div id="preview-timeline">
                 <SectionDivider />
                 <SectionTint tinted={secTinted('timeline')} tintColor={tintBg} baseBackground={baseBg} tintedText={data.tintedTextColor}>
-                  <TimelineSection items={data.timeline} title={data.timelineTitle} caption={data.timelineCaption} layout={data.timelineStyle === 'frame' ? 'frame' : 'list'} ribbon={data.timelineRibbon !== false} />
+                  <TimelineSection items={data.timeline} title={data.timelineTitle} caption={data.timelineCaption} layout={data.timelineStyle === 'frame' ? 'frame' : 'list'} ribbon={data.timelineRibbon !== false} auto={data.timelineAuto === true} />
                 </SectionTint>
               </div>
             )}

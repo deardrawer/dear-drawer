@@ -1277,8 +1277,8 @@ export function WidgetView({ w, data, t: theme, onOpenApp, editing, ch = GRID.ce
           </span>
         )
         if (w.size === 'W') return (
-          <button type="button" onClick={tap(app)} aria-label={label} style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, padding: '0 16px 0 12px', cursor: editing ? 'inherit' : 'pointer', font: 'inherit', textAlign: 'left' }}>
-            {w.props.src ? <span style={{ width: 46, height: 46, borderRadius: 12, overflow: 'hidden', flexShrink: 0 }}><Photo src={w.props.src} crop={w.props.crop} mono={mono} small /></span> : iconBox(46)}
+          <button type="button" onClick={tap(app)} aria-label={label} style={{ ...card, borderRadius: `${(46 * 0.27 + 12).toFixed(1)}px / ${(46 * 0.27 + Math.max(0, (ch - 46) / 2)).toFixed(1)}px`, display: 'flex', alignItems: 'center', gap: 12, padding: '0 16px 0 12px', cursor: editing ? 'inherit' : 'pointer', font: 'inherit', textAlign: 'left' }}>
+            {w.props.src ? <span style={{ width: 46, height: 46, borderRadius: 46 * 0.27, overflow: 'hidden', flexShrink: 0 }}><Photo src={w.props.src} crop={w.props.crop} mono={mono} small /></span> : iconBox(46)}
             <span style={{ flex: 1, minWidth: 0 }}>
               {!w.props.hideLabel && <>
                 <span style={{ display: 'block', fontSize: 16, fontWeight: 700 }}>{label}</span>
@@ -1291,7 +1291,7 @@ export function WidgetView({ w, data, t: theme, onOpenApp, editing, ch = GRID.ce
         // 2×2 — 폰 위젯처럼 이름은 칸 아래에 (이름 숨기기면 칸이 꽉 참)
         return (
           <button type="button" onClick={tap(app)} aria-label={label} style={{ width: '100%', height: '100%', border: 0, background: 'transparent', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, cursor: editing ? 'inherit' : 'pointer', font: 'inherit' }}>
-            <span style={{ ...card, height: w.props.hideLabel ? '100%' : 'calc(100% - 20px)', position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: w.props.src ? 0 : 16, textAlign: 'left' }}>
+            <span style={{ ...card, ...(w.props.src ? null : { borderRadius: 54 * 0.27 + 16 }), height: w.props.hideLabel ? '100%' : 'calc(100% - 20px)', position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: w.props.src ? 0 : 16, textAlign: 'left' }}>
               {w.props.src
                 ? <Photo src={w.props.src} crop={w.props.crop} mono={mono} />
                 : <>
@@ -2229,6 +2229,9 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
     const ink = onDark ? '#FFFFFF' : '#2A2622'
     const line = onDark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)'
     const base: CSSProperties = { position: 'relative', margin: '0 16px', cursor: 'pointer' }
+    // 동심원 모서리 — 카드 맨 아래에 예식장 버튼이 있으면 카드 반지름 = 버튼 반지름 + 그 모서리까지의 여백 (가로 · 세로 여백이 달라 타원으로)
+    const vbR = data.phone.lockVenue !== false && (vv.name || vv.address) && (data.phone.lockVenueMaps || data.phone.lockVenueButton !== false) ? (data.phone.lockVenueMaps ? 10 : 12) : 0
+    const ring = (r0: number, px: number, pyB: number): number | string => vbR ? `${vbR + px}px / ${vbR + pyB}px` : r0
     const thumbEl = (s: number, r: number | string) => thumbSrc
       ? <span style={{ width: s, height: s, borderRadius: r, overflow: 'hidden', flexShrink: 0 }}><Photo src={thumbSrc} crop={data.phone.lockNoticePhoto ? thumbCrop : undefined} mono={!!data.phone.photoMono} /></span>
       : <span style={{ width: s, height: s, borderRadius: r, background: data.phone.accent, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><PhoneIcon name="heart" color="#FFFFFF" size={s * 0.42} /></span>
@@ -2237,7 +2240,7 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
       // DM — 새 메시지 알림 느낌 (프로필 사진 + 그라데이션 테두리 · 아이디 · 문구 · 파란 점) · FEED 잠금화면 인트로
       const handle = data.phone.lockNoticeHandle?.trim() || names
       return (
-        <div onClick={onOpen} style={{ ...base, borderRadius: 22, padding: '12px 14px', display: 'flex', flexDirection: 'column', color: ink,
+        <div onClick={onOpen} style={{ ...base, borderRadius: ring(22, 14, 12), padding: '12px 14px', display: 'flex', flexDirection: 'column', color: ink,
           background: onDark ? 'rgba(255,255,255,0.14)' : mode === 'photo' ? 'rgba(246,246,246,0.86)' : 'rgba(255,255,255,0.92)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', boxShadow: mode === 'light' ? '0 4px 18px rgba(0,0,0,0.06)' : undefined }}>
           {/* 프로필은 항상 맨 위 — 문구가 여러 줄이어도 아이디 줄에 맞춤. 파란 점만 세로 가운데 */}
           <span style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
@@ -2268,7 +2271,7 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
           {thumbEl(38, '50%')}
           <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, flex: 1 }}>
             <span style={{ fontSize: 12, fontWeight: 600, color: nameInk, marginLeft: 12, textShadow: mode === 'photo' ? '0 1px 8px rgba(0,0,0,0.3)' : undefined }}>{names}</span>
-            <span style={{ display: 'flex', flexDirection: 'column', alignSelf: data.phone.lockNoticeFull ? 'stretch' : 'flex-start', maxWidth: '100%', padding: '11px 15px', borderRadius: '20px 20px 20px 6px', background: bubble, color: ink, fontSize: 15, lineHeight: 1.45 }}>
+            <span style={{ display: 'flex', flexDirection: 'column', alignSelf: data.phone.lockNoticeFull ? 'stretch' : 'flex-start', maxWidth: '100%', padding: '11px 15px', borderRadius: vbR ? `20px 20px ${vbR + 15}px 6px / 20px 20px ${vbR + 11}px 6px` : '20px 20px 20px 6px', background: bubble, color: ink, fontSize: 15, lineHeight: 1.45 }}>
               <span style={{ whiteSpace: 'pre-line', wordBreak: 'keep-all' }}>{data.phone.lockNotice}</span>
               {venueBox(sub, line, onDark ? 'rgba(255,255,255,0.18)' : data.phone.accent, onDark ? '#FFFFFF' : '#FFFFFF')}
             </span>
@@ -2282,7 +2285,7 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
       const n = ddayCount(data.wedding.date)
       const pct = n == null ? 0 : Math.max(4, Math.min(100, Math.round((1 - Math.min(n, 365) / 365) * 100)))
       return (
-        <div onClick={onOpen} style={{ ...base, borderRadius: 26, background: onDark ? 'rgba(255,255,255,0.14)' : 'rgba(18,18,18,0.88)', color: '#FFFFFF', padding: '14px 16px 14px', display: 'flex', flexDirection: 'column' }}>
+        <div onClick={onOpen} style={{ ...base, borderRadius: ring(26, 16, 14), background: onDark ? 'rgba(255,255,255,0.14)' : 'rgba(18,18,18,0.88)', color: '#FFFFFF', padding: '14px 16px 14px', display: 'flex', flexDirection: 'column' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             {thumbEl(44, 12)}
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -2305,7 +2308,7 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
       // 캘린더 초대 — 날짜 블록 + 일정 제목
       const bg = mode === 'photo' ? 'rgba(255,255,255,0.92)' : onDark ? 'rgba(255,255,255,0.14)' : '#FFFFFF'
       return (
-        <div onClick={onOpen} style={{ ...base, borderRadius: 22, background: bg, color: ink, padding: '12px 16px 14px', display: 'flex', flexDirection: 'column', boxShadow: mode === 'light' ? '0 6px 20px rgba(0,0,0,0.07)' : undefined }}>
+        <div onClick={onOpen} style={{ ...base, borderRadius: ring(22, 16, 14), background: bg, color: ink, padding: '12px 16px 14px', display: 'flex', flexDirection: 'column', boxShadow: mode === 'light' ? '0 6px 20px rgba(0,0,0,0.07)' : undefined }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: sub }}>
             <PhoneIcon name="calendar" color={sub} size={14} stroke={1.8} /><span style={{ flex: 1 }}>캘린더 · 새 초대</span><span>지금</span>
           </span>
@@ -2329,7 +2332,7 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
       // 사진 추억 — 사진 위 제목, 아래 문구
       const tn = titleNames(data)
       return (
-        <div onClick={onOpen} style={{ ...base, borderRadius: 24, overflow: 'hidden', background: onDark ? 'rgba(255,255,255,0.14)' : mode === 'photo' ? 'rgba(255,255,255,0.92)' : '#FFFFFF', color: ink, boxShadow: mode === 'light' ? '0 8px 24px rgba(0,0,0,0.08)' : undefined }}>
+        <div onClick={onOpen} style={{ ...base, borderRadius: ring(24, 16, 14), overflow: 'hidden', background: onDark ? 'rgba(255,255,255,0.14)' : mode === 'photo' ? 'rgba(255,255,255,0.92)' : '#FFFFFF', color: ink, boxShadow: mode === 'light' ? '0 8px 24px rgba(0,0,0,0.08)' : undefined }}>
           <span style={{ display: 'block', position: 'relative', height: 150, background: `linear-gradient(150deg, ${data.phone.accent}, #2A2622)` }}>
             {thumbSrc && <Photo src={thumbSrc} crop={thumbCrop} mono={!!data.phone.photoMono} />}
             <span style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.55) 100%)' }} />
@@ -2361,7 +2364,7 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
     // card — 폰 알림
     const bg = mode === 'photo' ? 'rgba(255,255,255,0.84)' : onDark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.045)'
     return (
-      <div onClick={onOpen} style={{ ...base, borderRadius: 22, background: bg, color: ink, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div onClick={onOpen} style={{ ...base, borderRadius: ring(22, 16, 14), background: bg, color: ink, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {thumbEl(22, 6)}
           <span style={{ flex: 1, fontSize: 13, fontWeight: 700, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{names}의 청첩장</span>
@@ -2678,6 +2681,16 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
     return { ...small, k: avail / small.need, h: small.need }
   })()
   const ch = lay ? lay.ch : cellHFor(screenH)
+  // 하단 바(Dock) — 아이콘은 홈 아이콘과 같은 크기. 높이는 아이콘 + 이름 + 위아래 여백만큼만 (짧은 화면에서 빈 위아래가 남지 않게)
+  // 모서리는 동심원 규칙: 바깥 반지름 = 아이콘 반지름 + 사방 여백
+  const dic = Math.max(40, Math.min(64, ch - 10))
+  const dockIr = dic * 0.275
+  // 흰 바탕은 아이콘을 감싸는 만큼만 — 사방 여백 8, 아이콘 사이 간격은 전과 같게(칸 폭 − 아이콘), 가운데 정렬
+  const DOCK_P = 8, DOCK_GAP = 4, DOCK_LABEL = 13
+  const dockHt = dock.length > 0 ? Math.round(DOCK_P * 2 + dic + DOCK_GAP + DOCK_LABEL) : 0
+  const dockIconGap = (PHONE_W - GRID.left * 2) / Math.max(1, dock.length) - dic
+  const dockW = dock.length * dic + (dock.length - 1) * dockIconGap + DOCK_P * 2
+  const dockR = dockIr + DOCK_P
   const rowY = (row: number) => lay ? lay.top + row * (ch + lay.gap) : cellY(row, ch)
   const boxH = (size: WidgetSize) => lay ? SIZE_SPAN[size].h * ch + (SIZE_SPAN[size].h - 1) * lay.gap : spanH(size, ch)
   const pagerRef = useRef<HTMLDivElement>(null)
@@ -2819,8 +2832,8 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
       </HomeRevealCtx.Provider>
       {homeSearch && (() => {
         // 검색 버튼 — 마지막 줄과 하단 바 사이 가운데 (장이 여러 개면 점은 버튼 옆에)
-        const base = (lay ? lay.db : GRID.left) + (dock.length > 0 ? 98 : 0)
-        const gapH = lay ? lay.below : PHONE_H - base - cellY(GRID.rows, ch) + GRID.gapY
+        const base = (lay ? lay.db : GRID.left) + dockHt
+        const gapH = lay ? lay.below + (dock.length > 0 ? 98 - dockHt : 0) : PHONE_H - base - cellY(GRID.rows, ch) + GRID.gapY
         const blur: CSSProperties = { backdropFilter: 'blur(18px) saturate(1.5)', WebkitBackdropFilter: 'blur(18px) saturate(1.5)' }
         const hs = data.phone.homeSearchStyle
         // 모양 — 고른 것 (없으면 바탕에 맞춰)
@@ -2841,7 +2854,7 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
         )
       })()}
       {multi && !homeSearch && (
-        <div style={{ position: 'absolute', left: 0, right: 0, bottom: lay ? lay.db + (dock.length > 0 ? 100 : 2) : dock.length > 0 ? 124 : 26, display: 'flex', justifyContent: 'center', gap: 0, pointerEvents: 'none' }}>
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: lay ? lay.db + (dock.length > 0 ? dockHt + 2 : 2) : dock.length > 0 ? GRID.left + dockHt + 2 : 26, display: 'flex', justifyContent: 'center', gap: 0, pointerEvents: 'none' }}>
           {/* 점을 눌러도 그 장으로 */}
           {shownPages.map((k, i) => (
             <button key={k} type="button" aria-label={`홈 ${i + 1}`} onClick={editing ? undefined : () => goPage(i)}
@@ -2853,16 +2866,16 @@ function HomeScreenInner({ data, onOpenApp, editing, reveal }: { data: PhoneData
       )}
 
       {dock.length > 0 && <div data-ed="dock" style={{ position: 'absolute', // 하단 바 — 양옆은 위젯 줄 양끝과 맞춤
-        left: GRID.left, right: GRID.left, bottom: lay ? lay.db : GRID.left, height: 98, borderRadius: 30, ...(data.phone.iconStyle === 'glass' ? { background: isDark(t.bg) || onPhoto || !!data.phone.homeImage ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.45)', backdropFilter: 'blur(22px) saturate(1.6)', WebkitBackdropFilter: 'blur(22px) saturate(1.6)', boxShadow: 'inset 0 1px 0.5px rgba(255,255,255,0.55), inset 0 0 0 1px rgba(255,255,255,0.22)' } : { background: t.bar }), display: 'grid', gridTemplateColumns: `repeat(${Math.max(1, dock.length)}, minmax(0, 1fr))`, alignItems: 'center', justifyItems: 'center' }}>
+        left: (PHONE_W - dockW) / 2, width: dockW, boxSizing: 'border-box', bottom: lay ? lay.db : GRID.left, height: dockHt, borderRadius: dockR, ...(data.phone.iconStyle === 'glass' ? { background: isDark(t.bg) || onPhoto || !!data.phone.homeImage ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.45)', backdropFilter: 'blur(22px) saturate(1.6)', WebkitBackdropFilter: 'blur(22px) saturate(1.6)', boxShadow: 'inset 0 1px 0.5px rgba(255,255,255,0.55), inset 0 0 0 1px rgba(255,255,255,0.22)' } : { background: t.bar }), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: dockIconGap, padding: `0 ${DOCK_P}px` }}>
         {dock.map(d => {
           const look = iconLook(data, d.app)
           return (
           <button key={d.app} type="button" onClick={() => open(d.app)}
-            style={{ font: 'inherit', border: 0, background: 'transparent', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, cursor: editing ? 'default' : 'pointer' }}>
-            <span style={{ ...look?.css, width: 60, height: 60, borderRadius: 16.5, background: look ? look.bg : t.dockBtn || accent, boxShadow: look?.shadow, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <span style={{ display: 'flex', filter: look?.glyph }}><AppGlyph app={d.app} color={look ? look.ink : t.dockInk || '#FFFFFF'} size={31} /></span>
+            style={{ font: 'inherit', border: 0, background: 'transparent', padding: 0, width: dic, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: DOCK_GAP, cursor: editing ? 'default' : 'pointer' }}>
+            <span style={{ ...look?.css, width: dic, height: dic, borderRadius: dockIr, background: look ? look.bg : t.dockBtn || accent, boxShadow: look?.shadow, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span style={{ display: 'flex', filter: look?.glyph }}><AppGlyph app={d.app} color={look ? look.ink : t.dockInk || '#FFFFFF'} size={Math.round(dic * 0.52)} /></span>
             </span>
-            <span style={{ fontSize: 10.5, fontWeight: 600, color: barDark ? 'rgba(255,255,255,0.92)' : '#3A3A3A', whiteSpace: 'nowrap' }}>{d.label}</span>
+            <span style={{ fontSize: 10.5, lineHeight: `${DOCK_LABEL}px`, fontWeight: 600, color: barDark ? 'rgba(255,255,255,0.92)' : '#3A3A3A', whiteSpace: 'nowrap' }}>{d.label}</span>
           </button>
           )
         })}
@@ -5961,7 +5974,7 @@ function IntroWidget({ data, size, variant, t, accent, card, onOpen, editing, ch
       <button type="button" onClick={() => { if (!editing) setFolder(true) }} aria-label="커플 소개" style={{ ...btn, width: '100%', height: '100%', background: 'transparent', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
         <span style={{ width: ic, height: ic, borderRadius: ic * 0.27, background: t.card === 'transparent' ? 'rgba(255,255,255,0.35)' : t.card, boxShadow: `inset 0 0 0 1px ${t.cardBorder}`, backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: ic * 0.06, padding: ic * 0.09, boxSizing: 'border-box', alignContent: 'center' }}>
           {ps.map(p => (
-            <span key={p.k} style={{ aspectRatio: '1', borderRadius: '28%', overflow: 'hidden', background: `linear-gradient(160deg, ${accent}AA, ${accent})`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', fontSize: ic * 0.16, fontWeight: 700 }}>
+            <span key={p.k} style={{ aspectRatio: '1', borderRadius: ic * (0.27 - 0.09), overflow: 'hidden', background: `linear-gradient(160deg, ${accent}AA, ${accent})`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', fontSize: ic * 0.16, fontWeight: 700 }}>
               {p.photo ? <Photo src={p.photo} crop={p.crop} small /> : p.name.slice(-2, -1)}
             </span>
           ))}
@@ -5974,7 +5987,7 @@ function IntroWidget({ data, size, variant, t, accent, card, onOpen, editing, ch
           <style>{'@keyframes pfFadeIn { from { opacity: 0; } to { opacity: 1; } } @keyframes pfFolder { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }'}</style>
           {/* 폴더 이름 — 폰 폴더처럼 판 위 왼쪽, 시스템 글꼴 굵게 */}
           <span style={{ width: 300, padding: '0 6px', boxSizing: 'border-box', textAlign: 'center', fontFamily: "var(--pf-body, 'Pretendard Variable'), 'Pretendard', sans-serif", fontSize: 27, fontWeight: 700, letterSpacing: '-0.02em', color: '#FFFFFF', textShadow: '0 1px 8px rgba(0,0,0,0.18)', animation: 'pfFadeIn 0.3s ease' }}>커플 소개</span>
-          <div onClick={e => e.stopPropagation()} style={{ width: 300, borderRadius: 38, padding: '24px 18px 18px', boxSizing: 'border-box', background: 'rgba(255,255,255,0.32)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', boxShadow: 'inset 0 1px 0.5px rgba(255,255,255,0.55)', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', rowGap: 16, animation: 'pfFolder 0.38s cubic-bezier(0.32, 0.72, 0, 1)' }}>
+          <div onClick={e => e.stopPropagation()} style={{ width: 300, borderRadius: 15 + 24, padding: '24px 18px 18px', boxSizing: 'border-box', background: 'rgba(255,255,255,0.32)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', boxShadow: 'inset 0 1px 0.5px rgba(255,255,255,0.55)', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', rowGap: 16, animation: 'pfFolder 0.38s cubic-bezier(0.32, 0.72, 0, 1)' }}>
             {ps.map(p => (
               <button key={p.k} type="button" onClick={() => { setFolder(false); onOpen?.() }} style={{ ...btn, background: 'transparent', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
                 <span style={{ width: 62, height: 62, borderRadius: 15, overflow: 'hidden', background: `linear-gradient(160deg, ${accent}AA, ${accent})`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', fontSize: 24, fontWeight: 600 }}>

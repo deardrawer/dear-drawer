@@ -2029,6 +2029,8 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
   const rootRef = useRef<HTMLDivElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const [noticeMaxTop, setNoticeMaxTop] = useState(9999)
+  // 알림 카드 높이 — 바닥에 붙인 알림을 위로 끌어 올렸을 때 실제로 위쪽 절반에 있는지 판단
+  const [noticeH, setNoticeH] = useState(0)
   // 화면 높이 — 설계(844)보다 짧은 화면에선 포스터 사진을 그만큼 줄여 시계 · 날짜를 덮지 않게
   const [rootH, setRootH] = useState(PHONE_H)
   useEffect(() => {
@@ -2043,7 +2045,7 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
     const r = rootRef.current, c = cardRef.current
     if (!r || !c) return
     // 알림이 내려갈 수 있는 끝 — 검색창이 있으면 그 바로 위(10px)까지, 없으면 아래 밀어서 열기 줄 바로 위까지
-    const fit = () => setNoticeMaxTop(PHONE_H - (raw.phone.lockSearch ? 166 + Math.max(0, raw.phone.lockSearchY || 0) : 96) - c.offsetHeight)
+    const fit = () => { setNoticeMaxTop(PHONE_H - (raw.phone.lockSearch ? 166 + Math.max(0, raw.phone.lockSearchY || 0) : 96) - c.offsetHeight); setNoticeH(c.offsetHeight) }
     const ro = new ResizeObserver(fit)
     ro.observe(r); ro.observe(c); fit()
     return () => ro.disconnect()
@@ -2416,7 +2418,9 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
     )
   }
   // 바탕색형 알림 — 검색창 바로 위 (검색창을 시계 쪽으로 올렸으면 알림도 위 묶음)
-  const plainNoticeUp = !!data.phone.lockSearch && searchUp
+  // 바닥 기준 알림의 에디터(844) 속 윗끝 — 위쪽 절반까지 끌어 올렸으면 시계와 한 묶음으로 (아래 묶음에 두면 짧은 화면에서 바닥을 따라 더 많이 올라가 이름 · 날짜를 덮음)
+  const bottomNoticeTop = (bottom: number) => PHONE_H - bottom - noticeH + Math.min(ny, 18)
+  const plainNoticeUp = (!!data.phone.lockSearch && searchUp) || (noticeH > 0 && bottomNoticeTop(128 + (data.phone.lockSearch ? 64 + Math.max(0, data.phone.lockSearchY || 0) : 0)) < PHONE_H / 2)
   const plainNotice = data.phone.lockNoticeShow !== false ? noticeEl(dark ? 'dark' : 'light', { bottom: 128 + (data.phone.lockSearch ? 64 + Math.max(0, data.phone.lockSearchY || 0) : 0), transform: ny ? `translateY(${Math.min(ny, 18)}px)` : undefined }) : null
   if (style !== 'poster' && !data.phone.wallpaper) return (
     <div ref={rootRef} data-ed="lockbg" style={{ position: 'absolute', inset: 0, fontFamily: t.body, overflow: 'hidden' }}>
@@ -2445,7 +2449,7 @@ function LockScreenInner({ data: base, onOpen, onOpenVenue, onOpenApp, cameraHre
     // FEED 잠금화면 인트로 — 알림 위치 슬라이더가 사진형 기준(시계 아래 318 + 값)이라 포스터형도 같게. THE PHONE 은 아래 붙임 그대로
     const fromTop = !!data.phone.lockNoticeFromTop
     const posterNoticeTop = Math.max(120, Math.min(318 + ny, noticeMaxTop))
-    const posterNoticeUp = fromTop && posterNoticeTop < PHONE_H / 2
+    const posterNoticeUp = fromTop ? posterNoticeTop < PHONE_H / 2 : noticeH > 0 && bottomNoticeTop(128) < PHONE_H / 2
     const posterNotice = data.phone.lockNoticeShow === true
       ? (fromTop ? noticeEl('photo', { top: posterNoticeTop }) : noticeEl('photo', { bottom: 128, transform: ny ? `translateY(${Math.min(ny, 18)}px)` : undefined }))
       : null

@@ -66,9 +66,13 @@ function RollClock({ to }: { to: string }) {
   const [from, setFrom] = useState<string | null>(null)
   // 지금 시각은 화면에 붙은 뒤에 (서버 그림과 어긋나지 않게)
   useEffect(() => { if (!intro) return; const id = requestAnimationFrame(() => { const d = new Date(); setFrom(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`) }); return () => cancelAnimationFrame(id) }, [intro])
-  if (!intro || !from) return <>{to}</>
+  // 멈춘 시계도 굴러가는 시계와 같은 모양으로 — 통째 글자로 그리면 글꼴 커닝(11 등)이 먹어 자간이 갑자기 달라짐
+  const still = <>{to.split('').map((ch, i) => /\d/.test(ch)
+    ? <span key={i} style={{ display: 'inline-block', height: '1em', overflow: 'hidden', verticalAlign: 'top' }}><span style={{ display: 'block', height: '1em', lineHeight: 1 }}>{ch}</span></span>
+    : <span key={i}>{ch}</span>)}</>
+  if (!intro || !from) return still
   const f = to.length === from.length ? from : from.replace(/^0/, '')
-  if (f.length !== to.length) return <>{to}</>
+  if (f.length !== to.length) return still
   return <>{to.split('').map((ch, i) => {
     const a = f[i]
     if (!/\d/.test(ch) || !/\d/.test(a)) return <span key={i}>{ch}</span>
@@ -5657,7 +5661,8 @@ function IntroApp({ data, onBack }: AppProps) {
       <div style={{ position: 'absolute', inset: 0, overflowY: 'auto' }}>{children}</div>
       {backBtn(onBack, color === '#111111' ? IOS.blue : '#FFFFFF')}
       {profile !== null && <IntroProfileView data={data} ps={ps} start={profile} onClose={() => setProfile(null)} onZoom={setZoom} />}
-      {zoom && <ZoomOverlay src={zoom} imgs={(() => { const l = ps.map(x => x.photo).filter((x): x is string => !!x); return l.includes(zoom) ? l : [zoom] })()} onClose={() => setZoom(null)} />}
+      {/* 누른 사람의 사진만 (신랑 사진을 누르면 신부 사진은 넘겨지지 않게) — 프로필 사진 · 배경 사진 */}
+      {zoom && <ZoomOverlay src={zoom} imgs={(() => { const p = ps.find(x => x.photo === zoom || x.bg === zoom); const l = p ? [p.photo, p.bg].filter((x, j, arr): x is string => !!x && arr.indexOf(x) === j) : []; return l.includes(zoom) ? l : [zoom] })()} onClose={() => setZoom(null)} />}
     </div>
   )
 
